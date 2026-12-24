@@ -3,7 +3,7 @@
   "files": {
     ".gitattributes": "a2b33b0256afd74dcf1aec75d0df0ef2c9837db92f6d1e66b2d9ea5348152703",
     ".gitignore": "50cdea9e8e08927dfcd0533efb39f622f92524f3391433e458b36e6a3caa027a",
-    "README.md": "413eb0a8a3fae1b8aa070dbbeee58c87400e61c8c8a37e6ff4ad8c772342f028",
+    "README.md": "dce199b67b4463539e905cd82f075bbcdc5b70d16736b953b82d8136214c3a34",
     "START_WINDOWS.cmd": "58832c3852c4f934ff6e976287c30635859301a85b099948415d5922d4e95fa7",
     "data/reference13/aggregates.json": "916859dd65a0f9f8e817955c93514438cf1c3fd9ea9519247d7d17e97f3a2295",
     "data/reference13/catalog.json": "02c63828c47f342e87ac955a569073bddbee1542df547b88bd326ec93b6678f5",
@@ -413,7 +413,7 @@
     "tests/installer/test_verification_progress.py": "5f7dcd8cfb13186c9eb265385eb8a25dc5353ae5a41f6dea10b52270f87f2429",
     "tests/installer/test_windows_bootstrap.ps1": "a8d8c3cc86cb9a7d8e3bd8f7067dc281654e67514964a34170f2a0b34f54fed4",
     "tests/installer/test_windows_bootstrap.py": "6c2aa3c87eb7cdc8a2818ebb9cb2822c25720c843429ee8daff7ed2449a46c4b",
-    "tests/installer/test_worker_package.py": "f033bda87e1c74f21fdb99892a2f7b33d429a9b371ebadd56407a8d4e00932fc",
+    "tests/installer/test_worker_package.py": "16473a09c0ee763c36381dba0c6f2ae20f7d6489bd8bdd583c0708143cfaba71",
     "tests/integration/test_dom_acceptance.py": "f678148e2043501c6f596dd06c3067414ed6912d7564a1e56827544ca490cb6a",
     "tests/integration/test_governance12_membership.py": "2fef938e54261db2cc650f8bcadb33c8451fda11870a9bdddf02c9f18049f9d3",
     "tests/integration/test_next_modes.py": "f811d30c54f1143d3232f3d134720b9340495da00c627b6b63b2c08bcf696a49",
@@ -496,14 +496,14 @@
     "tests/unit/workspace/test_part04_policy.py": "45272f1c5a37c2de75d51952cebd710061035e419c12fac8c7cb8d7d95e920f2",
     "tests/unit/workspace/test_workspace5.py": "0ac9cb4d3c67f81c5baa886d97b7facb692295a045eff662a1767484acbf82f9",
     "tools/bootstrap/bootstrap_dependencies.json": "08965dceb79fbe62b916dd24915501abc0964916c5e224410c471ea855676391",
-    "tools/bootstrap/bootstrap_windows.ps1": "153832958a92e4121ac572d7c9a69b835cc3e095adee139cf8e40ade2b111ea5",
+    "tools/bootstrap/bootstrap_windows.ps1": "03eb4a4ad31e8103ea494c4d1c86c7abbc8a4e8e0fc2ef192fd6440ad11f9928",
     "tools/build_local_release.py": "0cdaafe67ad547859fb290e9738b4e3ec8e14b53907aa736dfd7905430c1bcd3",
-    "tools/build_worker_package.py": "77d406a73e7f3b77b2e8e5cab7f5c093b51862d169f7e57a0d3d9b95a4a2845f",
+    "tools/build_worker_package.py": "f61512e70297d14947ef8f87faf37a93dd490b883e53e41a52182c25ff99f339",
     "tools/extended_check.py": "717d117c43a7ef55905c006cf58c560513cf1efc2ecee5bb81b29ddd4261363c",
     "tools/maintenance/build_schema.py": "abb8c4ecd5f9ed28cd2c0f24ee46b5b336f27fc35279b5ae800bd0ab15db07f4",
     "tools/part15_acceptance.py": "034b7d3ffac7c3e096ceeb9d3c03b15113a59f81e3f1ae05627da0431e600c91",
     "tools/verify_install.py": "8c6558a223934eb9ebf700237656fa35513ad82857e60ce930ec49732517d7a4",
-    "tools/worker_verify.py": "e4f2faa124eace2fb77efac251f98d61acb84a6206fffa567f23561da47a4a6b",
+    "tools/worker_verify.py": "0fd755a700cdd6397582fa800f527512b3797af69073bbb914ab1e10836cc4f1",
     "wizard.py": "5f88ad2c779c82da5b946646502299475ce83461799abe476be47924ca0100a4"
   }
 }

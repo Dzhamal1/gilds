@@ -43,10 +43,11 @@ function Assert-ProjectManifest([string]$Root) {
     $requiredFiles = @('wizard.py', 'source/layout.py', 'tools/bootstrap/bootstrap_dependencies.json', 'tools/bootstrap/bootstrap_windows.ps1', 'START_WINDOWS.cmd')
     if ($profile -ceq 'worker') {
         $requiredFiles += @('README.md', 'tools/worker_verify.py', 'source/config/roles.json', 'source/config/schema.json', 'source/frontend/assets.json', 'source/core/app.py', 'source/core/portal.py', 'source/core/suite.py', 'source/modules/launchers/part13_launch.py', 'data/reference13/snapshot_manifest.json')
-        foreach ($developerPath in @('tests','documents','.git','install.py','start.sh','source/pilot.py','tools/verify_install.py','tools/build_local_release.py','tools/build_worker_package.py','tools/extended_check.py','tools/part15_acceptance.py','tools/maintenance')) {
+        foreach ($developerPath in @('tests','documents','.git','install.py','start.sh','source/pilot.py','source/frontend/legacy','tools/verify_install.py','tools/build_local_release.py','tools/build_worker_package.py','tools/extended_check.py','tools/part15_acceptance.py','tools/maintenance')) {
             if (Test-Path -LiteralPath (Resolve-RelativeFile $Root $developerPath)) { throw 'Распакуйте пакет worker отдельно от комплекта разработчика.' }
         }
         foreach ($name in $names) {
+            if ($name -match '^source/frontend/legacy/') { throw 'Исторический интерфейс не входит в worker.' }
             if ($requiredFiles -cnotcontains $name -and $name -cnotmatch '^source/(core|modules|config|frontend)/.+\.(py|json|js|css|html|txt|woff2)$' -and $name -cnotmatch '^data/reference13/.+\.(json|pdf)$') { throw 'Некорректный состав пакета worker.' }
         }
     } else {

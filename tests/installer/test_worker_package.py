@@ -100,6 +100,25 @@ class WorkerPackageTests(unittest.TestCase):
             for name, expected in manifest['files'].items():
                 self.assertEqual(digest_bytes(z.read(name)), expected, name)
 
+    def test_worker_contains_only_current_frontend_pages(self):
+        target = self.base / 'current-pages.zip'
+        result = self.build(target)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with zipfile.ZipFile(target) as archive:
+            names = set(archive.namelist())
+            self.assertFalse(any(n.startswith('source/frontend/legacy/') for n in names))
+            catalog = json.loads(archive.read('source/frontend/assets.json'))
+            self.assertFalse(any(v.startswith('legacy/') for v in catalog.values()))
+            self.assertEqual({n.removeprefix('source/frontend/') for n in names
+                              if n.startswith('source/frontend/') and n != 'source/frontend/assets.json'},
+                             set(catalog.values()))
+            self.assertIn('source/frontend/shell/suite.html', names)
+            self.assertIn('source/modules/legacy/admin_config.py', names)
+        # Исторический интерфейс разработчика не изменяется сборщиком.
+        original = json.loads((self.project / 'source/frontend/assets.json').read_text(encoding='utf-8'))
+        self.assertEqual(original['admin_config.html'], 'legacy/admin_config.html')
+        self.assertTrue((self.project / 'source/frontend/legacy/admin_config.html').is_file())
+
     def test_builder_detects_changed_runtime_and_never_uses_untracked_files(self):
         changed = self.project / 'source/layout.py'
         original = changed.read_bytes()

@@ -40,6 +40,9 @@ def is_worker_file(name):
                    or part.casefold() in {'__pycache__', 'pilot-data', 'backups', 'node_modules', 'tests', 'credentials', 'secrets'}
                    or part.casefold().startswith(('pilot-work', 'test_')) for part in p.parts)):
         return False
+    # Старые страницы нужны только историческому режиму разработчика.
+    if tuple(x.casefold() for x in p.parts[:3]) == ('source', 'frontend', 'legacy'):
+        return False
     if name in WORKER_ENTRYPOINTS:
         return True
     if len(p.parts) >= 3 and p.parts[0] == 'source' and p.parts[1] in {'core', 'modules', 'config', 'frontend'}:
@@ -57,7 +60,13 @@ def validate_worker_manifest(manifest, root=None):
     if len({name.casefold() for name in files}) != len(files):
         raise ValueError('В пакете worker повторяются имена Windows')
     if root is not None:
-        for name in DEVELOPER_PATHS:
+        catalog = json.loads((Path(root) / 'source/frontend/assets.json').read_text(encoding='utf-8'))
+        expected = {name.removeprefix('source/frontend/') for name in files
+                    if name.startswith('source/frontend/') and name != 'source/frontend/assets.json'}
+        if (not isinstance(catalog, dict) or not all(isinstance(v, str) for v in catalog.values())
+                or set(catalog.values()) != expected or len(catalog) != len(expected)):
+            raise ValueError('Карта ресурсов worker не соответствует поставке')
+        for name in (*DEVELOPER_PATHS, 'source/frontend/legacy'):
             path = Path(root) / name
             if path.exists() or path.is_symlink():
                 raise ValueError('Распакуйте пакет worker отдельно от комплекта разработчика')
@@ -121,7 +130,13 @@ def smoke():
                 require(board['part13'] and board['role_id'] == row['role'], 'роль и режим')
                 return token
 
-            require(call('/')[0] == 200 and call('/suite.js')[0] == 200, 'локальные интерфейс и ресурсы')
+            # Все зарегистрированные ресурсы современного режима должны быть доступны.
+            from core_assets import PART02_ASSETS
+            for path in PART02_ASSETS:
+                require(call(path)[0] == 200, 'ресурс Part13 ' + path)
+            for path in ('/admin-config', '/module/admin-config', '/legacy-portal', '/api/admin-config', '/api/admin-health'):
+                require(call(path)[0] == 404, 'исторический маршрут закрыт ' + path)
+            require(call('/api/config-report', body={})[0] == 404, 'исторический отчёт закрыт')
             require(call('/api/contracts')[0] == 401, 'анонимный доступ запрещён')
             member, foreign, president, tech = map(login, ('Член А', 'Член Б', 'Президент', 'УИТ'))
             cards = obj('/api/contracts', member)['items']

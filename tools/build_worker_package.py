@@ -21,11 +21,25 @@ def create_worker_archive(output):
     names = sorted(name for name in developer['files'] if is_worker_file(name))
     if not set(WORKER_REQUIRED) <= set(names):
         raise ValueError('Полная поставка не содержит всех обязательных компонентов worker')
+    # Карта ресурсов конкретного профиля: не оставляем ссылок на исключённые
+    # исторические страницы, исходная developer-карта остаётся неизменной.
+    asset_name = 'source/frontend/assets.json'
+    original_assets = checked_file(asset_name).read_bytes()
+    if hashlib.sha256(original_assets).hexdigest() != developer['files'][asset_name]:
+        raise RuntimeError('Карта ресурсов изменилась в процессе сборки')
+    catalog = json.loads(original_assets)
+    included = {n.removeprefix('source/frontend/') for n in names
+                if n.startswith('source/frontend/') and n != asset_name}
+    worker_catalog = {key: value for key, value in catalog.items() if value in included}
+    if set(worker_catalog.values()) != included or len(worker_catalog) != len(included):
+        raise ValueError('Карта ресурсов не соответствует составу worker')
+    worker_assets = (json.dumps(worker_catalog, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     manifest = {
         'version': developer['version'] + ' / worker',
         'profile': 'worker',
         'files': {name: developer['files'][name] for name in names},
     }
+    manifest['files'][asset_name] = hashlib.sha256(worker_assets).hexdigest()
     validate_worker_manifest(manifest)
     payload = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     output = Path(output).resolve()
@@ -47,7 +61,7 @@ def create_worker_archive(output):
     try:
         with zipfile.ZipFile(temporary, 'x') as archive:
             for name in names:
-                data = checked_file(name).read_bytes()
+                data = worker_assets if name == asset_name else checked_file(name).read_bytes()
                 if hashlib.sha256(data).hexdigest() != manifest['files'][name]:
                     raise RuntimeError(f'Файл изменился в процессе сборки: {name}')
                 write(archive, name, data)
