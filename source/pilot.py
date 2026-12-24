@@ -11,6 +11,7 @@ a=p.parse_args(); raw_db=pathlib.Path(a.db)
 if raw_db.is_symlink(): p.error('Use a dedicated non-symlink pilot database')
 db=raw_db.resolve()
 import part2_launch
+if os.getenv('GUILD_PART06')=='1':p.error('Use wizard.py --part6 for Part 6; legacy launcher refused')
 if os.getenv('GUILD_PART05')=='1':p.error('Use wizard.py --part5 for Part 5; legacy launcher refused')
 if os.getenv('GUILD_PART04')=='1':p.error('Use wizard.py --part4 for Part 4; legacy launcher refused')
 if os.getenv('GUILD_PART03')=='1':p.error('Use wizard.py --part3 for Part 3; legacy launcher refused')

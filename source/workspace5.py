@@ -22,18 +22,9 @@ def strict_date(v):
 def data_of(item):return item.get('data') or {}
 def ids(c,reg):return [r['id'] for r in c.execute('SELECT id FROM entries WHERE registry=? ORDER BY id',(reg,))]
 def projected(c,u,section):
-    """Existing scoped row/projection; no direct reading of private data for metrics."""
-    result=[]
-    for id in ids(c,SECTIONS[section]):
-        try:
-            if section=='organizations':r=org.row(c,u,id);item=org.projection(c,u,r)
-            else:r=contracts.row(c,u,id,SECTIONS[section]);item=contracts.projection(c,u,r)
-        except org.Reject as e:
-            if e.status!=404:raise
-            continue
-        result.append((r,item))
-    return result
-
+    """Use canonical batched role projections, then preserve the workspace ID order."""
+    pairs,_=org.list_projected(c,u) if section=='organizations' else contracts.list_projected(c,u,SECTIONS[section])
+    return sorted(pairs,key=lambda pair:pair[0]['id']) if section=='organizations' else pairs
 def details_for(c,u,section,r):
     return org.detail(c,u,r) if section=='organizations' else contracts.detail(c,u,r)
 
@@ -87,6 +78,13 @@ def count_by(items,fn,states):
     return {s:sum(fn(item)==s for item in items) for s in states}
 
 def dashboard(c,u):
+    c.execute('SAVEPOINT workspace5_snapshot')
+    try:result=_base_dashboard(c,u)
+    finally:c.execute('RELEASE workspace5_snapshot')
+    if os.environ.get('GUILD_PART06')=='1':append_part6(c,u,result,today())
+    return result
+
+def _base_dashboard(c,u):
     at=today();role=u['role'];all_rows=get_all(c,u)
     registries=[];metrics=[];charts=[]
     notes=['Текущий срез разрешённых данных, без вымышленной динамики.', 'Риски и несоответствия: в следующей части; оценка рисков не рассчитана.']
@@ -123,19 +121,19 @@ def dashboard(c,u):
                 metrics.append(metric(f'{TITLES[section]}: календарные сроки',None,section,note='Нет подтверждённых карточек с применимым видимым сроком.'))
     for section,rows in all_rows.items():
         if section not in available or role=='uit' or role=='apu' and section!='organizations' or role=='kau' and section=='organizations':continue
-        details=[(r,details_for(c,u,section,r)) for r,_ in rows]
-        # Only the pending requests exposed by the existing per-card detail endpoint.
-        pending=sum(sum(q.get('state')=='pending' for q in d.get('requests',[])) for _,d in details)
+        # Use the same access-policy predicates for the counts, without reading
+        # histories, relationship histories or attachment contents per card.
+        originals=[r for r,_ in rows]
+        pending,file_count=org.summary_counts(c,u,originals) if section=='organizations' else contracts.summary_counts(c,u,originals,SECTIONS[section])
         metrics.append(metric(f'{TITLES[section]}: видимые заявки на рассмотрении',pending,section,note='Заявки внутри доступных карточек; закрытые области не учитываются.'))
         if section=='organizations' and role in {'president','apu','member'}:
             for fact,label in [('dues','взносам'),('nrs','НРС')]:
-                arrays=[data_of(d)[fact] for _,d in details if isinstance(data_of(d).get(fact),list)];facts=[v for records in arrays for v in records]
+                arrays=[data_of(d)[fact] for _,d in rows if isinstance(data_of(d).get(fact),list)];facts=[v for records in arrays for v in records]
                 confirmed=sum(f.get('quality')=='подтверждено' for f in facts)
                 metrics.append(metric(f'Подтверждённые видимые записи по {label}',confirmed if facts else None,section,note='Количество сведений, не расчёт задолженности; отсутствие записей не означает нулевое обязательство.'))
                 if facts and role!='member':metrics.append(metric(f'Видимые записи по {label} без подтверждения',len(facts)-confirmed,section,note='Неподтверждённые сведения не являются нарушением.'))
         if role=='president':
-            counts=[v for r,d in details if (v:=visible_documents(c,u,section,r,d)) is not None]
-            metrics.append(metric(f'{TITLES[section]}: видимые файлы',sum(counts) if counts else None,section,note='Количество доступных файлов, не проверка комплектности.'))
+            metrics.append(metric(f'{TITLES[section]}: видимые файлы',file_count,section,note='Количество доступных файлов, не проверка комплектности.'))
     # Technical overview uses existing read-only role-filtered projection, not raw task/assignment data.
     access_section='access' if role in access.ROOT else 'my-access'
     av=access.projection(c,u['login'],role,role in access.ROOT)
@@ -160,7 +158,53 @@ def dashboard(c,u):
         count=sum(v<at for v in dates) if dates or not tasks else None
         metrics.append(metric('Поручения с истёкшим сроком',count,access_section,'tasks-overdue',note='Открытые поручения с известной датой срока.' if count is not None else 'Нет распознанных дат для расчёта.'))
         if any(strict_date(t.get('due')) is None for t in tasks):notes.append('Часть видимых поручений не имеет распознанного срока; они не отнесены к просроченным.')
-    return {'as_of':at.isoformat(),'role':role,'registries':registries,'metrics':metrics,'charts':charts,'notes':notes}
+    result={'as_of':at.isoformat(),'role':role,'registries':registries,'metrics':metrics,'charts':charts,'notes':notes}
+    return result
+
+def append_part6(c,u,out,at):
+    # Only public, role-scoped list projections; business tasks are independent of access appointments.
+    import documents6,tasks6
+    def list_view(module,path):
+        code,d=module.get(c,u,path,{})
+        if code!=200:raise org.Reject(code,d.get('error','Раздел недоступен'))
+        return d
+    documents=list_view(documents6,'/api/documents6');tasks=list_view(tasks6,'/api/tasks6');notices=list_view(tasks6,'/api/notifications6')
+    doc_items=documents.get('items',[]);task_items=tasks.get('items',[])
+    role=u['role'];has_task=role!='member' or bool(task_items)
+    registries=out['registries'];metrics=out['metrics'];charts=out['charts']
+    registries.append({'section':'documents6','title':'Документы','count':len(doc_items)})
+    if has_task:registries.append({'section':'tasks6','title':'Поручения','count':len(task_items)})
+    registries.append({'section':'notifications6','title':'Уведомления','count':len(notices.get('items',[]))})
+    doc_action=documents6.INBOX
+    task_action=tasks6.REQUIRED_ACTIONS
+    def actions(v):return {k for k,y in v.items() if y is True} if isinstance(v,dict) else set(v or [])
+    def actionable(rows,section,keys):
+        result=[]
+        for item in rows:
+            enabled=actions(item.get('capabilities'))&keys
+            if enabled:
+                result.append({'section':section,'id':item['id'],'title':item.get('title') or item.get('description') or f'Карточка №{item["id"]}','state':item.get('state'),'deadline':item.get('deadline'),'actions':sorted(enabled)})
+        return result
+    da=actionable(doc_items,'documents6',doc_action);ta=actionable(task_items,'tasks6',task_action) if has_task else []
+    inbox=sorted(da+ta,key=lambda x:(strict_date(x.get('deadline')) is None,strict_date(x.get('deadline')) or datetime.date.max,x['section'],x['id']))
+    registries.append({'section':'action6','title':'Требует моего действия','count':len(inbox)})
+    out.update({'part06':True,'unread':notices.get('unread',0),'action_items':inbox[:8],'action_count':len(inbox)})
+    metrics.append(metric('Документы: требуют моего действия',len(da),'documents6','action'))
+    if has_task:
+        metrics.append(metric('Поручения: требуют моего действия',len(ta),'tasks6','action'))
+        eligible=[x for x in task_items if x.get('state')!='closed' and strict_date(x.get('deadline')) is not None]
+        metrics.append(metric('Поручения: срок истёк',sum(strict_date(x.get('deadline'))<at for x in eligible),'tasks6','overdue'))
+    metrics.append(metric('Непрочитанные уведомления',out['unread'],'notifications6','unread'))
+    doc_states={'new':'Новые','registered':'Зарегистрированы','assigned':'Назначены','received':'Получены','draft':'Проекты','review':'Согласование','reviewed':'Согласованы','returned':'Возвращены','approved':'Утверждены','queued':'В очереди','transmitted':'Переданы имитатору','delivered':'Учебно доставлены','executed':'Исполнены','archived':'Архив'}
+    task_states={'issued':'Выданы','accepted':'Приняты','in_progress':'В работе','reported':'Отчёт на проверке','returned':'Возвращены','closed':'Закрыты'}
+    def state_chart(items,states,title,section):
+        present={item.get('state') for item in items};buckets=[bucket(label,sum(x.get('state')==code for x in items),code) for code,label in states.items() if code in present]
+        unknown=present-set(states)
+        if unknown:buckets.append(bucket('Другие видимые состояния',sum(x.get('state') in unknown for x in items),'all'))
+        if buckets:charts.append({'title':title,'section':section,'buckets':buckets})
+    state_chart(doc_items,doc_states,'Документы: текущие этапы','documents6')
+    if has_task:state_chart(task_items,task_states,'Поручения: состояние','tasks6')
+    out['notes'].append('Документы и поручения: учебная регистрация, утверждение и только локальная имитация отправки; не юридическая подпись.')
 
 def search(c,u,q):
     q=q.strip().casefold()
@@ -172,6 +216,12 @@ def search(c,u,q):
             if not any(q in str(v).casefold() for v in explicit):continue
             subtitle=' · '.join(str(d[k]) for k in SEARCH_FIELDS[section] if k in d and d[k] not in (None,'') and type(d[k]) in (str,int,float))
             result.append({'section':section,'id':item['id'],'title':item['title'],'subtitle':subtitle or f'Карточка №{item["id"]}'})
+    if os.environ.get('GUILD_PART06')=='1':
+        import documents6
+        code,d=documents6.get(c,u,'/api/documents6',{'q':[q]})
+        if code!=200:raise org.Reject(code,d.get('error','Поиск недоступен'))
+        for item in d.get('items',[]):
+            result.append({'section':'documents6','id':item['id'],'title':item.get('title') or f'Документ №{item["id"]}','subtitle':item.get('number') or ''})
     return {'items':result,'total':len(result)}
 
 def organization_summary(c,u,id):
@@ -199,7 +249,7 @@ def get(c,u,path,query):
     if not isinstance(path,str) or not path.startswith(BASE):return None
     try:
         # Never use legacy projection fallback even on a direct module call.
-        if os.environ.get('GUILD_PART05')!='1' or not org.part4():org.fail(403,'Режим недоступен')
+        if not any(os.environ.get(k)=='1' for k in ('GUILD_PART05','GUILD_PART06')) or not org.part4():org.fail(403,'Режим недоступен')
         u=access.actor(c,u)
         if not isinstance(query,dict):raise ValueError('Некорректный запрос')
         tail=path[len(BASE):]

@@ -7,10 +7,11 @@ DB_NAME='pilot-part05.sqlite3'
 MARKER=part2_launch.PART5_MARKER
 
 
-def seed(c):
+def seed(c,part6=False):
     import access, contracts, organization
-    c.execute('CREATE TABLE part5_training(marker TEXT PRIMARY KEY NOT NULL)')
-    c.execute('INSERT INTO part5_training VALUES(?)',(MARKER,))
+    if not part6:
+        c.execute('CREATE TABLE part5_training(marker TEXT PRIMARY KEY NOT NULL)')
+        c.execute('INSERT INTO part5_training VALUES(?)',(MARKER,))
     credentials=part4_launch.seed(c,part5=True)
     by_label=lambda label:next(x for x in credentials if x['label']==label)
     kau=by_label('КАУ А')

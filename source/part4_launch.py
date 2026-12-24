@@ -15,7 +15,7 @@ def seed(c,part5=False):
         c.execute('INSERT INTO part4_training VALUES(?)',(MARKER,))
     # Build the trusted previous synthetic fixture using its original validation;
     # Part 4 business calls require appointments and those are seeded afterwards.
-    old={k:os.environ.pop(k) for k in ('GUILD_PART04','GUILD_PART05') if k in os.environ}
+    old={k:os.environ.pop(k) for k in ('GUILD_PART04','GUILD_PART05','GUILD_PART06') if k in os.environ}
     try:
         credentials=part3_launch.seed(c,part4=True)
     finally:

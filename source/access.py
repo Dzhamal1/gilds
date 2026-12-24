@@ -93,11 +93,50 @@ def state(c,r,t=None,seen=None):
         if not p or state(c,p,t,seen|{r['id']})!='active':return 'revoked'
     if r['start']>t:return 'future'
     return 'active'
+def appointment_states(c,rows,t=None):
+    """Evaluate one batch at a single instant; share account and parent lookups.
+
+    This is request-local and discarded immediately. Parent cycles fail closed
+    in the same way as state(); mutation paths still read current state directly.
+    """
+    t=t or now();by_id={r['id']:r for r in rows};active={};result={};visiting=set()
+    logins=sorted({r['login'] for r in rows})
+    for pos in range(0,len(logins),500):
+        chunk=logins[pos:pos+500];ph=','.join('?'*len(chunk))
+        active.update(dict.fromkeys(chunk,False))
+        active.update({r['login']:bool(r['active']) for r in c.execute(f'SELECT login,active FROM accounts WHERE login IN ({ph})',chunk)})
+    def evaluate(r):
+        id=r['id']
+        if id in result:return result[id]
+        if id in visiting:return 'revoked'
+        visiting.add(id)
+        login=r['login']
+        if login not in active:active[login]=bool(active_account(c,login))
+        if r['revoked_at'] or not active[login]:value='revoked'
+        elif r['end']<=t:value='expired'
+        else:
+            parent=r['parent_id']
+            if parent is not None and parent not in by_id:by_id[parent]=c.execute('SELECT * FROM access_appointments WHERE id=?',(parent,)).fetchone()
+            if parent is not None and (not by_id[parent] or evaluate(by_id[parent])!='active'):value='revoked'
+            else:value='future' if r['start']>t else 'active'
+        visiting.remove(id);result[id]=value;return value
+    return {r['id']:evaluate(r) for r in rows}
+
 def appointment_rows(c,login,role=None,active=True):
     sql='SELECT * FROM access_appointments WHERE login=?';params=[login]
     if role is not None:sql+=' AND role=?';params.append(role)
-    rows=c.execute(sql+' ORDER BY id',params).fetchall();t=now()
-    if active:return [r for r in rows if state(c,r,t)=='active' and (r['role']!='member' or member_org(c,login,r['scope_id']))]
+    rows=c.execute(sql+' ORDER BY id',params).fetchall()
+    if active:
+        states=appointment_states(c,rows);members={}
+        allowed=[]
+        for r in rows:
+            if states[r['id']]!='active':continue
+            if r['role']=='member':
+                id=r['scope_id']
+                if id not in members:members[id]=member_org(c,login,id)
+                if not members[id]:continue
+            allowed.append(r)
+        return allowed
     return rows
 
 def insert_assignment(c,login,role,scope_kind,scope_id,start,end,approve,reason,issuer,parent_id=None):
@@ -170,6 +209,36 @@ def covers(c,u,reg,entry_id=None,org_id=None,approve=False):
         if kind==REG_TARGET[reg] and entry_id is not None and sid==entry_id:return True
     return False
 
+class ReadScope:
+    """One read operation's policy inputs; never reused across requests or writes.
+
+    Callers must supply IDs and owners taken from actual registry rows in the
+    same SQLite transaction, not untrusted request fields. This avoids repeating
+    record/appointment/account queries for every record in a list.
+    """
+    def __init__(self,c,u):
+        self.role=u['role'];appointments=appointment_rows(c,u['login'],self.role)
+        self.grants={(r['scope_kind'],r['scope_id']) for r in appointments}
+        self.approvals={(r['scope_kind'],r['scope_id']) for r in appointments if r['approve']}
+        self.organizations={id for kind,id in self.grants if kind=='organization'}
+        self.org_ids={r['id'] for r in c.execute('SELECT id FROM entries WHERE registry=1')}
+        self.member_submit=self.role=='member' and bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND can_submit=1',(u['login'],)).fetchone())
+    def covers_key(self,reg,id,owner,approve=False):
+        role=self.role
+        if reg not in READ.get(role,set()) or approve and reg not in APPROVE.get(role,set()):return False
+        grants=self.approvals if approve else self.grants
+        if role=='member':return owner is not None and ('organization',owner) in grants
+        return (role in ROOT and any(k=='global' for k,_ in grants) or
+                role in STAFF and ('registry',reg) in grants or
+                owner is not None and ('organization',owner) in grants or
+                id is not None and (REG_TARGET[reg],id) in grants)
+    def covers_organization(self,id):
+        return id in self.org_ids and self.covers_key(1,id,id)
+    def can_create(self,reg,org_id=None):
+        role=self.role
+        if reg not in WRITE.get(role,set()) or role=='member' and not self.member_submit:return False
+        return bool(self.organizations if org_id is None else org_id in self.organizations) or reg==1 and role=='apu' and org_id is None and ('registry',1) in self.grants
+
 def can_approve(c,u,reg,entry_id=None,org_id=None,author=None):
     return bool(u and (author is None or u['login']!=author) and covers(c,u,reg,entry_id,org_id,approve=True))
 def can_create(c,u,reg,org_id=None):
@@ -221,15 +290,16 @@ def revoke_sessions(login):
 
 def require(u,role):
     if u['role']!=role:reject(403,'Нет полномочий')
-def safe_assignment(c,r):
-    out={k:r[k] for k in ('id','login','role','scope_kind','scope_id','start','end','reason','issuer','parent_id','revoked_at')};out['approve']=bool(r['approve']);out['state']=state(c,r);return out
+def safe_assignment(c,r,computed_state=None):
+    out={k:r[k] for k in ('id','login','role','scope_kind','scope_id','start','end','reason','issuer','parent_id','revoked_at')};out['approve']=bool(r['approve']);out['state']=computed_state if computed_state is not None else state(c,r);return out
 def registry_view(r):
     out=dict(r);out['approve']=bool(out['approve']);return out
 def transfer_view(r):
     out=dict(r);out['from']=out.pop('old_owner');out['to']=out.pop('new_owner');out['task_ids']=json.loads(out['task_ids']);return out
 def notices(c,login=None):
     t=now();limit=future(3);rows=c.execute('SELECT * FROM access_appointments WHERE revoked_at IS NULL AND end>? AND end<=?'+(' AND login=?' if login else ''),(t,limit,login) if login else (t,limit)).fetchall()
-    return [{'id':r['id'],'login':r['login'],'role':r['role'],'end':r['end'],'message':'Срок назначения истекает в течение трёх дней'} for r in rows if state(c,r,t)=='active']
+    states=appointment_states(c,rows,t)
+    return [{'id':r['id'],'login':r['login'],'role':r['role'],'end':r['end'],'message':'Срок назначения истекает в течение трёх дней'} for r in rows if states[r['id']]=='active']
 def projection(c,login,role,admin=False):
     all_rows=admin and role in ROOT
     assignments=c.execute('SELECT * FROM access_appointments'+('' if all_rows else ' WHERE login=?')+' ORDER BY id',( ) if all_rows else (login,)).fetchall()
@@ -248,7 +318,8 @@ def projection(c,login,role,admin=False):
         transfers=[transfer_view(r) for r in c.execute('SELECT * FROM access_transfers WHERE old_owner=? OR new_owner=? ORDER BY id',(login,login))]
         audit_rows=[]
     # Registry or handover reviewers receive independent decision controls only; no business content in this module.
-    return {'login':login,'role':role,'roles':roles_for(c,login),'accounts':accounts,'matrix':[{'role':r,'operations':OPS[r],'fields':FIELD_RULES[r],'registries':sorted(READ[r])} for r in (['apu','kau','member','president','uit'] if all_rows else [role] if role in ROLES else [])],'assignments':[safe_assignment(c,r) for r in assignments], 'scope_options':scope_options,'requests':requests,'notices':notices(c,None if all_rows else login),'tasks':tasks,'transfers':transfers,'audit':audit_rows,'capabilities':{'manage':all_rows and role=='uit','review':all_rows and role=='president','accept':role in STAFF and has_role(c,{'login':login,'role':role})}}
+    assignment_states=appointment_states(c,assignments)
+    return {'login':login,'role':role,'roles':roles_for(c,login),'accounts':accounts,'matrix':[{'role':r,'operations':OPS[r],'fields':FIELD_RULES[r],'registries':sorted(READ[r])} for r in (['apu','kau','member','president','uit'] if all_rows else [role] if role in ROLES else [])],'assignments':[safe_assignment(c,r,assignment_states[r['id']]) for r in assignments], 'scope_options':scope_options,'requests':requests,'notices':notices(c,None if all_rows else login),'tasks':tasks,'transfers':transfers,'audit':audit_rows,'capabilities':{'manage':all_rows and role=='uit','review':all_rows and role=='president','accept':role in STAFF and has_role(c,{'login':login,'role':role})}}
 def my_view(c,login,role):return projection(c,login,role,False)
 
 

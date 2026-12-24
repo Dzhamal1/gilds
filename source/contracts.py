@@ -25,10 +25,13 @@ def init():
         CREATE TABLE IF NOT EXISTS co_links(id INTEGER PRIMARY KEY,contract_id INTEGER NOT NULL REFERENCES entries(id),object_id INTEGER NOT NULL REFERENCES entries(id),started TEXT NOT NULL,ended TEXT,author TEXT NOT NULL,reason TEXT NOT NULL,end_reason TEXT,end_author TEXT,confirmed INTEGER NOT NULL DEFAULT 0,relation_type TEXT NOT NULL DEFAULT 'contract_object',version INTEGER NOT NULL DEFAULT 1,confirmed_at TEXT,confirmed_by TEXT,confirm_reason TEXT);
         CREATE UNIQUE INDEX IF NOT EXISTS co_active_pair ON co_links(contract_id,object_id) WHERE ended IS NULL;
         CREATE INDEX IF NOT EXISTS co_object_link ON co_links(object_id,ended);
+        CREATE INDEX IF NOT EXISTS co_link_contract ON co_links(contract_id,id);
         CREATE TABLE IF NOT EXISTS co_link_history(id INTEGER PRIMARY KEY,link_id INTEGER NOT NULL REFERENCES co_links(id),version INTEGER NOT NULL,action TEXT NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,reason TEXT NOT NULL,UNIQUE(link_id,version));
         CREATE TABLE IF NOT EXISTS co_history(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,reason TEXT NOT NULL,changes TEXT NOT NULL,UNIQUE(entry_id,version));
         CREATE TABLE IF NOT EXISTS co_requests(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,kind TEXT NOT NULL,changes TEXT NOT NULL,reason TEXT NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending',reviewer TEXT,review_reason TEXT,review_stamp TEXT);
         CREATE TABLE IF NOT EXISTS co_files(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,visibility TEXT NOT NULL,content BLOB NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,reason TEXT NOT NULL,member_org INTEGER REFERENCES entries(id));
+        CREATE INDEX IF NOT EXISTS co_files_card ON co_files(entry_id,id);
+        CREATE INDEX IF NOT EXISTS co_requests_card ON co_requests(entry_id,id);
         CREATE TABLE IF NOT EXISTS co_events(id INTEGER PRIMARY KEY,actor TEXT,role TEXT,stamp TEXT NOT NULL,entry_id INTEGER,action TEXT NOT NULL,result TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS co_object_scope(id INTEGER PRIMARY KEY,login TEXT NOT NULL REFERENCES accounts(login),entry_id INTEGER NOT NULL REFERENCES entries(id),starts_at TEXT NOT NULL,expires_at TEXT NOT NULL,revoked_at TEXT);
         ''')
@@ -124,24 +127,24 @@ def writable(c,u,r):
 def creator_orgs(c,u,reg=4):
     if u['role'] not in {'kau','member'} or u['role']=='member' and not member_submit(c,u):return []
     return [dict(x) for x in c.execute('SELECT id,title FROM entries WHERE registry=1 ORDER BY id') if (org.policy().can_create(c,u,reg,org_id=x['id']) if org.part4() else org.in_scope(c,u,x['id']))]
-def view_fields(c,u,r):
+def view_fields(c,u,r,scope=None):
     role=u['role'];f=FIELDS[r['registry']]
     if role=='uit':return set()
-    if role=='apu':return APU_FIELDS[r['registry']] if own(c,u,r) else OBJECT_COMMON&APU_FIELDS[5]
-    if r['registry']==5 and role in {'member','kau'} and not full_scope(c,u,r):return OBJECT_COMMON
+    if role=='apu':return APU_FIELDS[r['registry']] if (scope.own(r) if scope else own(c,u,r)) else OBJECT_COMMON&APU_FIELDS[5]
+    if r['registry']==5 and role in {'member','kau'} and not (scope.full_scope(r) if scope else full_scope(c,u,r)):return OBJECT_COMMON
     if role=='member':return f-{'responsible'}
     return f
 
-def projection(c,u,r):
-    permitted=view_fields(c,u,r);d=data(r);out={k:d.get(k) for k in permitted};role=u['role']
+def projection(c,u,r,scope=None):
+    permitted=view_fields(c,u,r,scope);d=data(r);out={k:d.get(k) for k in permitted};role=u['role']
     if org.part4():
-        if 'organization' in out and r['organization'] and not org.in_scope(c,u,r['organization']):out.pop('organization')
+        if 'organization' in out and r['organization'] and not (scope.policy.covers_organization(r['organization']) if scope else org.in_scope(c,u,r['organization'])):out.pop('organization')
         ref=d.get('previous_contract')
-        if ref and not read(c,u,raw(c,ref,4)):out.pop('previous_contract',None)
+        if ref and not (scope.previous_allowed(ref) if scope else read(c,u,raw(c,ref,4))):out.pop('previous_contract',None)
     if r['registry']==4 and role in {'kau','member','president'}:
         for k,v in json.loads(r['original']).items():
             if k in {'price','start','end'}:out['original_'+k]=v
-    visible_version=None if r['registry']==5 and role in {'member','kau','apu'} and not own(c,u,r) and not (role=='kau' and explicit_object(c,u,r['id'])) else r['version']
+    visible_version=None if r['registry']==5 and role in {'member','kau','apu'} and not (scope.own(r) if scope else own(c,u,r)) and not (role=='kau' and (scope.own(r) if scope else explicit_object(c,u,r['id']))) else r['version']
     return {'id':r['id'],'title':r['title'] if role!='uit' else f'Карточка №{r["id"]}','version':visible_version,'workflow':r['workflow'],'quality':r['quality'],'data':out}
 def link_rows(c,r):
     key='contract_id' if r['registry']==4 else 'object_id'
@@ -188,8 +191,8 @@ def file_allowed(c,u,r,v,member_org=None):
     if u['role']=='president':return True
     if u['role']=='kau':return full_scope(c,u,r)
     return u['role']=='member' and own(c,u,r) and v=='member' and member_org==r['organization']
-def request_visible(c,u,r,q):
-    return u['role']=='president' or u['role']=='kau' and (full_scope(c,u,r) or not org.part4() and q['actor']==u['login'] and writable(c,u,r)) or u['role']=='member' and own(c,u,r) and q['actor']==u['login']
+def request_visible(c,u,r,q,scope=None):
+    return u['role']=='president' or u['role']=='kau' and ((scope.full_scope(r) if scope else full_scope(c,u,r)) or not org.part4() and q['actor']==u['login'] and writable(c,u,r)) or u['role']=='member' and (scope.own(r) if scope else own(c,u,r)) and q['actor']==u['login']
 def request_can_review(c,u,r,q):return u['role']=='kau' and full_scope(c,u,r) and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version'] and may_approve(c,u,r,q['actor'])
 def capability(c,u,r):
     w=writable(c,u,r);role=u['role'];draft=r['workflow'] in DRAFT;owner=full_scope(c,u,r)
@@ -450,6 +453,67 @@ def route(path):
     if not m:return None
     a,b,k,n,rv=m.groups();return REG[a],int(b) if b else None,k,int(n) if n else None,bool(rv)
 def ours(path):return any(path==f'/api/{key}' or path.startswith(f'/api/{key}/') for key in REG)
+class ContractListScope:
+    """Policy snapshot for trusted list rows inside one read transaction."""
+    def __init__(self,c,u,reg,rows):
+        self.policy=org.policy().ReadScope(c,u);self.role=u['role']
+        self.previous={};self.links={}
+        if reg==4:
+            self.previous={r['id']:r['organization'] for r in rows}
+        else:
+            for r in c.execute("SELECT l.object_id,l.contract_id,l.confirmed,m.organization,m.workflow FROM co_links l JOIN entries e ON e.id=l.contract_id AND e.registry=4 JOIN co_meta m ON m.entry_id=l.contract_id WHERE l.ended IS NULL"):
+                self.links.setdefault(r['object_id'],[]).append(r)
+    def own(self,r):return self.policy.covers_key(r['registry'],r['id'],r['organization'])
+    def full_scope(self,r):
+        if r['registry']==5 and self.role=='kau':
+            return self.own(r) and (bool(r['organization'] and self.policy.can_create(5,r['organization'])) or self.policy.covers_key(5,r['id'],r['organization'],True))
+        return self.own(r)
+    def previous_allowed(self,id):return id in self.previous and self.policy.covers_key(4,id,self.previous[id])
+    def read(self,r):
+        if self.own(r):return True
+        if self.role not in {'member','kau','apu'} or r['registry']!=5 or r['workflow']!='confirmed':return False
+        return any(l['organization'] and l['confirmed'] and l['workflow']=='confirmed' and self.policy.covers_key(5,None,l['organization']) for l in self.links.get(r['id'],()))
+    def org_filter(self,r,o):
+        if not self.policy.covers_organization(o):return False
+        return r['organization']==o or r['registry']==5 and any(l['organization']==o and self.policy.covers_key(4,l['contract_id'],o) for l in self.links.get(r['id'],()))
+
+def list_projected(c,u,reg,org_id=None,include_options=False):
+    """Read and project a registry, reusing one policy snapshot in Part4+.
+
+    The SAVEPOINT pins the SQLite read snapshot until all projections are built.
+    No cross-request cache; all direct-card and mutation checks stay unchanged.
+    """
+    c.execute('SAVEPOINT co_list_read')
+    try:
+        rows=c.execute('SELECT e.*,m.version,m.workflow,m.quality,m.organization,m.author,m.editor,m.original FROM entries e JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=? ORDER BY e.id',(reg,)).fetchall()
+        scope=ContractListScope(c,u,reg,rows) if org.part4() else None
+        result=[]
+        for r in rows:
+            if not (scope.read(r) if scope else read(c,u,r)):continue
+            if org_id:
+                if scope:
+                    if not scope.org_filter(r,org_id):continue
+                elif not org.in_scope(c,u,org_id) or r['organization']!=org_id and (reg==4 or not any(y['organization']==org_id and read(c,u,y) for l in link_rows(c,r) if (y:=raw(c,l['contract_id'],4)))):continue
+            result.append((r,projection(c,u,r,scope)))
+        opts=[]
+        if include_options:
+            if not scope:opts=creator_orgs(c,u,reg)
+            elif u['role'] in {'kau','member'}:
+                opts=[dict(r) for r in c.execute('SELECT id,title FROM entries WHERE registry=1 ORDER BY id') if scope.policy.can_create(reg,r['id'])]
+        return result,opts
+    finally:c.execute('RELEASE co_list_read')
+
+def summary_counts(c,u,rows,reg):
+    """Pending/file counts for authorized rows using the same request policy."""
+    by_id={r['id']:r for r in rows};ids=list(by_id);pending=files=0
+    scope=ContractListScope(c,u,reg,rows) if rows and org.part4() and u['role'] in {'kau','member'} else None
+    for pos in range(0,len(ids),500):
+        chunk=ids[pos:pos+500];ph=','.join('?'*len(chunk))
+        for q in c.execute(f"SELECT entry_id,actor FROM co_requests WHERE state='pending' AND entry_id IN ({ph})",chunk):
+            pending+=bool(request_visible(c,u,by_id[q['entry_id']],q,scope))
+        if u['role']=='president':files+=c.execute(f'SELECT count(*) FROM co_files WHERE entry_id IN ({ph})',chunk).fetchone()[0]
+    return pending,files if ids and u['role']=='president' else None
+
 def get(c,u,path,query):
     rt=route(path)
     if not rt:return (404,{'error':'Не найдено'}) if ours(path) else None
@@ -460,15 +524,9 @@ def get(c,u,path,query):
             q=query.get('q',['']);q=q[0] if isinstance(q,list) and q else q;q=clean_text(q,'поиск').casefold()
             o=query.get('org',['']);o=o[0] if isinstance(o,list) and o else o
             if o: o=intid(int(o))
-            result=[]
-            for x in c.execute('SELECT e.*,m.version,m.workflow,m.quality,m.organization,m.author,m.editor,m.original FROM entries e JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=? ORDER BY e.id',(reg,)):
-                if not read(c,u,x):continue
-                if o:
-                    if not org.in_scope(c,u,o):continue
-                    if x['organization']!=o and (reg==4 or not any(y['organization']==o and read(c,u,y) for l in link_rows(c,x) if (y:=raw(c,l['contract_id'],4)))):continue
-                d=projection(c,u,x)
-                if not q or q in j(d).casefold():result.append(d)
-            opts=creator_orgs(c,u,reg);event(c,u,None,'list','ok');return 200,{'items':result,'total':len(result),'can_create':bool(opts),'organizations':opts}
+            pairs,opts=list_projected(c,u,reg,o,include_options=True)
+            result=[d for _,d in pairs if not q or q in j(d).casefold()]
+            event(c,u,None,'list','ok');return 200,{'items':result,'total':len(result),'can_create':bool(opts),'organizations':opts}
         r=row(c,u,id,reg)
         if action is None:event(c,u,id,'detail','ok');return 200,detail(c,u,r)
         if action=='files' and n and not rv:

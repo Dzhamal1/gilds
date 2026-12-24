@@ -19,7 +19,7 @@ class Reject(Exception):
     def __init__(self,status,message): self.status,self.message=status,message
 
 def fail(status,message): raise Reject(status,message)
-def part4():return os.environ.get('GUILD_PART04')=='1' or os.environ.get('GUILD_PART05')=='1'
+def part4():return any(os.environ.get(k)=='1' for k in ('GUILD_PART04','GUILD_PART05','GUILD_PART06'))
 def policy():
     import access
     return access
@@ -40,6 +40,8 @@ def init():
         CREATE TABLE IF NOT EXISTS org_history(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,reason TEXT NOT NULL,changes TEXT NOT NULL,UNIQUE(entry_id,version));
         CREATE TABLE IF NOT EXISTS org_files(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,visibility TEXT NOT NULL,content BLOB NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,reason TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS org_requests(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,kind TEXT NOT NULL,text TEXT NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending');
+        CREATE INDEX IF NOT EXISTS org_files_card ON org_files(entry_id,id);
+        CREATE INDEX IF NOT EXISTS org_requests_card ON org_requests(entry_id,id);
         CREATE TABLE IF NOT EXISTS org_events(id INTEGER PRIMARY KEY,actor TEXT,role TEXT,stamp TEXT NOT NULL,entry_id INTEGER,action TEXT NOT NULL,result TEXT NOT NULL);
         ''')
         if part4():
@@ -157,20 +159,32 @@ def fields(role):
     if role=='member':return MEMBER_FIELDS
     return FIELDS
 
-def facts(c,id,reg,role):
+def fact_item(f,reg,role):
     keys={'nrs_number','specialty','source','verified_at','quality','status'} if reg==9 else {'period','kind','currency','accrued','paid','source','verified_at','quality','status'}
-    out=[]
-    for f in c.execute('SELECT e.id,e.source,e.status,e.data FROM entries e JOIN links l ON e.id=l.entry_id WHERE e.registry=? AND l.field=\'organization\' AND l.target_id=? ORDER BY e.id',(reg,id)):
-        d=json.loads(f['data']); confirmed=d.get('quality')=='подтверждено' or f['status'].casefold()=='подтверждено'
-        if role=='member' and not confirmed:continue
-        if reg==20 and not confirmed and role!='president':
-            d={k:v for k,v in d.items() if k not in {'accrued','paid'}}
-        item={k:v for k,v in d.items() if k in keys and (v is None or type(v) in (str,int,float))};item.update(id=f['id'],source=f['source'],quality='подтверждено' if confirmed else quality(d))
-        if role=='member':item.pop('source',None)
-        out.append(item)
-    return out
+    d=json.loads(f['data']);confirmed=d.get('quality')=='подтверждено' or f['status'].casefold()=='подтверждено'
+    if role=='member' and not confirmed:return None
+    if reg==20 and not confirmed and role!='president':d={k:v for k,v in d.items() if k not in {'accrued','paid'}}
+    item={k:v for k,v in d.items() if k in keys and (v is None or type(v) in (str,int,float))};item.update(id=f['id'],source=f['source'],quality='подтверждено' if confirmed else quality(d))
+    if role=='member':item.pop('source',None)
+    return item
 
-def projection(c,u,r):
+def facts(c,id,reg,role):
+    return [item for f in c.execute("SELECT e.id,e.source,e.status,e.data FROM entries e JOIN links l ON e.id=l.entry_id WHERE e.registry=? AND l.field='organization' AND l.target_id=? ORDER BY e.id",(reg,id)) if (item:=fact_item(f,reg,role)) is not None]
+
+def facts_batch(c,ids,role):
+    """Fetch only facts belonging to already authorized organizations."""
+    regs=[reg for field,reg in (('nrs',9),('dues',20)) if field in fields(role)]
+    if not ids or not regs:return {}
+    result={}
+    for pos in range(0,len(ids),500):
+        chunk=ids[pos:pos+500];ph=','.join('?'*len(chunk));regph=','.join('?'*len(regs))
+        sql=f"SELECT l.target_id,e.registry,e.id,e.source,e.status,e.data FROM links l JOIN entries e ON e.id=l.entry_id WHERE l.field='organization' AND l.target_id IN ({ph}) AND e.registry IN ({regph}) ORDER BY e.id"
+        for f in c.execute(sql,[*chunk,*regs]):
+            item=fact_item(f,f['registry'],role)
+            if item is not None:result.setdefault((f['target_id'],f['registry']),[]).append(item)
+    return result
+
+def projection(c,u,r,facts_by_id=None):
     d=json.loads(r['data']);role=u['role'];allowed=fields(role)
     out={k:v for k,v in d.items() if k in allowed and k not in {'nrs','dues'} and (v is None or type(v) in (str,int,float))}
     if role=='member' and quality(d)!='подтверждено':
@@ -180,8 +194,8 @@ def projection(c,u,r):
     if role in {'apu','president'}:
         for k in ORDINARY|IDENTITY|PROTECTED-{'dues'}:out.setdefault(k,None)
         out['source']=out.get('source') or r['source']
-    if 'nrs' in allowed:out['nrs']=facts(c,r['id'],9,role)
-    if 'dues' in allowed:out['dues']=facts(c,r['id'],20,role)
+    if 'nrs' in allowed:out['nrs']=facts(c,r['id'],9,role) if facts_by_id is None else facts_by_id.get((r['id'],9),[])
+    if 'dues' in allowed:out['dues']=facts(c,r['id'],20,role) if facts_by_id is None else facts_by_id.get((r['id'],20),[])
     return {'id':r['id'],'title':r['title'] if role!='uit' else f'Карточка №{r["id"]}','version':r['version'],'status':r['status'] if role!='member' else out.get('member_status') or 'не подтверждено','quality':quality(d),'archived':bool(r['archived']),'data':out}
 
 def file_allowed(role,visibility):return role in {'apu','president'} or role=='member' and visibility=='member'
@@ -192,9 +206,13 @@ def can_request(c,u,r):
     return u['role']!='member' or bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=? AND can_submit=1',(u['login'],r['id'])).fetchone())
 def can_review(c,u,r,q):
     return part4() and u['role']=='apu' and not r['archived'] and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version'] and policy().covers(c,u,1,entry_id=r['id'],approve=True)
-def project_request(c,u,r,q):
+def request_visible(u,q):
     role=u['role'];mine=q['actor']==u['login'] and (not q['actor_role'] or q['actor_role']==role)
-    if not (role in {'apu','president'} or role in {'member','kau'} and mine):return None
+    return role in {'apu','president'} or role in {'member','kau'} and mine
+
+def project_request(c,u,r,q):
+    role=u['role']
+    if not request_visible(u,q):return None
     out={k:q[k] for k in ('id','version','kind','text','actor','stamp','state','reason','evidence','actor_role','reviewer','review_reason','review_stamp')}
     changes=json.loads(q['changes']) if q['changes'] is not None else None
     if changes is not None and role not in {'apu','president'}:changes={k:v for k,v in changes.items() if k in fields(role) or k=='title'}
@@ -223,6 +241,21 @@ def detail(c,u,r):
     d.update(capabilities=caps,history=history,files=files,requests=requests)
     return d
 
+def summary_counts(c,u,rows):
+    """Count visible pending requests/files for already authorized list rows.
+    No expensive history or attachment content loading in dashboard summaries.
+    """
+    ids=[r['id'] for r in rows];pending=files=0
+    # Pre-Part4 educational databases may still lack the optional actor_role
+    # column before the additive migration; its migrated default is NULL.
+    actor_role='actor_role' if 'actor_role' in {r['name'] for r in c.execute('PRAGMA table_info(org_requests)')} else 'NULL AS actor_role'
+    for pos in range(0,len(ids),500):
+        chunk=ids[pos:pos+500];ph=','.join('?'*len(chunk))
+        for q in c.execute(f"SELECT actor,{actor_role} FROM org_requests WHERE state='pending' AND entry_id IN ({ph})",chunk):
+            pending+=bool(request_visible(u,q))
+        if u['role']=='president':files+=c.execute(f'SELECT count(*) FROM org_files WHERE entry_id IN ({ph})',chunk).fetchone()[0]
+    return pending,files if ids and u['role']=='president' else None
+
 def version_check(r,d):
     if type(d.get('version')) is not int:raise ValueError('Укажите версию')
     if r['version']!=d['version']:fail(409,'Версия устарела, обновите карточку')
@@ -241,6 +274,19 @@ def match_path(path):
     if not m:return None
     a,b,c=m.groups();return int(a),b,int(c) if c else None
 
+def list_projected(c,u,include_create=False):
+    """Authorized organization row/projection pairs, batched facts, one read snapshot."""
+    c.execute('SAVEPOINT org_list_read')
+    try:
+        rows=c.execute('SELECT e.*,COALESCE(m.version,1) version,COALESCE(m.archived,0) archived FROM entries e LEFT JOIN org_meta m ON m.entry_id=e.id WHERE e.registry=1 ORDER BY e.id DESC').fetchall()
+        scope=policy().ReadScope(c,u) if part4() else None
+        allowed=[r for r in rows if (scope.covers_organization(r['id']) if scope else in_scope(c,u,r['id']))]
+        f=facts_batch(c,[r['id'] for r in allowed],u['role'])
+        result=[(r,projection(c,u,r,f)) for r in allowed]
+        can_create=(scope.can_create(1) if scope else u['role']=='apu') if include_create else False
+        return result,can_create
+    finally:c.execute('RELEASE org_list_read')
+
 def get(c,u,path,query):
     route=match_path(path)
     if route is None:return (404,{'error':'Не найдено'}) if path.startswith(BASE+'/') else None
@@ -250,13 +296,9 @@ def get(c,u,path,query):
         if route==():
             q=query.get('q',['']);q=q[0] if isinstance(q,list) and q else q
             q=clean_text(q,'поиск',500).casefold()
-            rows=c.execute('SELECT e.*,COALESCE(m.version,1) version,COALESCE(m.archived,0) archived FROM entries e LEFT JOIN org_meta m ON m.entry_id=e.id WHERE e.registry=1 ORDER BY e.id DESC')
-            ans=[]
-            for r in rows:
-                if in_scope(c,u,r['id']):
-                    item=projection(c,u,r)
-                    if not q or q in j(item).casefold():ans.append(item)
-            event(c,u,None,'list','ok');return 200,{'items':ans,'total':len(ans),'can_create':policy().can_create(c,u,1) if part4() else u['role']=='apu'}
+            pairs,can_create=list_projected(c,u,include_create=True)
+            ans=[d for _,d in pairs if not q or q in j(d).casefold()]
+            event(c,u,None,'list','ok');return 200,{'items':ans,'total':len(ans),'can_create':can_create}
         id,action,file_id=route;r=row(c,u,id)
         if action is None:
             result=detail(c,u,r);event(c,u,id,'detail','ok');return 200,result
