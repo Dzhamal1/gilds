@@ -23,7 +23,7 @@ class Part03Migration(unittest.TestCase):
         self.copy_db(self.old,self.copy)
     @staticmethod
     def copy_db(src,dst):
-        with sqlite3.connect(src) as a, sqlite3.connect(dst) as b:a.backup(b)
+        with sqlite3.connect(src,factory=app.ClosingConnection) as a, sqlite3.connect(dst,factory=app.ClosingConnection) as b:a.backup(b)
     def verify_copy(self,db):
         import contracts
         app.DB=db;contracts.init();contracts.init()
@@ -46,15 +46,15 @@ class Part03Migration(unittest.TestCase):
     def test_upgrade_failure_does_not_change_source(self):
         import contracts
         # Discover first new table name on a throwaway successful copy.
-        with sqlite3.connect(self.old) as c:
+        with sqlite3.connect(self.old,factory=app.ClosingConnection) as c:
             old_names={x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         app.DB=self.copy;contracts.init()
-        with sqlite3.connect(self.copy) as c:
+        with sqlite3.connect(self.copy,factory=app.ClosingConnection) as c:
             new_names={x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}-old_names
         self.assertTrue(new_names)
         # Simulate a conflicting, malformed migration table in separate copy.
         bad=self.root/'bad.sqlite3';self.copy_db(self.old,bad)
-        with sqlite3.connect(bad) as c:
+        with sqlite3.connect(bad,factory=app.ClosingConnection) as c:
             for n in sorted(new_names):
                 # Names are derived only from our synthetic test schema.
                 c.execute('CREATE TABLE "'+n.replace('"','""')+'"(bad_column INTEGER)')

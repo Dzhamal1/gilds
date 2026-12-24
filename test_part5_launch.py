@@ -1,5 +1,5 @@
 """Part 5 isolated fixture and marker regression tests."""
-import datetime as dt,os,pathlib,sqlite3,tempfile,unittest,subprocess,sys
+import contextlib, datetime as dt,os,pathlib,sqlite3,tempfile,unittest,subprocess,sys
 from unittest.mock import patch
 import wizard as w
 class Part5Launch(unittest.TestCase):
@@ -13,7 +13,7 @@ class Part5Launch(unittest.TestCase):
   portal.SESSIONS.clear();app.DB=self.old;self.env.stop();self.tmp.cleanup()
  def test_marker(self):
   db=self.work/'pilot-renamed.sqlite3'
-  with sqlite3.connect(db) as c:
+  with contextlib.closing(sqlite3.connect(db)) as c, c:
    c.execute('CREATE TABLE part5_training(marker TEXT PRIMARY KEY NOT NULL)')
    c.execute("INSERT INTO part5_training VALUES('gilds-part05-synthetic-v1')")
   for kwargs in ({},{'part2':True},{'part3':True},{'part4':True}):
@@ -26,11 +26,11 @@ class Part5Launch(unittest.TestCase):
   for key in ('GUILD_PART02','GUILD_PART03','GUILD_PART04','GUILD_PART05','GUILD_PILOT_OFFLINE'):
    self.assertEqual(os.environ.get(key),'1')
   for key in ('GUILD_TOKEN','GUILD_AI_KEY'):self.assertNotIn(key,os.environ)
-  with sqlite3.connect(db) as c:c.execute("INSERT INTO part5_training VALUES('invalid')")
+  with contextlib.closing(sqlite3.connect(db)) as c, c:c.execute("INSERT INTO part5_training VALUES('invalid')")
   with self.assertRaises(RuntimeError):w.bind(db,part5=True)
  def test_legacy_cli_rejects_part5_before_backup(self):
   db=self.work/'pilot.sqlite3'
-  with sqlite3.connect(db) as c:
+  with contextlib.closing(sqlite3.connect(db)) as c, c:
    c.execute('CREATE TABLE part5_training(marker TEXT PRIMARY KEY NOT NULL)')
    c.execute("INSERT INTO part5_training VALUES('gilds-part05-synthetic-v1')")
   with patch.object(w,'prepare',return_value=self.work),patch.object(w,'manifest_check'),patch.object(w,'verified',return_value=True),patch.object(w,'health') as health,patch.object(w,'backup') as backup,patch.object(sys,'argv',['wizard.py','--prepare-only']):

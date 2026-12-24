@@ -17,7 +17,7 @@ class Part4Launch(unittest.TestCase):
  def test_marker_exclusive(self):
   import part2_launch
   path=self.work/'pilot-renamed.sqlite3'
-  with sqlite3.connect(path) as c:
+  with contextlib.closing(sqlite3.connect(path)) as c, c:
    c.execute('CREATE TABLE part4_training(marker TEXT PRIMARY KEY NOT NULL)')
    c.execute("INSERT INTO part4_training VALUES('gilds-part04-synthetic-v1')")
   for kwargs in ({},{'part2':True},{'part3':True}):
@@ -32,21 +32,21 @@ class Part4Launch(unittest.TestCase):
   for key in ('GUILD_AI_KEY','GUILD_TOKEN'):self.assertNotIn(key,os.environ)
  def test_invalid_or_mixed_marker_is_rejected(self):
   db=self.work/'pilot-part04.sqlite3'
-  with sqlite3.connect(db) as c:
+  with contextlib.closing(sqlite3.connect(db)) as c, c:
    c.execute('CREATE TABLE part4_training(marker TEXT PRIMARY KEY NOT NULL)')
    c.execute("INSERT INTO part4_training VALUES('wrong-marker')")
   with self.assertRaises(RuntimeError):w.bind(db,part4=True)
-  with sqlite3.connect(db) as c:
+  with contextlib.closing(sqlite3.connect(db)) as c, c:
    c.execute("INSERT INTO part4_training VALUES('gilds-part04-synthetic-v1')")
   with self.assertRaises(RuntimeError):w.bind(db,part4=True)
-  with sqlite3.connect(db) as c:
+  with contextlib.closing(sqlite3.connect(db)) as c, c:
    c.execute("DELETE FROM part4_training WHERE marker='wrong-marker'")
    c.execute('CREATE TABLE part3_training(marker TEXT PRIMARY KEY NOT NULL)')
    c.execute("INSERT INTO part3_training VALUES('gilds-part03-synthetic-v1')")
   with self.assertRaises(RuntimeError):w.bind(db,part4=True)
  def test_legacy_cli_rejects_part4_before_backup(self):
   db=self.work/'pilot.sqlite3'
-  with sqlite3.connect(db) as c:
+  with contextlib.closing(sqlite3.connect(db)) as c, c:
    c.execute('CREATE TABLE part4_training(marker TEXT PRIMARY KEY NOT NULL)')
    c.execute("INSERT INTO part4_training VALUES('gilds-part04-synthetic-v1')")
   with patch.object(w,'prepare',return_value=self.work),patch.object(w,'manifest_check'),patch.object(w,'verified',return_value=True),patch.object(w,'health') as health,patch.object(w,'backup') as backup,patch.object(sys,'argv',['wizard.py','--prepare-only']):

@@ -4,7 +4,7 @@ No browser dependency is installed. No existing profile or database is opened.
 Exit 0 = exercised checks passed, 1 = failure, 2 = no usable browser.
 Run from the package: python source/part5_browser_acceptance.py [--browser PATH].
 """
-import argparse
+import contextlib, argparse
 import base64
 import hashlib
 import json
@@ -212,7 +212,7 @@ def dashboard(cdp):
 
 def org_value(db,org_id,key):
     import sqlite3
-    with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True) as conn:
+    with contextlib.closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)) as conn:
         return json.loads(conn.execute('SELECT data FROM entries WHERE id=?',(org_id,)).fetchone()[0]).get(key)
 
 def screenshot(cdp,directory,role):
@@ -229,7 +229,7 @@ def screenshot(cdp,directory,role):
 def exercise(cdp,url,db,creds,report,screenshot_dir=None):
     by_label=lambda label:next(x for x in creds if x['label']==label)
     import sqlite3
-    with sqlite3.connect(db) as conn:
+    with contextlib.closing(sqlite3.connect(db)) as conn:
         org_a=conn.execute('SELECT organization FROM member_accounts WHERE login=?',(by_label('Член А')['login'],)).fetchone()[0]
         org_b=conn.execute('SELECT organization FROM member_accounts WHERE login=?',(by_label('Член Б')['login'],)).fetchone()[0]
         title_a,title_b=(conn.execute('SELECT title FROM entries WHERE id=?',(id,)).fetchone()[0] for id in (org_a,org_b))

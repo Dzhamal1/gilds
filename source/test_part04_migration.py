@@ -34,7 +34,7 @@ class Part04Migration(unittest.TestCase):
         else:os.environ['GUILD_PART04']=self.old_mode
     @staticmethod
     def copy_db(src,dst):
-        with sqlite3.connect(src) as a, sqlite3.connect(dst) as b:a.backup(b)
+        with sqlite3.connect(src,factory=app.ClosingConnection) as a, sqlite3.connect(dst,factory=app.ClosingConnection) as b:a.backup(b)
     def verify_copy(self,db):
         import access
         os.environ['GUILD_PART04']='1';app.DB=db;access.init();access.init()
@@ -65,7 +65,7 @@ class Part04Migration(unittest.TestCase):
         import access
         self.verify_copy(self.copy)
         bad=self.root/'bad.sqlite3';self.copy_db(self.old,bad)
-        with sqlite3.connect(bad) as c:
+        with sqlite3.connect(bad,factory=app.ClosingConnection) as c:
             c.execute('CREATE TABLE access_appointments(wrong_column INTEGER)')
         app.DB=bad
         with self.assertRaises((sqlite3.Error,ValueError,RuntimeError)):access.init()

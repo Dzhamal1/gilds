@@ -23,7 +23,7 @@ class MigrationCopy(unittest.TestCase):
 
     @staticmethod
     def copy_db(src,dst):
-        with sqlite3.connect(src) as a, sqlite3.connect(dst) as b:
+        with sqlite3.connect(src,factory=app.ClosingConnection) as a, sqlite3.connect(dst,factory=app.ClosingConnection) as b:
             a.backup(b)
 
     def test_actual_previous_schema_migration_repeat_and_restore(self):

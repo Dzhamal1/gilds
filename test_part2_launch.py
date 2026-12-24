@@ -46,7 +46,7 @@ class Part2Launch(unittest.TestCase):
   db,creds=w.init_part2(self.work)
   copy,_=w.backup(self.work,db)
   import app
-  with sqlite3.connect(copy) as con:self.assertEqual(con.execute('SELECT count(*) FROM org_files').fetchone()[0],4)
+  with contextlib.closing(sqlite3.connect(copy)) as con, con:self.assertEqual(con.execute('SELECT count(*) FROM org_files').fetchone()[0],4)
   # The Part 2 backup retains the marker; its role and attachment data can be reopened in Part 2.
   w.bind(copy,part2=True);self.assertEqual(w.health(copy),w.health(db))
   errors=[]
