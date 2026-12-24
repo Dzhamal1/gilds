@@ -35,10 +35,10 @@ def lock(work):
   with os.fdopen(fd,"w") as f:f.write(str(os.getpid()))
   yield
  finally:file.unlink(missing_ok=True)
-def bind(db,part2=False,_initializing=False,part3=False,part4=False,part5=False,part6=False):
+def bind(db,part2=False,_initializing=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False):
  import part2_launch
- part2_launch.validate_database(db,part2,initializing=_initializing,part3=part3,part4=part4,part5=part5,part6=part6)
- part2_launch.configure_offline(db,part2,part3=part3,part4=part4,part5=part5,part6=part6)
+ part2_launch.validate_database(db,part2,initializing=_initializing,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
+ part2_launch.configure_offline(db,part2,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
  import app, suite as admin_config, portal
  app.DB=pathlib.Path(db)
  return app,admin_config,portal
@@ -155,12 +155,70 @@ def init_part6(work):
  finally:tmp.unlink(missing_ok=True)
  bind(db,part6=True)
  return db,creds
+def init_part7(work):
+ import part2_launch, part7_launch, organization, contracts, access, documents6, tasks6, membership7, membership7_access, selfcontrol7
+ db=work/part7_launch.DB_NAME
+ if db.exists() or db.is_symlink():raise RuntimeError("Учебная база части 7 уже существует; повторное создание запрещено")
+ tmp=work/("pilot-part07-initializing-"+secrets.token_hex(8)+".sqlite3")
+ try:
+  app,admin,portal=bind(tmp,part7=True,_initializing=True)
+  # Build the prior, independently validated fixture without changing its semantics.
+  saved=os.environ.pop('GUILD_PART07',None)
+  try:
+   admin.init();organization.init();contracts.init();access.init();documents6.init();tasks6.init()
+   with app.connect() as c:
+    c.execute("BEGIN IMMEDIATE");creds=part7_launch.seed_prior(c)
+  finally:
+   if saved is not None:os.environ['GUILD_PART07']=saved
+  # Initialize new mode schema only after the prior fixture transaction committed.
+  admin.init();membership7.init();membership7_access.init();selfcontrol7.init()
+  with app.connect() as c:
+   c.execute("BEGIN IMMEDIATE");creds=part7_launch.seed(c,creds)
+  health(tmp);part2_launch.validate_database(tmp,part7=True)
+  if os.name=="nt":os.rename(tmp,db)
+  else:os.link(tmp,db)
+  diary(work,"initialization",detail="Created isolated synthetic Part 7 training database")
+ finally:tmp.unlink(missing_ok=True)
+ bind(db,part7=True)
+ return db,creds
+def init_part8(work):
+ import part2_launch, part7_launch, part8_launch, membership7, membership7_access, selfcontrol7, portfolio8, risks8, import8
+ db=work/part8_launch.DB_NAME
+ if db.exists() or db.is_symlink():raise RuntimeError("Учебная база части 8 уже существует; повторное создание запрещено")
+ tmp=work/("pilot-part08-initializing-"+secrets.token_hex(8)+".sqlite3")
+ try:
+  app,admin,portal=bind(tmp,part8=True,_initializing=True)
+  old8=os.environ.pop('GUILD_PART08',None)
+  try:
+   old7=os.environ.pop('GUILD_PART07',None)
+   try:
+    admin.init()
+    with app.connect() as c:
+     c.execute("BEGIN IMMEDIATE");creds=part7_launch.seed_prior(c)
+   finally:
+    if old7 is not None:os.environ['GUILD_PART07']=old7
+   admin.init();membership7.init();membership7_access.init();selfcontrol7.init()
+   with app.connect() as c:
+    c.execute("BEGIN IMMEDIATE");creds=part7_launch.seed(c,creds);part8_launch.replace_marker(c)
+  finally:
+   if old8 is not None:os.environ['GUILD_PART08']=old8
+  # Rebuild exact legacy identity keys before protected Part8 operations.
+  admin.init();portfolio8.init();risks8.init();import8.init()
+  with app.connect() as c:
+   c.execute("BEGIN IMMEDIATE");creds=part8_launch.seed(c,creds)
+  health(tmp);part2_launch.validate_database(tmp,part8=True)
+  if os.name=="nt":os.rename(tmp,db)
+  else:os.link(tmp,db)
+  diary(work,"initialization",detail="Created isolated synthetic Part 8 training database")
+ finally:tmp.unlink(missing_ok=True)
+ bind(db,part8=True)
+ return db,creds
 def show_part2_credentials(creds):
  print("Учебные учётные записи (пароли показываются один раз, не записываются в журнал):")
  for x in creds:print(f"{x['label']}: {x['login']} | пароль: {x['password']}")
  print("Сохраните их лично в безопасном месте. Не включайте пароли в отчёт, архив и скриншоты.")
-def list_part2_logins(db,part3=False,part4=False,part5=False,part6=False):
- app,_,_=bind(db,part2=True,part3=part3,part4=part4,part5=part5,part6=part6)
+def list_part2_logins(db,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False):
+ app,_,_=bind(db,part2=True,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
  with app.connect() as c:listings=c.execute("SELECT login,role FROM accounts ORDER BY role,login").fetchall()
  print("Учебные аккаунты (используйте записанные при первом запуске пароли):")
  for a in listings:print(a["role"]+": "+a["login"])
@@ -174,19 +232,23 @@ def reset_part5_password(work,db,login):
  return reset_training_password(work,db,login,part5=True)
 def reset_part6_password(work,db,login):
  return reset_training_password(work,db,login,part6=True)
-def reset_training_password(work,db,login,part3=False,part4=False,part5=False,part6=False):
+def reset_part7_password(work,db,login):
+ return reset_training_password(work,db,login,part7=True)
+def reset_part8_password(work,db,login):
+ return reset_training_password(work,db,login,part8=True)
+def reset_training_password(work,db,login,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False):
  # A running official master holds this same lock; do not touch its database.
  with lock(work):
-  app,admin,portal=bind(db,part2=True,part3=part3,part4=part4,part5=part5,part6=part6)
+  app,admin,portal=bind(db,part2=True,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
   with app.connect() as c:
    c.execute("BEGIN IMMEDIATE")
    row=c.execute("SELECT 1 FROM accounts WHERE login=? AND active=1",(login,)).fetchone()
    if not row:raise ValueError("Активная учебная учётная запись не найдена")
    password=secrets.token_urlsafe(24);salt=secrets.token_hex(16)
    c.execute("UPDATE accounts SET salt=?,hash=? WHERE login=?",(salt,portal.digest(password,salt),login))
-   admin.audit(c,{"login":"local-training-master"},login,"reset-part6" if part6 else "reset-part5" if part5 else "reset-part4" if part4 else "reset-part3" if part3 else "reset-part2")
+   admin.audit(c,{"login":"local-training-master"},login,"reset-part8" if part8 else "reset-part7" if part7 else "reset-part6" if part6 else "reset-part5" if part5 else "reset-part4" if part4 else "reset-part3" if part3 else "reset-part2")
   admin.revoke(login)
-  diary(work,"password-reset-part6" if part6 else "password-reset-part5" if part5 else "password-reset-part4" if part4 else "password-reset-part3" if part3 else "password-reset-part2",detail=login)
+  diary(work,"password-reset-part8" if part8 else "password-reset-part7" if part7 else "password-reset-part6" if part6 else "password-reset-part5" if part5 else "password-reset-part4" if part4 else "password-reset-part3" if part3 else "password-reset-part2",detail=login)
   return password
 def health(db):
  db=pathlib.Path(db)
@@ -217,7 +279,7 @@ def check(work):
  log=work/"verification.log"
  env=os.environ.copy();env["PYTHONUTF8"]="1";env["PYTHONIOENCODING"]="utf-8";env["PYTHONUNBUFFERED"]="1";env["NO_PROXY"]="127.0.0.1,localhost";env["no_proxy"]=env["NO_PROXY"]
  for name in list(env):
-  if name.startswith("GUILD_AI_") or name in ("GUILD_DB","GUILD_TOKEN","GUILD_PART02","GUILD_PART03","GUILD_PART04","GUILD_PART05","GUILD_PART06"):env.pop(name,None)
+  if name.startswith("GUILD_AI_") or name in ("GUILD_DB","GUILD_TOKEN","GUILD_PART02","GUILD_PART03","GUILD_PART04","GUILD_PART05","GUILD_PART06","GUILD_PART07","GUILD_PART08"):env.pop(name,None)
  env["GUILD_PILOT_OFFLINE"]="1"
  print("Этап 1/3: исходные тесты и проверка установки",flush=True)
  with open(log,"w",encoding="utf-8") as f:
@@ -226,7 +288,7 @@ def check(work):
   diary(work,"verification","FAIL","See verification.log");raise RuntimeError("Проверка не пройдена: см. verification.log")
  print("Этап 2/3: проверка мастера, базы и резервных копий",flush=True)
  with open(log,"a",encoding="utf-8") as f:
-  extra=subprocess.run([sys.executable,"-m","unittest","-v","test_wizard","test_part2_launch","test_part3_launch","test_part4_launch","test_part5_launch","test_part6_launch"],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
+  extra=subprocess.run([sys.executable,"-m","unittest","-v","test_wizard","test_part2_launch","test_part3_launch","test_part4_launch","test_part5_launch","test_part6_launch","test_part7_launch","test_part8_launch"],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
  if extra.returncode:
   diary(work,"verification","FAIL","Wizard test failure; see verification.log");raise RuntimeError("Тесты мастера не пройдены: см. verification.log")
  print("Этап 3/3: расширенные испытания (несколько минут)",flush=True)
@@ -280,18 +342,18 @@ def restore_test(work,db):
   return dest
  except Exception:
   dest.unlink(missing_ok=True);raise
-def restore_training_check(work,db,part3=False,part4=False,part5=False,part6=False):
+def restore_training_check(work,db,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False):
  # Inspect an independent restored copy, never replace the active training data.
  import part2_launch
  with lock(work):
-  bind(db,part2=True,part3=part3,part4=part4,part5=part5,part6=part6)
+  bind(db,part2=True,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
   restored=restore_test(work,db)
-  try:part2_launch.validate_database(restored,part2=True,part3=part3,part4=part4,part5=part5,part6=part6)
+  try:part2_launch.validate_database(restored,part2=True,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
   except Exception:
    restored.unlink(missing_ok=True);raise
   return restored
-def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,part4=False,part5=False,part6=False):
- app,admin,portal=bind(db,part2=part2,part3=part3,part4=part4,part5=part5,part6=part6)
+def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False):
+ app,admin,portal=bind(db,part2=part2,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8)
  # Disable input integrations on the training database; never configure external connectors.
  with app.connect() as c:c.execute("UPDATE integration_switch SET enabled=0 WHERE id=1")
  from http.server import ThreadingHTTPServer as server
@@ -303,7 +365,7 @@ def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,
    try:backup(work,db)
    except Exception as e:
     diary(work,"backup","FAIL",type(e).__name__);print("Ошибка резервного копирования; проверьте журнал.",flush=True)
- auto=None if part2 or part3 or part4 or part5 or part6 else threading.Thread(target=admin.admin_config.completion.automation.worker,args=(stop,),daemon=True)
+ auto=None if part2 or part3 or part4 or part5 or part6 or part7 or part8 else threading.Thread(target=admin.admin_config.completion.automation.worker,args=(stop,),daemon=True)
  worker=threading.Thread(target=maintenance,daemon=True)
  if auto:auto.start()
  worker.start()
@@ -313,7 +375,7 @@ def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,
    if r.status!=200:raise RuntimeError("Портал не отвечает")
   diary(work,"start",detail=url)
   print("Учебная система: "+url,flush=True)
-  print("Часть 6: документы, поручения и уведомления. Используйте индивидуальный учебный логин." if part6 else "Часть 5: единая рабочая панель. Используйте индивидуальный учебный логин." if part5 else "Часть 4: назначения и доступы. Используйте индивидуальный учебный логин." if part4 else "Часть 3: карточки организации, договоры и объекты. Используйте индивидуальный учебный логин." if part3 else "Часть 2: карточки организации. Используйте индивидуальный учебный логин." if part2 else "Вход: pilot-uit.")
+  print("Часть 8: КАУ, портфель договоров, риски и учебный импорт. Используйте индивидуальный учебный логин." if part8 else "Часть 7: членство и кабинет члена. Используйте индивидуальный учебный логин." if part7 else "Часть 6: документы, поручения и уведомления. Используйте индивидуальный учебный логин." if part6 else "Часть 5: единая рабочая панель. Используйте индивидуальный учебный логин." if part5 else "Часть 4: назначения и доступы. Используйте индивидуальный учебный логин." if part4 else "Часть 3: карточки организации, договоры и объекты. Используйте индивидуальный учебный логин." if part3 else "Часть 2: карточки организации. Используйте индивидуальный учебный логин." if part2 else "Вход: pilot-uit.")
   print("Закройте сеанс клавишами Ctrl+C. Резервные копии каждый час при работающем мастере.")
   if open_browser:
    try:webbrowser.open(url)
@@ -332,12 +394,14 @@ def main():
  parser.add_argument("--no-browser",action="store_true");parser.add_argument("--menu",action="store_true")
  mode=parser.add_mutually_exclusive_group()
  mode.add_argument("--part2",action="store_true",help="Отдельный синтетический стенд карточек организации (часть 2)")
+ mode.add_argument("--part8",action="store_true",help="Отдельный синтетический стенд КАУ, рисков и учебного импорта (часть 8)")
+ mode.add_argument("--part7",action="store_true",help="Отдельный синтетический стенд членства и кабинета члена (часть 7)")
  mode.add_argument("--part6",action="store_true",help="Отдельный синтетический стенд документов, поручений и уведомлений (часть 6)")
  mode.add_argument("--part5",action="store_true",help="Отдельный синтетический стенд единого рабочего интерфейса (часть 5)")
  mode.add_argument("--part4",action="store_true",help="Отдельный синтетический стенд назначений и доступов (часть 4)")
  mode.add_argument("--part3",action="store_true",help="Отдельный синтетический стенд договоров и объектов (часть 3)")
- parser.add_argument("--reset-password",metavar="LOGIN",help="Только для части 2, 3, 4, 5 или 6: сменить пароль учебного аккаунта на остановленном стенде")
- parser.add_argument("--restore-check",action="store_true",help="Только для части 2, 3, 4, 5 или 6: создать и проверить отдельную восстановленную копию")
+ parser.add_argument("--reset-password",metavar="LOGIN",help="Только для части 2, 3, 4, 5, 6, 7 или 8: сменить пароль учебного аккаунта на остановленном стенде")
+ parser.add_argument("--restore-check",action="store_true",help="Только для части 2, 3, 4, 5, 6, 7 или 8: создать и проверить отдельную восстановленную копию")
  args=parser.parse_args()
  print("Интеллектуальная Ассоциация — 2027 / "+VERSION)
  print("Изолированный пилот. Только синтетические данные. Рабочая СЭД не затрагивается.")
@@ -347,24 +411,26 @@ def main():
  from part4_launch import DB_NAME as PART4_DB_NAME
  from part5_launch import DB_NAME as PART5_DB_NAME
  from part6_launch import DB_NAME as PART6_DB_NAME
- work=prepare(ROOT/("pilot-work-part06" if args.part6 else "pilot-work-part05" if args.part5 else "pilot-work-part04" if args.part4 else "pilot-work-part03" if args.part3 else "pilot-work-part02" if args.part2 else "pilot-work"));db=work/(PART6_DB_NAME if args.part6 else PART5_DB_NAME if args.part5 else PART4_DB_NAME if args.part4 else PART3_DB_NAME if args.part3 else DB_NAME if args.part2 else "pilot.sqlite3")
- if (args.part2 or args.part3 or args.part4 or args.part5 or args.part6) and args.menu:parser.error("Для части 2/3/4/5/6 используйте выбранный режим без прежнего меню; учётные записи создаются отдельно при первом запуске")
+ from part7_launch import DB_NAME as PART7_DB_NAME
+ from part8_launch import DB_NAME as PART8_DB_NAME
+ work=prepare(ROOT/("pilot-work-part08" if args.part8 else "pilot-work-part07" if args.part7 else "pilot-work-part06" if args.part6 else "pilot-work-part05" if args.part5 else "pilot-work-part04" if args.part4 else "pilot-work-part03" if args.part3 else "pilot-work-part02" if args.part2 else "pilot-work"));db=work/(PART8_DB_NAME if args.part8 else PART7_DB_NAME if args.part7 else PART6_DB_NAME if args.part6 else PART5_DB_NAME if args.part5 else PART4_DB_NAME if args.part4 else PART3_DB_NAME if args.part3 else DB_NAME if args.part2 else "pilot.sqlite3")
+ if (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8) and args.menu:parser.error("Для части 2/3/4/5/6/7/8 используйте выбранный режим без прежнего меню; учётные записи создаются отдельно при первом запуске")
  if args.restore_check:
-  if not (args.part2 or args.part3 or args.part4 or args.part5 or args.part6) or args.check_only or args.prepare_only or args.reset_password is not None:parser.error("Восстановление: --part2, --part3, --part4, --part5 или --part6 --restore-check без других действий")
-  restored=restore_training_check(work,db,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6)
+  if not (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8) or args.check_only or args.prepare_only or args.reset_password is not None:parser.error("Восстановление: --part2, --part3, --part4, --part5, --part6, --part7 или --part8 --restore-check без других действий")
+  restored=restore_training_check(work,db,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6,part7=args.part7,part8=args.part8)
   print("Проверена отдельная восстановленная копия:",restored.name);return
  if args.reset_password is not None:
-  if not (args.part2 or args.part3 or args.part4 or args.part5 or args.part6) or args.check_only or args.prepare_only:parser.error("Сброс: --part2, --part3, --part4, --part5 или --part6 --reset-password LOGIN без других действий")
-  password=reset_training_password(work,db,args.reset_password,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6)
+  if not (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8) or args.check_only or args.prepare_only:parser.error("Сброс: --part2, --part3, --part4, --part5, --part6, --part7 или --part8 --reset-password LOGIN без других действий")
+  password=reset_training_password(work,db,args.reset_password,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6,part7=args.part7,part8=args.part8)
   print(f"Логин: {args.reset_password} | Новый пароль: {password}")
   print("Одноразовый показ. Пароль не записан в журнал.");return
  with lock(work):
   if args.check_only:check(work);return
   if not verified(work):check(work)
-  if args.part2 or args.part3 or args.part4 or args.part5 or args.part6:
+  if args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8:
    if not db.exists():
-    db,creds=(init_part6 if args.part6 else init_part5 if args.part5 else init_part4 if args.part4 else init_part3 if args.part3 else init_part2)(work);show_part2_credentials(creds);del creds
-   else:list_part2_logins(db,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6)
+    db,creds=(init_part8 if args.part8 else init_part7 if args.part7 else init_part6 if args.part6 else init_part5 if args.part5 else init_part4 if args.part4 else init_part3 if args.part3 else init_part2)(work);show_part2_credentials(creds);del creds
+   else:list_part2_logins(db,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6,part7=args.part7,part8=args.part8)
   elif not db.exists():init(work,passphrase())
   else:bind(db)
   print("Диагностика БД:",health(db))
@@ -384,13 +450,13 @@ def main():
      elif v=="0":return
      else:print("Выберите пункт меню.")
     except (ValueError,sqlite3.Error,RuntimeError) as e:print("Действие остановлено:",e)
-  else:serve(work,db,not args.no_browser,part2=args.part2,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6)
+  else:serve(work,db,not args.no_browser,part2=args.part2,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6,part7=args.part7,part8=args.part8)
 if __name__=="__main__":
  try:main()
  except KeyboardInterrupt:print("\nРабота остановлена пользователем.")
  except Exception as e:
   print("Остановлено:",e,file=sys.stderr)
-  log=ROOT/("pilot-work-part06" if "--part6" in sys.argv else "pilot-work-part05" if "--part5" in sys.argv else "pilot-work-part04" if "--part4" in sys.argv else "pilot-work-part03" if "--part3" in sys.argv else "pilot-work-part02" if "--part2" in sys.argv else "pilot-work")/"verification.log"
+  log=ROOT/("pilot-work-part08" if "--part8" in sys.argv else "pilot-work-part07" if "--part7" in sys.argv else "pilot-work-part06" if "--part6" in sys.argv else "pilot-work-part05" if "--part5" in sys.argv else "pilot-work-part04" if "--part4" in sys.argv else "pilot-work-part03" if "--part3" in sys.argv else "pilot-work-part02" if "--part2" in sys.argv else "pilot-work")/"verification.log"
   if log.is_file():
    print("Последние строки протокола:",file=sys.stderr)
    print("\n".join(log.read_text(encoding="utf-8",errors="replace").splitlines()[-15:]),file=sys.stderr)

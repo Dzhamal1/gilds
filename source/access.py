@@ -1,5 +1,5 @@
 """Part 4 central policy for the isolated synthetic training mode."""
-import datetime,json,re,secrets,time,sqlite3
+import datetime,json,re,secrets,time,sqlite3,os
 import app,portal
 
 BASE='/api/access/'
@@ -12,6 +12,11 @@ APPROVE={'apu':{1},'kau':{4,5}}
 REG_NAMES={1:'Организации',4:'Договоры',5:'Объекты'}
 FIELD_RULES={'apu':['профиль организации','НРС','учебные документы своей области','минимальные реквизиты договоров и объектов'],'kau':['договоры','объекты','связи','разрешённые реквизиты организации'],'member':['своя организация','свои договоры','разрешённые сведения и документы объектов'],'president':['все содержательные поля, файлы и деловая история'],'uit':['технические идентификаторы','назначения','технический журнал']}
 OPS={'apu':['read','edit_organization','create_organization','request','approve_if_granted'],'kau':['read','create_contract_object','edit_contract_object','link','request','approve_if_granted'],'member':['read_own','draft','submit','request'],'president':['read_all_business','review_access_requests','review_handover'],'uit':['read_technical','manage_accounts','manage_scoped_appointments','apply_approved_registry','handover_request']}
+
+def part7():return os.environ.get('GUILD_PART07')=='1'
+def membership_policy():
+    import membership7_access
+    return membership7_access
 
 def reject(status,msg):
     from organization import Reject
@@ -53,6 +58,8 @@ def init():
         if 'position' not in {r['name'] for r in c.execute('PRAGMA table_info(access_people)')}:
             c.execute("ALTER TABLE access_people ADD COLUMN position TEXT NOT NULL DEFAULT 'Не указана'")
         seed_from_legacy(c)
+    import authority_r
+    authority_r.init()
 
 def audit(c,u,action,target,result='ok',reason=''):
     if u is None:return
@@ -62,6 +69,7 @@ def active_account(c,login):
     a=account(c,login);return a if a and a['active'] else None
 def target_exists(c,kind,id):return bool(type(id)==int and kind in TARGET_REG and c.execute('SELECT 1 FROM entries WHERE id=? AND registry=?',(id,TARGET_REG[kind])).fetchone())
 def member_org(c,login,id):
+    if part7():return membership_policy().member_org(c,login,id)
     return bool(target_exists(c,'organization',id) and c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=?',(login,id)).fetchone() and not c.execute("SELECT 1 FROM entries WHERE registry=3 AND json_extract(data,'$.organization')=?",(id,)).fetchone())
 def scope_valid(c,a,role,kind,id,approve,allow_root=False):
     if not a or not a['active']:reject(403,'Учётная запись недоступна')
@@ -170,7 +178,11 @@ def seed_from_legacy(c):
                     if target_exists(c,'object',s['entry_id']):seed_assignment(c,login,role,'object',s['entry_id'],s['starts_at'],s['expires_at'],approve=False,reason='Миграция объектного назначения')
     return True
 
-def roles_for(c,login):return sorted({r['role'] for r in appointment_rows(c,login) if r['role'] in ROLES}) if active_account(c,login) else []
+def roles_for(c,login):
+    if not active_account(c,login):return []
+    result={r['role'] for r in appointment_rows(c,login) if r['role'] in ROLES}
+    if part7():result.update(membership_policy().extra_roles(c,login))
+    return sorted(result)
 def has_role(c,u):
     if not u:return False
     return u['role'] in roles_for(c,u['login'])
@@ -199,6 +211,7 @@ def covers(c,u,reg,entry_id=None,org_id=None,approve=False):
     role=u['role'];valid,owner=resolve_owner(c,reg,entry_id,org_id)
     if not valid or approve and reg not in APPROVE.get(role,set()):return False
     if not active_account(c,u['login']):return False
+    if part7() and role=='member' and not membership_policy().member_can(c,u,owner,'profile' if reg==1 else 'contracts'):return False
     for a in appointment_rows(c,u['login'],role):
         if approve and not a['approve']:continue
         kind=a['scope_kind'];sid=a['scope_id']
@@ -223,11 +236,12 @@ class ReadScope:
         self.organizations={id for kind,id in self.grants if kind=='organization'}
         self.org_ids={r['id'] for r in c.execute('SELECT id FROM entries WHERE registry=1')}
         self.member_submit=self.role=='member' and bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND can_submit=1',(u['login'],)).fetchone())
+        self.member_permissions=membership_policy().permission_map(c,u['login']) if part7() and self.role=='member' else None
     def covers_key(self,reg,id,owner,approve=False):
         role=self.role
         if reg not in READ.get(role,set()) or approve and reg not in APPROVE.get(role,set()):return False
         grants=self.approvals if approve else self.grants
-        if role=='member':return owner is not None and ('organization',owner) in grants
+        if role=='member':return owner is not None and ('organization',owner) in grants and (self.member_permissions is None or ('profile' if reg==1 else 'contracts') in self.member_permissions.get(owner,(set(),set()))[0])
         return (role in ROOT and any(k=='global' for k,_ in grants) or
                 role in STAFF and ('registry',reg) in grants or
                 owner is not None and ('organization',owner) in grants or
@@ -237,12 +251,14 @@ class ReadScope:
     def can_create(self,reg,org_id=None):
         role=self.role
         if reg not in WRITE.get(role,set()) or role=='member' and not self.member_submit:return False
+        if role=='member' and self.member_permissions is not None:return any('contracts' in v[1] and id in self.organizations and (org_id is None or id==org_id) for id,v in self.member_permissions.items())
         return bool(self.organizations if org_id is None else org_id in self.organizations) or reg==1 and role=='apu' and org_id is None and ('registry',1) in self.grants
 
 def can_approve(c,u,reg,entry_id=None,org_id=None,author=None):
     return bool(u and (author is None or u['login']!=author) and covers(c,u,reg,entry_id,org_id,approve=True))
 def can_create(c,u,reg,org_id=None):
     if not u or reg not in WRITE.get(u['role'],set()) or not has_role(c,u):return False
+    if u['role']=='member' and part7():return membership_policy().member_any(c,u,'contracts',True) if org_id is None else membership_policy().member_can(c,u,org_id,'contracts',True)
     if u['role']=='member' and not c.execute('SELECT 1 FROM member_accounts WHERE login=? AND can_submit=1',(u['login'],)).fetchone():return False
     for a in appointment_rows(c,u['login'],u['role']):
         if a['scope_kind']=='organization' and (org_id is None or a['scope_id']==org_id):return True
@@ -305,12 +321,21 @@ def projection(c,login,role,admin=False):
     assignments=c.execute('SELECT * FROM access_appointments'+('' if all_rows else ' WHERE login=?')+' ORDER BY id',( ) if all_rows else (login,)).fetchall()
     if all_rows:
         accounts=[dict(x) for x in c.execute('SELECT a.login,a.role,a.active,COALESCE(p.name,a.login) name,COALESCE(p.department,\'Учебное подразделение\') department,COALESCE(p.position,\'Не указана\') position FROM accounts a LEFT JOIN access_people p ON p.login=a.login ORDER BY a.login')]
+        import authority_r
+        protected=set()
+        if authority_r.enabled() and authority_r.table_exists(c,'authority_appointments_r'):
+            protected={r[0] for r in c.execute('SELECT DISTINCT login FROM authority_appointments_r WHERE revoked_at IS NULL AND end>?',(now(),))}
+        for account_row in accounts:
+            account_row['credential_protected']=account_row['role'] not in ORDINARY or part7() and account_row['role']=='member' or account_row['login'] in protected
         scope_options=[{'kind':REG_TARGET[x['registry']],'id':x['id'],'label':REG_NAMES[x['registry']]+' №'+str(x['id'])} for x in c.execute('SELECT id,registry FROM entries WHERE registry IN (1,4,5) ORDER BY registry,id')]
         scope_options += [{'kind':'registry','id':reg,'label':label+' (весь реестр)'} for reg,label in REG_NAMES.items()]
         requests=[registry_view(r) for r in c.execute('SELECT * FROM access_registry_requests ORDER BY id')]
         tasks=[dict(r) if role=='president' else {k:r[k] for k in ('id','reg','entry_id','owner','due','state')}|{'title':f'Поручение №{r["id"]}'} for r in c.execute('SELECT * FROM access_tasks ORDER BY id')]
         transfers=[transfer_view(r) for r in c.execute('SELECT * FROM access_transfers ORDER BY id')]
         audit_rows=[dict(r) for r in c.execute('SELECT * FROM access_audit ORDER BY id DESC LIMIT 1000')]
+        if role=='uit':
+            for row in audit_rows:
+                if row['action'] in {'competence_recorded','competence_revoked'}:row['reason']='Технический факт изменения; основание доступно уполномоченному лицу'
     else:
         accounts=[];scope_options=[]
         requests=[registry_view(r) for r in c.execute('SELECT * FROM access_registry_requests WHERE login=? ORDER BY id',(login,))]
@@ -319,7 +344,14 @@ def projection(c,login,role,admin=False):
         audit_rows=[]
     # Registry or handover reviewers receive independent decision controls only; no business content in this module.
     assignment_states=appointment_states(c,assignments)
-    return {'login':login,'role':role,'roles':roles_for(c,login),'accounts':accounts,'matrix':[{'role':r,'operations':OPS[r],'fields':FIELD_RULES[r],'registries':sorted(READ[r])} for r in (['apu','kau','member','president','uit'] if all_rows else [role] if role in ROLES else [])],'assignments':[safe_assignment(c,r,assignment_states[r['id']]) for r in assignments], 'scope_options':scope_options,'requests':requests,'notices':notices(c,None if all_rows else login),'tasks':tasks,'transfers':transfers,'audit':audit_rows,'capabilities':{'manage':all_rows and role=='uit','review':all_rows and role=='president','accept':role in STAFF and has_role(c,{'login':login,'role':role})}}
+    if part7():
+        live=membership_policy().active_appointment_ids(c)
+        for a in assignments:
+            if a['role']=='member' and assignment_states[a['id']]=='active' and a['id'] not in live:assignment_states[a['id']]='revoked'
+    result={'login':login,'role':role,'roles':roles_for(c,login),'accounts':accounts,'matrix':[{'role':r,'operations':OPS[r],'fields':FIELD_RULES[r],'registries':sorted(READ[r])} for r in (['apu','kau','member','president','uit'] if all_rows else [role] if role in ROLES else [])],'assignments':[safe_assignment(c,r,assignment_states[r['id']]) for r in assignments], 'scope_options':scope_options,'requests':requests,'notices':notices(c,None if all_rows else login),'tasks':tasks,'transfers':transfers,'audit':audit_rows,'capabilities':{'manage':all_rows and role=='uit','review':all_rows and role=='president','accept':role in STAFF and has_role(c,{'login':login,'role':role})}}
+    import authority_r
+    if authority_r.enabled():result['competencies']=authority_r.projection(c,{'login':login,'role':role},all_rows)
+    return result
 def my_view(c,login,role):return projection(c,login,role,False)
 
 
@@ -327,6 +359,7 @@ def grant_payload(c,u,d,allow_past=False):
     exact(d,{'login','role','scope_kind','scope_id','start','end','approve','reason'});login=text(d['login'],'логин',48)
     if login==u['login']:reject(403,'Нельзя выдавать себе назначение')
     role=d['role'];kind=d['scope_kind'];sid=d['scope_id'];approve=d['approve'];a=active_account(c,login)
+    if part7() and role=='member':reject(403,'Представительство оформляется отдельной заявкой')
     scope_valid(c,a,role,kind,sid,approve)
     start=stamp(d['start']);end=stamp(d['end'])
     if start>=end or end<=now() and not allow_past:raise ValueError('Некорректный период назначения')
@@ -385,6 +418,7 @@ def account_create(c,u,d):
     login=text(d['login'],'логин',48);role=d['role'];reason=text(d['reason'],'основание',2000)
     if not re.fullmatch('[A-Za-z0-9_-]{1,48}',login):raise ValueError('Логин: латиница, цифры и дефис')
     if role not in ORDINARY or login==u['login']:reject(403,'Административная роль недопустима')
+    if part7() and role=='member':reject(403,'Учётная запись представителя оформляется отдельной заявкой')
     if account(c,login):reject(409,'Логин уже существует')
     name=text(d['name'],'ФИО',200);dep=text(d['department'],'подразделение',200);pos=text(d.get('position') or 'Не указана','должность',200)
     if role=='member' and not target_exists(c,'organization',d.get('organization')):reject(404,'Организация недоступна')
@@ -401,10 +435,19 @@ def account_profile(c,u,d):
     name=text(d['name'],'ФИО',200);dep=text(d['department'],'подразделение',200);pos=text(d['position'],'должность',200)
     c.execute('INSERT INTO access_people(login,name,department,position) VALUES(?,?,?,?) ON CONFLICT(login) DO UPDATE SET name=excluded.name,department=excluded.department,position=excluded.position',(login,name,dep,pos))
     audit(c,u,'account_profile',login,'ok',reason);return {'login':login,'name':name,'department':dep,'position':pos,'role':a['role']}
+def credential_protected(c,a):
+    # A technical administrator must not acquire the password of an actor
+    # who has a current or future procedural mandate, or of a narrowly
+    # scoped candidate/official/member representative. Recovery is an
+    # independent local-training-master workflow, not a UИT API operation.
+    if a['role'] not in ORDINARY or part7() and a['role']=='member':return True
+    import authority_r
+    if not authority_r.enabled() or not authority_r.table_exists(c,'authority_appointments_r'):return False
+    return bool(c.execute('SELECT 1 FROM authority_appointments_r WHERE login=? AND revoked_at IS NULL AND end>? LIMIT 1',(a['login'],now())).fetchone())
 def account_action(c,u,d):
     require(u,'uit');exact(d,{'login','action','reason'});login=text(d['login'],'логин',48);reason=text(d['reason'],'основание',2000);a=account(c,login)
     if not a:reject(404,'Учётная запись не найдена')
-    if login==u['login'] or a['role'] in ROOT:reject(403,'Управление своим или административным аккаунтом запрещено')
+    if login==u['login'] or credential_protected(c,a):reject(403,'Учётная запись защищена: требуется отдельное восстановление у учебного мастера')
     action=d['action'];out={'login':login,'action':action}
     if action=='reset':
         password=secrets.token_urlsafe(24);salt=secrets.token_hex(16);c.execute('UPDATE accounts SET salt=?,hash=? WHERE login=?',(salt,portal.digest(password,salt),login));out['password']=password
@@ -414,6 +457,7 @@ def account_action(c,u,d):
 def revoke(c,u,d):
     require(u,'uit');exact(d,{'id','reason'});id=ident(d['id']);reason=text(d['reason'],'основание',2000);r=c.execute('SELECT * FROM access_appointments WHERE id=?',(id,)).fetchone()
     if not r:reject(404,'Назначение не найдено')
+    if part7() and r['role']=='member':reject(403,'Отзыв представительства оформляется отдельно')
     if r['login']==u['login'] or r['role'] in ROOT:reject(403,'Административное назначение защищено')
     if r['revoked_at']:reject(409,'Назначение уже отозвано')
     c.execute('UPDATE access_appointments SET revoked_at=?,revoked_by=? WHERE id=?',(now(),u['login'],id));audit(c,u,'revoke',id,'revoked',reason);return {'id':id,'state':'revoked'}
@@ -491,6 +535,8 @@ def post(c,u,path,d):
     if not path.startswith(BASE):return None
     route=path[len(BASE):]
     handlers={'accounts':account_create,'accounts/action':account_action,'accounts/profile':account_profile,'registry/review':registry_review,'registry/apply':registry_apply,'revoke':revoke,'substitute':substitute,'tasks':task_create,'transfers':transfers,'transfers/review':transfer_review,'transfers/accept':transfer_accept}
+    import authority_r
+    if authority_r.enabled():handlers.update({'competencies/record':authority_r.record,'competencies/revoke':authority_r.revoke})
     if route not in handlers and route not in {'preview','grant'}:return None
     from organization import Reject
     c.execute('SAVEPOINT access_change')

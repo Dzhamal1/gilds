@@ -6,6 +6,8 @@ BASE='/api/organizations'
 QUALITY={'подтверждено','непроверено','отсутствует','противоречие'}
 ORDINARY={'short_name','kpp','address','region','phone','email','director','director_position','director_date','source','external_id','activities','founders'}
 IDENTITY={'inn','ogrn','registry_number','subject_type'}
+REGISTRY_PROTECTED=IDENTITY|{'source','external_id','quality','acquired_at','verified_at','kpp'}
+REGISTRY_BASIS={'registry_record':IDENTITY|{'kpp'},'source_verification':{'source','external_id','quality','acquired_at','verified_at'}}
 PROTECTED={'level_vv','level_odo','member_status','member_since','member_decision','responsible','quality','acquired_at','verified_at','dues'}
 FIELDS=ORDINARY|IDENTITY|PROTECTED|{'nrs'}
 KAU_FIELDS=IDENTITY|{'short_name','region','address','level_vv','level_odo','member_status','member_since','activities','quality','nrs'}
@@ -19,10 +21,14 @@ class Reject(Exception):
     def __init__(self,status,message): self.status,self.message=status,message
 
 def fail(status,message): raise Reject(status,message)
-def part4():return any(os.environ.get(k)=='1' for k in ('GUILD_PART04','GUILD_PART05','GUILD_PART06'))
+def part4():return any(os.environ.get(k)=='1' for k in ('GUILD_PART04','GUILD_PART05','GUILD_PART06','GUILD_PART07'))
 def policy():
     import access
     return access
+def authority():
+    import authority_r
+    return authority_r
+def r_protected():return part4() and authority().enabled()
 def now(): return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='microseconds')
 def stamp(s):
     t=datetime.datetime.fromisoformat(s.replace('Z','+00:00'))
@@ -48,6 +54,8 @@ def init():
             cols={r['name'] for r in c.execute('PRAGMA table_info(org_requests)')}
             for k in ('changes','reason','evidence','actor_role','reviewer','review_role','review_reason','review_stamp'):
                 if k not in cols:c.execute(f'ALTER TABLE org_requests ADD COLUMN {k} TEXT')
+            for k,t in {'basis_type':'TEXT','evidence_id':'INTEGER','evidence_version':'INTEGER','evidence_sha256':'TEXT'}.items():
+                if k not in cols:c.execute(f'ALTER TABLE org_requests ADD COLUMN {k} {t}')
         c.execute('INSERT OR IGNORE INTO org_meta(entry_id) SELECT id FROM entries WHERE registry=1')
 
 def grant_scope(c,login,entry_id,starts_at=None,expires_at=None):
@@ -76,6 +84,7 @@ def actor(c,u):
 
 def in_scope(c,u,id):
     if part4():
+        if policy().part7() and u['role']=='member':return policy().covers(c,u,1,entry_id=id)
         if u['role']=='member' and (not c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=?',(u['login'],id)).fetchone() or c.execute("SELECT 1 FROM entries WHERE registry=3 AND json_extract(data,'$.organization')=?",(id,)).fetchone()):return False
         return policy().covers(c,u,1,entry_id=id)
     if u['role'] not in SCOPED:return u['role'] in {'president','uit'}
@@ -184,7 +193,7 @@ def facts_batch(c,ids,role):
             if item is not None:result.setdefault((f['target_id'],f['registry']),[]).append(item)
     return result
 
-def projection(c,u,r,facts_by_id=None):
+def projection(c,u,r,facts_by_id=None,membership_by_id=None):
     d=json.loads(r['data']);role=u['role'];allowed=fields(role)
     out={k:v for k,v in d.items() if k in allowed and k not in {'nrs','dues'} and (v is None or type(v) in (str,int,float))}
     if role=='member' and quality(d)!='подтверждено':
@@ -196,16 +205,39 @@ def projection(c,u,r,facts_by_id=None):
         out['source']=out.get('source') or r['source']
     if 'nrs' in allowed:out['nrs']=facts(c,r['id'],9,role) if facts_by_id is None else facts_by_id.get((r['id'],9),[])
     if 'dues' in allowed:out['dues']=facts(c,r['id'],20,role) if facts_by_id is None else facts_by_id.get((r['id'],20),[])
+    if policy().part7() and role!='uit':
+        m=policy().membership_policy().membership_projection(c,r['id']) if membership_by_id is None else membership_by_id.get(r['id'])
+        if 'member_status' in allowed:
+            out['member_status']='Действующий' if m and m['active'] else 'Исключён' if m and m['kind']=='exclusion' else 'Прекращено' if m else 'Не подтверждено'
+            if 'member_decision' in allowed:out['member_decision']=m['decision_number'] if m else None
+            for k in ('level_vv','level_odo'):
+                if k in allowed:out[k]=m['levels'].get(k) if m else None
     return {'id':r['id'],'title':r['title'] if role!='uit' else f'Карточка №{r["id"]}','version':r['version'],'status':r['status'] if role!='member' else out.get('member_status') or 'не подтверждено','quality':quality(d),'archived':bool(r['archived']),'data':out}
 
 def file_allowed(role,visibility):return role in {'apu','president'} or role=='member' and visibility=='member'
 def request_kinds(role):
-    return sorted(PENDING) if role=='apu' else ['levels'] if role=='kau' else ['correction'] if role=='member' else []
+    base=PENDING-{'status','levels'} if policy().part7() else PENDING
+    if role=='apu':return sorted(base|({'registry_correction'} if r_protected() else set()))
+    return ['levels'] if role=='kau' and not policy().part7() else ['correction'] if role=='member' else []
 def can_request(c,u,r):
     if r['archived'] or not request_kinds(u['role']):return False
+    if policy().part7() and u['role']=='member':return policy().membership_policy().member_can(c,u,r['id'],'profile',True)
     return u['role']!='member' or bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=? AND can_submit=1',(u['login'],r['id'])).fetchone())
+def registry_authority(c,u,id):
+    return authority().allowed(c,u,'registry_id_correct',reg=1,entry_id=id)
+def obsolete_registry_request(q):
+    return r_protected() and q['kind']=='correction' and q['changes'] is not None and bool(set(json.loads(q['changes']))&REGISTRY_PROTECTED)
+def can_disposition(c,u,r,q):
+    return part4() and (not policy().part7() or q['kind'] not in {'status','levels'} and not (q['kind']=='archive' and policy().membership_policy().member_active(c,r['id']))) and u['role']=='apu' and not r['archived'] and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version'] and policy().covers(c,u,1,entry_id=r['id'],approve=True) and (not r_protected() or q['kind']!='registry_correction' or registry_authority(c,u,r['id']))
 def can_review(c,u,r,q):
-    return part4() and u['role']=='apu' and not r['archived'] and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version'] and policy().covers(c,u,1,entry_id=r['id'],approve=True)
+    if not can_disposition(c,u,r,q) or obsolete_registry_request(q):return False
+    if r_protected() and q['kind']=='registry_correction':
+        if not q['actor_role'] or not registry_authority(c,{'login':q['actor'],'role':q['actor_role']},r['id']):return False
+        try:
+            if not q['evidence_sha256']:return False
+            registry_evidence(c,r,q['basis_type'],json.loads(q['changes']),q['evidence_id'],q['evidence_version'],q['evidence_sha256'])
+        except (Reject,ValueError,TypeError):return False
+    return True
 def request_visible(u,q):
     role=u['role'];mine=q['actor']==u['login'] and (not q['actor_role'] or q['actor_role']==role)
     return role in {'apu','president'} or role in {'member','kau'} and mine
@@ -216,7 +248,11 @@ def project_request(c,u,r,q):
     out={k:q[k] for k in ('id','version','kind','text','actor','stamp','state','reason','evidence','actor_role','reviewer','review_reason','review_stamp')}
     changes=json.loads(q['changes']) if q['changes'] is not None else None
     if changes is not None and role not in {'apu','president'}:changes={k:v for k,v in changes.items() if k in fields(role) or k=='title'}
-    out.update(changes=changes,can_review=can_review(c,u,r,q));return out
+    if r_protected() and q['kind']=='registry_correction' and role in {'apu','president'}:
+        out.update({k:q[k] for k in ('basis_type','evidence_id','evidence_version','evidence_sha256')})
+    out.update(changes=changes,can_review=can_review(c,u,r,q));
+    if r_protected():out['can_disposition']=can_disposition(c,u,r,q)
+    return out
 def detail(c,u,r):
     d=projection(c,u,r);role=u['role'];id=r['id'];history=[];files=[];requests=[]; allowed=set(d['data'])|({'title','archived'} if part4() and role!='uit' else {'title'} if role!='uit' else set())
     # Members receive no internal history reasons or employee details; metadata-only roles never see content.
@@ -226,7 +262,7 @@ def detail(c,u,r):
             if role in {'apu','president'} and 'nrs' in raw:changes['nrs']=raw['nrs']
             if 'file' in raw and file_allowed(role,raw['file']['new']['visibility']):changes['file']=raw['file']
             if changes:history.append({'version':h['version'],'actor':h['actor'] if role in {'apu','president'} else 'Сотрудник','stamp':h['stamp'],'reason':h['reason'] if role in {'apu','president'} else '', 'changes':changes})
-    for f in c.execute('SELECT id,name,size,mime,sha256,visibility FROM org_files WHERE entry_id=? ORDER BY id',(id,)):
+    for f in c.execute('SELECT id,version,name,size,mime,sha256,visibility FROM org_files WHERE entry_id=? ORDER BY id',(id,)):
         if file_allowed(role,f['visibility']):files.append(dict(f))
     for q in c.execute(('SELECT *' if part4() else 'SELECT id,version,kind,text,actor,stamp,state')+' FROM org_requests WHERE entry_id=? ORDER BY id',(id,)):
         if part4():
@@ -237,7 +273,12 @@ def detail(c,u,r):
     edit=role=='apu' and not r['archived']
     request=can_request(c,u,r) if part4() else role in SCOPED and not r['archived'] and (role!='member' or bool(c.execute('SELECT can_submit FROM member_accounts WHERE login=?',(u['login'],)).fetchone()[0]))
     caps={'edit':edit,'upload':edit,'request':request}
-    if part4():caps['request_kinds']=request_kinds(role) if request else []
+    if part4():caps['request_kinds']=[k for k in request_kinds(role) if not(policy().part7() and k=='archive' and policy().membership_policy().member_active(c,id)) and (k!='registry_correction' or registry_authority(c,u,id))] if request else []
+    if r_protected():
+        caps['edit_fields']=sorted((ORDINARY-REGISTRY_PROTECTED)|{'title','nrs'}) if edit else []
+        caps['request_fields']={k:sorted((ORG_REQUEST_FIELDS[k]-REGISTRY_PROTECTED) if k=='correction' else ORG_REQUEST_FIELDS[k]) for k in caps.get('request_kinds',[])}
+        caps['registry_basis_types']={k:sorted(v) for k,v in REGISTRY_BASIS.items()} if 'registry_correction' in caps.get('request_kinds',[]) else {}
+        caps['approval_notice']='Локальная учебная сверка записи; не юридическая подпись.'
     d.update(capabilities=caps,history=history,files=files,requests=requests)
     return d
 
@@ -282,8 +323,9 @@ def list_projected(c,u,include_create=False):
         scope=policy().ReadScope(c,u) if part4() else None
         allowed=[r for r in rows if (scope.covers_organization(r['id']) if scope else in_scope(c,u,r['id']))]
         f=facts_batch(c,[r['id'] for r in allowed],u['role'])
-        result=[(r,projection(c,u,r,f)) for r in allowed]
-        can_create=(scope.can_create(1) if scope else u['role']=='apu') if include_create else False
+        memberships=policy().membership_policy().membership_projection_map(c,[r['id'] for r in allowed]) if policy().part7() and u['role']!='uit' else None
+        result=[(r,projection(c,u,r,f,memberships)) for r in allowed]
+        can_create=(scope.can_create(1) if scope else u['role']=='apu') if include_create and not policy().part7() else False
         return result,can_create
     finally:c.execute('RELEASE org_list_read')
 
@@ -324,6 +366,7 @@ def add_nrs(c,id,items):
 def exact(d,required):
     if not isinstance(d,dict) or set(d)!=set(required):raise ValueError('Неверные поля запроса')
 def create(c,u,d):
+    if policy().part7():fail(403,'Новая организация оформляется через дело членства')
     if u['role']!='apu' or part4() and not policy().can_create(c,u,1):fail(403,'Создание карточки не разрешено')
     exact(d,{'title','data','reason'});title=clean_text(d['title'],'наименование',required=True);reason=clean_text(d['reason'],'основание',2000,True)
     data=normalize(d['data'])
@@ -340,6 +383,7 @@ def edit(c,u,r,d):
     exact(d,{'version','changes','reason'});version_check(r,d);reason=clean_text(d['reason'],'основание',2000,True)
     changes=d['changes'];id=r['id'];data=json.loads(r['data']);title=r['title']
     if not isinstance(changes,dict) or not changes:raise ValueError('Нет изменений')
+    if r_protected() and set(changes)&REGISTRY_PROTECTED:fail(403,'Официальные реквизиты и происхождение сведений оформляются отдельной сверкой реестра')
     if set(changes)-ORDINARY-{'title','nrs'}:fail(403,'Значимое изменение оформляется запросом')
     new=normalize({k:v for k,v in changes.items() if k!='title'});new_title=clean_text(changes.get('title',title),'наименование',required=True);nrs=new.pop('nrs',[]) or []
     if 'source' in new and not new['source']:raise ValueError('Источник обязателен')
@@ -387,6 +431,7 @@ ORG_REQUEST_FIELDS={
     'responsible':{'responsible'},
     'archive':set(),
     'correction':ORDINARY|IDENTITY|{'title','quality','verified_at'},
+    'registry_correction':REGISTRY_PROTECTED,
 }
 def valid_responsible(c,id,login):
     if not login:return False
@@ -394,22 +439,38 @@ def valid_responsible(c,id,login):
     return policy().has_role(c,u) and policy().covers(c,u,1,entry_id=id)
 def normalize_request(c,r,kind,changes):
     if not isinstance(changes,dict) or set(changes)-ORG_REQUEST_FIELDS[kind] or kind!='archive' and not changes:raise ValueError('Недопустимые поля запроса')
+    if r_protected() and kind=='correction' and set(changes)&REGISTRY_PROTECTED:fail(403,'Официальные реквизиты и происхождение сведений требуют типизированной сверки реестра')
     v=normalize({k:x for k,x in changes.items() if k!='title'})
     if 'title' in changes:v['title']=clean_text(changes['title'],'наименование',required=True)
     if kind=='status' and not v.get('member_status'):raise ValueError('Укажите статус членства')
     if kind=='levels' and any(x is None for x in v.values()):raise ValueError('Укажите уровень ответственности')
     if kind=='responsible' and not valid_responsible(c,r['id'],v.get('responsible')):fail(404,'Ответственный недоступен')
     merged=json.loads(r['data'])|{k:x for k,x in v.items() if k!='title'}
-    if kind=='correction' and (set(v)&(IDENTITY|{'source','external_id'})):
+    if kind in {'correction','registry_correction'} and (set(v)&REGISTRY_PROTECTED):
         identity(merged);duplicate(c,merged,r['id'])
     return v
 
+def registry_evidence(c,r,kind,changes,id,version,digest=None):
+    if kind not in REGISTRY_BASIS or not isinstance(changes,dict) or not changes or set(changes)-REGISTRY_BASIS[kind]:raise ValueError('Поля не соответствуют типу основания')
+    if type(id) is not int or type(version) is not int:raise ValueError('Укажите документ и его версию')
+    f=c.execute('SELECT * FROM org_files WHERE id=? AND entry_id=?',(id,r['id'])).fetchone()
+    if not f:fail(404,'Документ основания недоступен')
+    if f['version']!=version or f['version']>r['version'] or hashlib.sha256(f['content']).hexdigest()!=f['sha256'] or digest is not None and digest!=f['sha256']:fail(409,'Версия или целостность документа основания не подтверждена')
+    return f
 def request04(c,u,r,d):
     if not isinstance(d,dict):raise ValueError('Неверные поля запроса')
     if not can_request(c,u,r):fail(403,'Запрос не разрешён')
     version_check(r,d);kind=d.get('kind');role=u['role'];id=r['id']
     if not isinstance(kind,str) or kind not in request_kinds(role):fail(403,'Запрос не разрешён')
-    if set(d)=={'version','kind','text'}:
+    if policy().part7() and kind=='archive' and policy().membership_policy().member_active(c,id):fail(403,'Действующего члена нельзя архивировать до решения о прекращении членства')
+    proof=None
+    if r_protected() and kind=='registry_correction':
+        if not registry_authority(c,u,id):fail(403,'Нет отдельной компетенции сверки реестра')
+        exact(d,{'version','kind','changes','reason','basis_type','evidence_id','evidence_version'})
+        reason=clean_text(d['reason'],'основание',2000,True);v=j(normalize_request(c,r,kind,d['changes']));text=reason
+        f=registry_evidence(c,r,d['basis_type'],json.loads(v),d['evidence_id'],d['evidence_version'])
+        proof=(d['basis_type'],f['id'],f['version'],f['sha256']);evidence='Учебный документ основания №'+str(f['id'])+'; версия '+str(f['version'])
+    elif set(d)=={'version','kind','text'}:
         if kind!='correction':raise ValueError('Значимое изменение оформляется с указанными полями и основанием')
         text=clean_text(d['text'],'запрос',2000,True);v=None;reason=None;evidence=None
     else:
@@ -418,13 +479,19 @@ def request04(c,u,r,d):
         reason=clean_text(d['reason'],'основание',2000,True);evidence=clean_text(d['evidence'],'учебный источник/доказательство',2000,True)
         v=j(normalize_request(c,r,kind,d['changes']));text=reason
     if c.execute("SELECT 1 FROM org_requests WHERE entry_id=? AND version=? AND actor=? AND kind=? AND text=? AND changes IS ? AND state='pending'",(id,r['version'],u['login'],kind,text,v)).fetchone():fail(409,'Запрос уже зарегистрирован')
-    c.execute('INSERT INTO org_requests(entry_id,version,kind,text,actor,stamp,changes,reason,evidence,actor_role) VALUES(?,?,?,?,?,?,?,?,?,?)',(id,r['version'],kind,text,u['login'],now(),v,reason,evidence,role));event(c,u,id,'request','pending');return 200,detail(c,u,r)
+    qid=c.execute('INSERT INTO org_requests(entry_id,version,kind,text,actor,stamp,changes,reason,evidence,actor_role) VALUES(?,?,?,?,?,?,?,?,?,?)',(id,r['version'],kind,text,u['login'],now(),v,reason,evidence,role)).lastrowid
+    if proof:c.execute('UPDATE org_requests SET basis_type=?,evidence_id=?,evidence_version=?,evidence_sha256=? WHERE id=?',(*proof,qid))
+    event(c,u,id,'request','pending');return 200,detail(c,u,r)
 
 def review_request04(c,u,r,qid,d):
     exact(d,{'version','action','reason'});version_check(r,d);reason=clean_text(d['reason'],'основание решения',2000,True);action=d['action']
     if action not in {'confirm','return','reject'}:raise ValueError('Действие')
     q=c.execute('SELECT * FROM org_requests WHERE id=? AND entry_id=?',(qid,r['id'])).fetchone()
     if not q:fail(404,'Запрос недоступен')
+    if obsolete_registry_request(q) and action=='confirm':fail(403,'Устаревший запрос не может изменить официальные реквизиты; оформите типизированную сверку')
+    if r_protected() and q['kind']=='registry_correction' and not registry_authority(c,u,r['id']):fail(403,'Нет отдельной компетенции сверки реестра')
+    if policy().part7() and q['kind'] in {'status','levels'}:fail(403,'Членство и уровни оформляются отдельным делом')
+    if policy().part7() and q['kind']=='archive' and policy().membership_policy().member_active(c,r['id']):fail(403,'Действующего члена нельзя архивировать до решения о прекращении членства')
     if u['role']!='apu' or q['actor']==u['login'] or not policy().covers(c,u,1,entry_id=r['id'],approve=True):fail(403,'Самоподтверждение или нет полномочий')
     if q['state']!='pending' or q['version']!=r['version']:fail(409,'Запрос устарел или уже рассмотрен')
     state={'confirm':'confirmed','return':'returned','reject':'rejected'}[action]
@@ -437,6 +504,10 @@ def review_request04(c,u,r,qid,d):
             author={'login':q['actor'],'role':q['actor_role']}
             if not policy().has_role(c,author) or not in_scope(c,author,r['id']) or q['kind'] not in request_kinds(author['role']) or not can_request(c,author,r):fail(403,'Полномочия автора истекли')
             v=normalize_request(c,r,q['kind'],json.loads(q['changes']));data=json.loads(r['data']);title=r['title']
+            if r_protected() and q['kind']=='registry_correction':
+                if not registry_authority(c,author,r['id']):fail(403,'Компетенция автора истекла')
+                if not q['evidence_sha256']:fail(409,'Нет зафиксированной контрольной суммы основания')
+                registry_evidence(c,r,q['basis_type'],v,q['evidence_id'],q['evidence_version'],q['evidence_sha256'])
             if q['kind']=='archive':
                 # Preserve all connected data; no cascade or archival with an active contract.
                 if c.execute("SELECT 1 FROM entries e LEFT JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=4 AND (m.organization=? OR json_extract(e.data,'$.organization')=?) AND COALESCE(m.workflow,'draft')<>'archived'",(r['id'],r['id'])).fetchone():fail(409,'Сначала завершите связанные договоры')

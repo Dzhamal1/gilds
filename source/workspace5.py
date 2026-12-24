@@ -78,6 +78,21 @@ def count_by(items,fn,states):
     return {s:sum(fn(item)==s for item in items) for s in states}
 
 def dashboard(c,u):
+    is7=os.environ.get('GUILD_PART07')=='1'
+    if is7:
+        import workspace7
+        narrow=u['role'] in workspace7.NARROW
+        c.execute('SAVEPOINT workspace7_snapshot')
+        try:
+            if narrow:result=workspace7.empty(u,today())
+            else:
+                result=_base_dashboard(c,u);append_part6(c,u,result,today())
+            workspace7.append(c,u,result,today())
+            if os.environ.get('GUILD_PART08')=='1':
+                import workspace8
+                workspace8.append(c,u,result,today())
+            return result
+        finally:c.execute('RELEASE workspace7_snapshot')
     c.execute('SAVEPOINT workspace5_snapshot')
     try:result=_base_dashboard(c,u)
     finally:c.execute('RELEASE workspace5_snapshot')
@@ -87,7 +102,7 @@ def dashboard(c,u):
 def _base_dashboard(c,u,all_rows=None,at=None):
     at=today() if at is None else at;role=u['role'];all_rows=get_all(c,u) if all_rows is None else all_rows
     registries=[];metrics=[];charts=[]
-    notes=['Текущий срез разрешённых данных, без вымышленной динамики.', 'Риски и несоответствия: в следующей части; оценка рисков не рассчитана.']
+    notes=['Текущий срез разрешённых данных, без вымышленной динамики.', 'Риски КАУ доступны только в рамках полномочий. Несоответствия КК — следующая часть.' if os.environ.get('GUILD_PART08')=='1' else 'Риски и несоответствия: в следующей части; оценка рисков не рассчитана.']
     for section,rows in all_rows.items():
         if section_available(c,u,section,rows):registries.append({'section':section,'title':TITLES[section],'count':len(rows)})
     available={x['section'] for x in registries}

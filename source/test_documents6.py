@@ -1,6 +1,6 @@
 import base64,datetime,hashlib,io,json,os,tempfile,unittest,zipfile
 from pathlib import Path
-import app,portal,organization as org,contracts,access
+import app,portal,organization as org,contracts,access,authority_r
 try:import documents6 as doc
 except ImportError:doc=None
 
@@ -9,13 +9,17 @@ class Documents6Test(unittest.TestCase):
         self.assertIsNotNone(doc,'documents6 backend missing');self.temp=tempfile.TemporaryDirectory();self.old=app.DB;app.DB=Path(self.temp.name)/'synthetic.sqlite';self.addCleanup(self.temp.cleanup);self.addCleanup(setattr,app,'DB',self.old)
         self.env={k:os.environ.get(k) for k in ('GUILD_PART04','GUILD_PART05','GUILD_PART06')};self.addCleanup(self.restore_env)
         for k in self.env:os.environ.pop(k,None)
-        access.init();doc.init()
+        access.init();doc.init();authority_r.init()
         for login,role in [('m1','member'),('m2','member'),('apu','apu'),('reviewer','apu'),('approver','apu'),('foreign','apu'),('kau','kau'),('pres','president'),('uit','uit')]:portal.add_user(login,role,'synthetic-password-'+login)
         with app.connect() as c:
             self.a=org.seed(c,'Учебная Альфа',{'inn':'1234567894','registry_number':'DEMO-A','subject_type':'organization','source':'Синтетика','quality':'подтверждено'});self.b=org.seed(c,'Учебная Бета',{'inn':'1111111117','registry_number':'DEMO-B','subject_type':'organization','source':'Синтетика','quality':'подтверждено'})
             c.executemany('INSERT INTO member_accounts VALUES(?,?,1)',[('m1',self.a),('m2',self.b)])
             for login,id in [('m1',self.a),('m2',self.b),('apu',self.a),('reviewer',self.a),('approver',self.a),('foreign',self.b),('kau',self.a)]:org.grant_scope(c,login,id)
             access.seed_from_legacy(c);self.approval=access.seed_assignment(c,'approver','apu','organization',self.a,approve=True)
+            authority_r.seed(c,'approver','apu','documents_approve','organization',self.a)
+            authority_r.seed(c,'pres','president','tasks_issue','organization',self.a)
+            authority_r.seed(c,'apu','apu','tasks_issue','organization',self.a)
+            authority_r.seed(c,'reviewer','apu','regulated_execute','organization',self.a)
         os.environ['GUILD_PART04']='1';os.environ['GUILD_PART06']='1'
         self.roles={'m1':'member','m2':'member','apu':'apu','reviewer':'apu','approver':'apu','foreign':'apu','kau':'kau','pres':'president','uit':'uit'}
         self.due=(datetime.date.today()+datetime.timedelta(days=9)).isoformat()
@@ -116,5 +120,40 @@ class Documents6Test(unittest.TestCase):
         with app.connect() as c:c.execute("UPDATE access_appointments SET revoked_at=? WHERE login='apu'",(access.now(),))
         self.assertEqual(self.call('apu',f'/{d["id"]}')[0],403)
         os.environ.pop('GUILD_PART06',None);self.assertEqual(self.call('pres')[0],403)
+
+    # Explicit role compliance checks run against the actual document workflow.
+    def test_unlinked_approval_needs_process_not_org_grant(self):
+        d=self.ok('apu','',{'kind':'internal','template':'act','service':'apu','title':'Учебный проект','body':'Учебный текст','deadline':self.due,'links':[]},status=201)
+        d=self.act('apu',d,'register')
+        self.act('apu',d,'resolve',{'executor':self.actor('apu'),'coexecutors':[],'reviewers':[self.actor('reviewer')],'approver':self.actor('approver'),'controller':self.actor('reviewer'),'deadline':self.due,'resolution':'Учебная резолюция'},status=403)
+    def test_specialized_templates_not_generic(self):
+        for template in ('council_protocol','cc_act','dk_decision','president_order','chief_accountant_certificate'):
+            self.ok('apu','',{'kind':'internal','template':template,'service':'apu','title':'Проект','body':'Учебный текст','deadline':self.due,'links':[{'registry':1,'entry_id':self.a}]},status=403)
+
+    def regulated_document(self):
+        d=self.ok('apu','',{'kind':'internal','template':'act','service':'apu','title':'Учебный проект акта','body':'Учебный текст','deadline':self.due,'links':[{'registry':1,'entry_id':self.a}]},status=201)
+        d=self.act('apu',d,'register');d=self.resolve(d);d=self.act('apu',d,'receive');d=self.act('apu',d,'revise',{'title':'Учебный проект акта','body':'Учебное доказательство'});d=self.attach('apu',d,'proof.txt',b'PROOF','internal');d=self.act('apu',d,'submit');d=self.act('reviewer',d,'review');d=self.act('approver',d,'approve');return d
+    def test_regulated_execution_requires_sealed_proof_and_independent_controller(self):
+        d=self.regulated_document();self.assertTrue(d['nonlegal']);self.assertTrue(d['regulated']);proof=d['proof_options'][0];claim={k:proof[k] for k in ('doc_id','content_version','file_id')}
+        self.act('apu',d,'execute',{'result':'Учебный результат','evidence':'Текст'},status=400)
+        self.act('apu',d,'execute',{'result':'Учебный результат','proof':claim|{'doc_id':d['id']+99}},status=404)
+        self.act('apu',d,'execute',{'result':'Учебный результат','proof':claim|{'content_version':1}},status=409)
+        d=self.act('apu',d,'execute',{'result':'Учебный результат','proof':claim});self.assertEqual(d['state'],'execution_review');self.assertEqual(d['execution_proof']['sha256'],proof['sha256'])
+        self.act('apu',d,'confirm_execution',status=403)
+        d=self.act('reviewer',d,'confirm_execution');self.assertEqual(d['state'],'executed')
+    def test_regulated_task_requires_live_proof_and_controller(self):
+        import tasks6
+        d=self.regulated_document();proof=d['proof_options'][0];claim={k:proof[k] for k in ('doc_id','content_version','file_id')}
+        def task(who,path,body,status=200):
+            with app.connect() as c:code,result=tasks6.post(c,self.actor(who),path,body)
+            self.assertEqual(code,status,result);return result
+        t=task('pres','/api/tasks6',{'doc_id':d['id'],'executor':self.actor('apu'),'coexecutors':[],'controller':self.actor('reviewer'),'deadline':self.due,'description':'Учебно','reason':'Учебно'},201);self.assertTrue(t['regulated']);path=f'/api/tasks6/{t["id"]}/action'
+        def step(who,t,a,status=200,**kw):return task(who,path,{'version':t['version'],'action':a,'reason':'Учебно',**kw},status)
+        t=step('apu',t,'accept');t=step('apu',t,'start');step('apu',t,'report',400,report='Текст',evidence='Текст');step('apu',t,'report',404,report='Текст',proof=claim|{'file_id':9999})
+        t=step('apu',t,'report',report='Учебный результат',proof=claim);step('pres',t,'close',403)
+        with app.connect() as c:c.execute('UPDATE doc_files6 SET content=? WHERE id=?',(b'TAMPERED',claim['file_id']))
+        step('reviewer',t,'close',409)
+        with app.connect() as c:c.execute('UPDATE doc_files6 SET content=? WHERE id=?',(b'PROOF',claim['file_id']))
+        t=step('reviewer',t,'close');self.assertEqual(t['state'],'closed')
 
 if __name__=='__main__':unittest.main()

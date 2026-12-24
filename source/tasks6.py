@@ -7,7 +7,7 @@ TASK='/api/tasks6'; NOTICE='/api/notifications6'
 WORKERS={'apu','kau','president','uit'}
 STATES={'issued','accepted','in_progress','reported','returned','closed'}
 TASK_EVENTS={'issued':'Выдано поручение','accepted':'Поручение принято','started':'Поручение в работе','reported':'Отчёт передан на проверку','returned':'Поручение возвращено в работу','closed':'Поручение закрыто','transfer':'Предложена передача поручения','accept_transfer':'Передача поручения принята','decline_transfer':'Передача поручения отклонена','cancel_transfer':'Предложение передачи отменено','due-soon':'До срока поручения не более трёх дней','overdue':'Срок поручения истёк'}
-DOC_EVENTS={'registered':'Документ зарегистрирован','resolved':'Назначена резолюция','received':'Получение подтверждено','revised':'Подготовлена версия','submitted':'Документ передан на согласование','reviewed':'Документ согласован','returned':'Документ возвращён','approved':'Документ учебно утверждён','queued':'Создана локальная очередь','transmitted':'Передано локальному имитатору','delivered':'Учебная доставка','executed':'Документ исполнен','archived':'Документ архивирован','amended':'Подготовлено изменение','hold':'Введена учебная отметка хранения','released':'Снята учебная отметка хранения'}
+DOC_EVENTS={'registered':'Документ зарегистрирован','resolved':'Назначена резолюция','received':'Получение подтверждено','revised':'Подготовлена версия','submitted':'Документ передан на согласование','reviewed':'Документ согласован','returned':'Документ возвращён','approved':'Документ учебно утверждён','queued':'Создана локальная очередь','transmitted':'Передано локальному имитатору','delivered':'Учебная доставка','execution_reported':'Учебное исполнение на проверке','execution_returned':'Учебное исполнение возвращено','executed':'Документ исполнен','archived':'Документ архивирован','amended':'Подготовлено изменение','hold':'Введена учебная отметка хранения','released':'Снята учебная отметка хранения'}
 MEMBER_EVENTS={'registered','delivered','executed','archived'}
 ISSUE_STATES={'registered','assigned','received','draft','review','returned','reviewed','approved','queued','transmitted','delivered','executed'}
 REQUIRED_ACTIONS={'accept','start','report','return','close','accept_transfer','decline_transfer'}
@@ -39,6 +39,10 @@ def ensure(c):
         '''CREATE TABLE IF NOT EXISTS notifications6(id INTEGER PRIMARY KEY,login TEXT NOT NULL,role TEXT NOT NULL,kind TEXT NOT NULL,target_id INTEGER NOT NULL,event TEXT NOT NULL,dedupe TEXT NOT NULL,created TEXT NOT NULL,read_at TEXT,UNIQUE(login,role,kind,target_id,dedupe))''',
         '''CREATE INDEX IF NOT EXISTS notifications6_recipient ON notifications6(login,role,id)'''):
         c.execute(sql)
+    columns={r['name'] for r in c.execute('PRAGMA table_info(business_tasks6)')}
+    if 'regulated' not in columns:c.execute('ALTER TABLE business_tasks6 ADD COLUMN regulated INTEGER NOT NULL DEFAULT 0')
+    if 'proof' not in columns:c.execute('ALTER TABLE business_tasks6 ADD COLUMN proof TEXT')
+    if c.execute("SELECT 1 FROM sqlite_master WHERE name='documents6'").fetchone():c.execute("UPDATE business_tasks6 SET regulated=1 WHERE regulated=0 AND EXISTS(SELECT 1 FROM documents6 d WHERE d.id=business_tasks6.doc_id AND d.template IN ('act','protocol'))")
 def init():
     with app.connect() as c:ensure(c)
 def has_open(c,doc_id):
@@ -53,7 +57,13 @@ def doc_context(c,u,doc_id,candidate=False):
     return documents6.task_context(c,u,doc_id) if a else None
 
 def technical(d):return bool(d and d.get('service')=='uit' and d.get('kind')=='internal' and d.get('technical') is True)
-def issue_allowed(d,u):return bool(d and u['role'] in WORKERS and (u['role']!='uit' or technical(d)) and d.get('state') in ISSUE_STATES)
+def issue_allowed(c,d,u):
+    import documents6
+    return bool(d and u['role'] in WORKERS and (u['role']!='uit' or technical(d)) and d.get('state') in ISSUE_STATES and documents6.procedure_allowed(c,u,d,'tasks_issue'))
+def regulated_controller(c,u,t):
+    import documents6
+    d=doc_context(c,u,t['doc_id'])
+    return bool(d and same(u,t['controller']) and not person(u,t['executor']) and documents6.procedure_allowed(c,u,d,'regulated_execute'))
 def candidate(c,u,doc_id,tech):
     if not isinstance(u,dict) or u['role'] not in WORKERS or not access.has_role(c,u) or (u['role']=='uit' and not tech):return False
     return bool(doc_context(c,u,doc_id,candidate=True))
@@ -61,7 +71,7 @@ def decode_task(r):
     if not r:return None
     out=dict(r)
     for k in ('initiator','executor','coexecutors','controller','pending_transfer'):out[k]=json.loads(out[k]) if out[k] is not None else None
-    out['technical']=bool(out['technical']);return out
+    out['technical']=bool(out['technical']);out['regulated']=bool(out.get('regulated'));out['proof']=json.loads(out['proof']) if out.get('proof') else None;return out
 def task_row(c,id):return decode_task(c.execute('SELECT * FROM business_tasks6 WHERE id=?',(id,)).fetchone())
 def all_people(t,pending=True):
     return [t[k] for k in ('initiator','executor','controller')]+t['coexecutors']+([t['pending_transfer']['to']] if pending and t['pending_transfer'] else [])
@@ -136,19 +146,26 @@ def caps(c,u,t,scope=None):
         if t['state']=='issued':a.append('accept')
         if t['state']=='accepted':a.append('start')
         if t['state'] in {'in_progress','returned'}:a.append('report')
-    if creator and not person(u,t['executor']) and t['state']=='reported' and t['report'] and t['evidence']:
-        a.extend(['return','close'])
+    if t['state']=='reported' and t['report'] and t['evidence']:
+        if (regulated_controller(c,u,t) if t.get('regulated') else creator and not person(u,t['executor'])):
+            a.append('return')
+            if not t.get('regulated') or t.get('proof'):a.append('close')
     if (creator or executor) and t['state']!='reported':a.append('transfer')
     return a
 
 def view(c,u,t,detail=False,scope=None):
     technical_only=u['role']=='uit' and not t['technical']
-    out={k:t[k] for k in ('id','doc_id','deadline','state','version','created','updated','technical','received_at')}
+    out={k:t[k] for k in ('id','doc_id','deadline','state','version','created','updated','technical','received_at','regulated')}
     out['capabilities']=[] if technical_only else caps(c,u,t,scope)
     out['action_required']=bool(REQUIRED_ACTIONS.intersection(out['capabilities']))
-    if technical_only:return out|{'description':f'Поручение №{t["id"]} (технические сведения)'}
+    if technical_only:
+        out.pop('regulated',None)
+        return out|{'description':f'Поручение №{t["id"]} (технические сведения)'}
     out.update({k:t[k] for k in ('initiator','executor','coexecutors','controller','description','reason','report','evidence','pending_transfer')})
     if detail:
+        if t.get('regulated'):
+            import documents6
+            r=documents6.raw(c,t['doc_id']);out['proof']=t['proof'];out['proof_options']=documents6.proof_options(c,u,r) if r else []
         out['history']=[{**dict(r),'actor':json.loads(r['actor']),'details':json.loads(r['details'])} for r in c.execute('SELECT version,action,actor,state,deadline,stamp,reason,details FROM business_task_history6 WHERE task_id=? ORDER BY version',(t['id'],))]
     return out
 
@@ -173,7 +190,7 @@ def emit_task(c,t,event,actors):
         if visible(c,a,t):notice(c,a,'task',t['id'],event,f'{event}:{t["version"]}')
 
 def candidates(c,u,id):
-    d=doc_context(c,u,id);issue=issue_allowed(d,u)
+    d=doc_context(c,u,id);issue=issue_allowed(c,d,u)
     # Transfer is a task operation, not a document grant. The assigned, scoped
     # executor can find eligible people even when original document is hidden.
     transfer=None
@@ -188,27 +205,41 @@ def candidates(c,u,id):
         for role in access.roles_for(c,r['login']):
             a={'login':r['login'],'role':role}
             if candidate(c,a,id,tech):rows.append(a)
-    return {'items':rows,'can_create':bool(issue and any(not person(a,u) for a in rows))}
+    regulated=bool(d and d.get('regulated') or transfer and transfer.get('regulated'))
+    if regulated:
+        import documents6
+        authorized=[]
+        for a in rows:
+            ctx=doc_context(c,a,id)
+            if ctx:authorized.append(a|{'can_regulated_review':documents6.procedure_allowed(c,a,ctx,'regulated_execute')})
+        rows=authorized
+    available=any(not person(a,u) and (not regulated or any(x['can_regulated_review'] and not person(a,x) for x in rows)) for a in rows)
+    return {'items':rows,'can_create':bool(issue and available),'regulated':regulated}
 def create(c,u,d):
     exact(d,{'doc_id','executor','coexecutors','controller','deadline','description','reason'})
     if u['role'] not in WORKERS:fail(403,'Нет полномочий выдачи поручения')
     id=access.ident(d['doc_id']);doc=doc_context(c,u,id)
     if not doc:fail(404,'Документ не найден')
-    if not issue_allowed(doc,u):fail(403,'Документ или роль не допускает выдачу поручения')
+    if not issue_allowed(c,doc,u):fail(403,'Документ или роль не допускает выдачу поручения')
     ex=actor_value(d['executor']);ctl=actor_value(d['controller']);co=d['coexecutors']
     if not isinstance(co,list) or len(co)>15:raise ValueError('Недопустимые соисполнители')
     co=[actor_value(a) for a in co];tech=technical(doc)
     if person(ex,u) or person(ex,ctl) or any(person(a,ex) or person(a,u) or person(a,ctl) for a in co) or len({a['login'] for a in co})!=len(co):fail(403,'Участники поручения должны быть независимы')
     if not all(candidate(c,a,id,tech) for a in [ex,ctl,*co]):fail(403,'У получателя нет действующего назначения')
+    if doc.get('regulated'):
+        import documents6
+        ctl_doc=doc_context(c,ctl,id)
+        if not ctl_doc or not documents6.procedure_allowed(c,ctl,ctl_doc,'regulated_execute'):fail(403,'Контролёр не имеет компетенции регламентируемого исполнения')
+        if not doc_context(c,ex,id):fail(403,'Исполнитель должен иметь доступ к документу доказательства')
     deadline=date(d['deadline']);description=access.text(d['description'],'описание',8000);reason=access.text(d['reason'],'основание',2000);stamp=now()
-    tid=c.execute('INSERT INTO business_tasks6(doc_id,initiator,executor,coexecutors,controller,deadline,description,reason,state,version,created,updated,technical) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',(id,j(u),j(ex),j(co),j(ctl),deadline,description,reason,'issued',1,stamp,stamp,int(tech))).lastrowid
+    tid=c.execute('INSERT INTO business_tasks6(doc_id,initiator,executor,coexecutors,controller,deadline,description,reason,state,version,created,updated,technical,regulated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(id,j(u),j(ex),j(co),j(ctl),deadline,description,reason,'issued',1,stamp,stamp,int(tech),int(bool(doc.get('regulated'))))).lastrowid
     t=task_row(c,tid);record(c,u,t,'issued',reason,{'executor':ex,'coexecutors':co,'controller':ctl});emit_task(c,t,'issued',[ex,*co,ctl]);return 201,view(c,u,t,True)
 
 def act(c,u,t,d):
     if not isinstance(d,dict):raise ValueError('Запрос')
     action=d.get('action')
     if not isinstance(action,str):raise ValueError('Действие')
-    extra={'report':{'report','evidence'},'transfer':{'to'}}.get(action,set())
+    extra={'report':{'report','proof'} if t.get('regulated') else {'report','evidence'},'transfer':{'to'}}.get(action,set())
     if action not in {'accept','start','report','return','close','transfer','accept_transfer','decline_transfer','cancel_transfer'}:raise ValueError('Неизвестное действие')
     exact(d,{'action','version','reason'}|extra)
     ver=access.ident(d['version']);reason=access.text(d['reason'],'основание',2000)
@@ -218,25 +249,36 @@ def act(c,u,t,d):
     creator=same(u,t['initiator']);executor=same(u,t['executor']);p=t['pending_transfer']
     # Role permission and state conflicts are separate: only actual participants may receive the latter.
     if action in {'accept','start','report'} and not executor:fail(403,'Только ответственный исполнитель')
-    if action in {'return','close'} and (not creator or person(u,t['executor'])):fail(403,'Только независимый инициатор')
+    if action in {'return','close'} and not (regulated_controller(c,u,t) if t.get('regulated') else creator and not person(u,t['executor'])):fail(403,'Только независимый компетентный проверяющий')
     if action=='transfer' and not (creator or executor):fail(403,'Только инициатор или исполнитель')
     if action in {'accept_transfer','decline_transfer'} and (not p or not same(u,p['to'])):fail(403,'Только назначаемый получатель')
     if action=='cancel_transfer' and (not p or not (creator or same(u,p['by']))):fail(403,'Только инициатор или автор передачи')
+    if t.get('regulated') and action=='accept_transfer' and not doc_context(c,u,t['doc_id']):fail(403,'Новый исполнитель не видит доказательство')
     if action=='accept_transfer' and not candidate(c,p['by'],t['doc_id'],t['technical']):fail(403,'Автор передачи утратил назначение')
     if action not in caps(c,u,t):fail(409,'Недоступно на текущем этапе')
     changes={};details={};event=action;to=[]
     if action=='accept':changes={'state':'accepted','received_at':now()};event='accepted';to=[t['initiator'],t['controller'],*t['coexecutors']]
     elif action=='start':changes={'state':'in_progress'};event='started';to=[t['initiator'],t['controller']]
     elif action=='report':
-        report=access.text(d['report'],'отчёт',8000);evidence=access.text(d['evidence'],'доказательство',8000)
-        changes={'state':'reported','report':report,'evidence':evidence};details={'report':report,'evidence':evidence};event='reported';to=[t['initiator'],t['controller']]
+        report=access.text(d['report'],'отчёт',8000)
+        if t.get('regulated'):
+            import documents6
+            r=documents6.raw(c,t['doc_id']);claim=documents6.regulated_proof(c,u,r,d['proof']);evidence=claim['name'];changes={'state':'reported','report':report,'evidence':evidence,'proof':j(claim)};details={'report':report,'proof':claim}
+        else:
+            evidence=access.text(d['evidence'],'доказательство',8000);changes={'state':'reported','report':report,'evidence':evidence};details={'report':report,'evidence':evidence}
+        event='reported';to=[t['initiator'],t['controller']]
     elif action=='return':changes={'state':'returned'};event='returned';to=[t['executor'],t['controller'],*t['coexecutors']]
     elif action=='close':
         if not t['report'] or not t['evidence']:fail(409,'Нет подтверждённого отчёта и доказательства')
+        if t.get('regulated'):
+            import documents6
+            if not t.get('proof'):fail(409,'Нет проверяемого доказательства')
+            details={'proof':documents6.regulated_proof(c,u,documents6.raw(c,t['doc_id']),t['proof'])}
         changes={'state':'closed'};event='closed';to=[t['executor'],t['controller'],*t['coexecutors']]
     elif action=='transfer':
         dest=actor_value(d['to'])
         if any(person(dest,a) for a in [t['initiator'],t['executor'],t['controller'],*t['coexecutors']]) or not candidate(c,dest,t['doc_id'],t['technical']):fail(403,'Новый исполнитель недоступен или не независим')
+        if t.get('regulated') and not doc_context(c,dest,t['doc_id']):fail(403,'Новый исполнитель не видит доказательство')
         pending={'to':dest,'from':t['executor'],'by':u,'reason':reason,'stamp':now()};changes={'pending_transfer':j(pending)};details=pending;to=[dest,t['initiator'],t['executor'],t['controller']]
     elif action=='accept_transfer':
         # Prior executor may lose a grant; a still-authorized initiator can hand off the work.
@@ -316,15 +358,16 @@ def get_list(c,u,q):
 
 def _get_list(c,u,q,scope):
     doc=param(q,'doc');did=qid(doc) if doc else None
-    can=u['role'] in {'apu','kau','president'}
-    if did is None and u['role']=='uit' and table_exists(c,'documents6'):
-        can=any(issue_allowed(scope.document(u,r['id']),u) for r in c.execute("SELECT id FROM documents6 WHERE service='uit' AND kind='internal'").fetchall())
+    can=False
+    if did is None and u['role'] in WORKERS and table_exists(c,'documents6'):
+        ids=[r['id'] for r in c.execute('SELECT id FROM documents6')];scope.prepare_documents(ids)
+        can=any(issue_allowed(c,scope.document(u,id),u) for id in ids)
     if did is not None:
         d=scope.document(u,did)
         if not d:
             # A task recipient can list only their own explicitly scoped task, never infer other document data.
             if not any(visible(c,u,decode_task(x),scope) for x in c.execute('SELECT * FROM business_tasks6 WHERE doc_id=?',(did,))):fail(404,'Документ не найден')
-        can=bool(d and issue_allowed(d,u))
+        can=bool(d and issue_allowed(c,d,u))
     f=param(q,'filter','all');state=param(q,'state',param(q,'status'));needle=param(q,'q').casefold().strip()
     if f not in {'','all','mine','action','overdue','closed','active','due-soon'} and f not in STATES:raise ValueError('Фильтр')
     if state and state not in STATES:raise ValueError('Состояние')

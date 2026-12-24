@@ -185,12 +185,20 @@ def dashboard(c,u,period,direction):
     # Single SQLite read snapshot. Reuse existing scoped projections and current
     # aggregation (no detail calls or second load). Do not trigger due-notice writes.
     at=workspace5.today()
-    regs=workspace5.get_all(c,u)
-    result=workspace5._base_dashboard(c,u,all_rows=regs,at=at)
-    docs=documents6.list_docs(c,u,{})
-    tasks=tasks6.get_list(c,u,{})
-    notices=tasks6.notifications(c,u,refresh_due=False)
-    workspace5.append_part6(c,u,result,at,lists=(docs,tasks,notices))
+    is7=os.environ.get('GUILD_PART07')=='1'
+    if is7:import workspace7
+    narrow=is7 and u['role'] in workspace7.NARROW
+    if narrow:
+        regs={};docs={'items':[]};tasks={'items':[]};result=workspace7.empty(u,at)
+    else:
+        regs=workspace5.get_all(c,u);result=workspace5._base_dashboard(c,u,all_rows=regs,at=at)
+        docs=documents6.list_docs(c,u,{});tasks=tasks6.get_list(c,u,{})
+        notices=tasks6.notifications(c,u,refresh_due=False);workspace5.append_part6(c,u,result,at,lists=(docs,tasks,notices))
+    if is7:workspace7.append(c,u,result,at)
+    is8=os.environ.get('GUILD_PART08')=='1'
+    if is8:
+        import workspace8
+        workspace8.append(c,u,result,at)
     directions=[{'section':'all','title':'Все направления'}]+[
         {'section':r['section'],'title':r['title']} for r in result['registries']]
     allowed={r['section'] for r in directions}
@@ -200,14 +208,17 @@ def dashboard(c,u,period,direction):
     start=at-dt.timedelta(days=int(period)-1) if period!='current' else None
     history=[]
     if start is not None:
-        selected=[x['section'] for x in directions if x['section']!='all' and (direction==x['section'] or direction=='all' and x['section'] in HISTORY_SPEC)]
+        selected=[x['section'] for x in directions if x['section']!='all' and (direction==x['section'] or direction=='all' and (x['section'] in HISTORY_SPEC or is7 and x['section']=='membership7' or is8 and x['section'] in {'risks8','signals8'}))]
         for section in selected:
-            ids=authorized_ids(c,u,section,regs,docs,tasks)
-            history.append(series(c,u,section,ids,start,at))
+            if is7 and section=='membership7':history.append(workspace7.history(c,u,section,start,at));continue
+            if is8 and section in {'risks8','signals8'}:history.append(workspace8.history(c,u,section,start,at));continue
+            if section not in HISTORY_SPEC:
+                history.append({'key':section+'_transitions','section':section,'label':'История событий','unit':'events','availability':'not_applicable','points':[{'date':(start+dt.timedelta(days=i)).isoformat(),'value':None} for i in range((at-start).days+1)],'note':'Для этого направления сейчас доступен только подтверждённый текущий срез.'});continue
+            ids=authorized_ids(c,u,section,regs,docs,tasks);history.append(series(c,u,section,ids,start,at))
     return {'as_of':at.isoformat(),'role':u['role'],'period':period,'direction':direction,
             'from':start.isoformat() if start else None,'to':at.isoformat() if start else None,
             'directions':directions,'current':current,'history':history,
-            'snapshot':{k:result[k] for k in ('as_of','role','registries','part06','unread','action_items','action_count','notes')},
+            'snapshot':{k:result[k] for k in ('as_of','role','registries','part06','unread','action_items','action_count','notes','part07','membership_action_count','membership_action_items','part08','risk_action_count','risk_action_items') if k in result},
             'notes':['Текущий срез — доступные сейчас сведения; история — только подтверждённые переходы. '
                      'Пустые даты до начала наблюдений не означают ноль.']}
 

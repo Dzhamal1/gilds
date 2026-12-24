@@ -1,7 +1,7 @@
 import datetime,json,tempfile,unittest,time,os
 from pathlib import Path
 from unittest.mock import patch
-import app,portal,organization,access
+import app,portal,organization,access,authority_r
 try:import tasks6
 except ImportError:tasks6=None
 
@@ -11,7 +11,7 @@ class Tasks6Test(unittest.TestCase):
         mode=patch.dict(os.environ,{'GUILD_PART06':'1'});mode.start();self.addCleanup(mode.stop)
         self.temp=tempfile.TemporaryDirectory();self.old=app.DB;app.DB=Path(self.temp.name)/'test.sqlite'
         self.addCleanup(self.temp.cleanup);self.addCleanup(setattr,app,'DB',self.old);self.addCleanup(portal.SESSIONS.clear)
-        access.init();tasks6.init()
+        access.init();tasks6.init();authority_r.init()
         for login,role in [('pres','president'),('uit','uit'),('creator','apu'),('exec','kau'),('reviewer','kau'),('next','apu'),('outside','kau'),('member','member')]:portal.add_user(login,role,'synthetic-password-'+login)
         self.u={l:{'login':l,'role':r} for l,r in [('pres','president'),('uit','uit'),('creator','apu'),('exec','kau'),('reviewer','kau'),('next','apu'),('outside','kau'),('member','member')]}
         with app.connect() as c:
@@ -22,13 +22,17 @@ class Tasks6Test(unittest.TestCase):
             for login,id in [('creator',self.a),('exec',self.a),('reviewer',self.a),('next',self.a),('outside',self.b),('member',self.a)]:
                 self.appointments[login]=access.seed_assignment(c,login,self.u[login]['role'],'organization',id,approve=login=='reviewer')
             for login in ('pres','uit'):access.seed_assignment(c,login,self.u[login]['role'],'global',None)
+            authority_r.seed(c,'creator','apu','tasks_issue','organization',self.a)
+            authority_r.seed(c,'pres','president','tasks_issue','organization',self.a)
+            authority_r.seed(c,'pres','president','tasks_issue','process','uit')
+            authority_r.seed(c,'uit','uit','tasks_issue','process','uit')
         # Document dependency seam: actual scope policy in tests; final integration tests use real docs.
         self.doc=1;self.other=2;self.tech=3
         def context(c,u,doc_id,candidate=False):
             if doc_id not in (1,2,3) or not access.has_role(c,u):return None
             org=self.a if doc_id==1 else self.b
             if doc_id==3:return {'id':doc_id,'state':'registered','service':'uit','kind':'internal','version':1,'technical':True} if u['role'] in ('president','uit') else None
-            return {'id':doc_id,'state':'registered','service':'apu','kind':'internal','version':1,'technical':False} if access.covers(c,u,1,org) else None
+            return {'id':doc_id,'state':'registered','service':'apu','kind':'internal','version':1,'technical':False,'links':[{'registry':1,'entry_id':org}]} if access.covers(c,u,1,org) else None
         self.context=context;self.p=patch.object(tasks6,'doc_context',side_effect=context);self.p.start();self.addCleanup(self.p.stop)
     def call(self,who,path,data=None,q=None,status=200):
         with app.connect() as c:
@@ -41,6 +45,12 @@ class Tasks6Test(unittest.TestCase):
     def action(self,who,t,action,status=200,**kw):return self.call(who,f'/api/tasks6/{t["id"]}/action',{'action':action,'version':t['version'],'reason':'Учебная операция'}|kw,status=status)
     def tasks(self,who,q=None):return self.call(who,'/api/tasks6',q=q)['items']
     def notices(self,who):return self.call(who,'/api/notifications6')
+    def test_read_permission_is_not_issue_authority(self):
+        # next is an active APU participant with the same readable organization,
+        # but has not received a procedural issuance authority.
+        opts=self.call('next','/api/tasks6/candidates',q={'doc':[str(self.doc)]})
+        self.assertFalse(opts['can_create'])
+        self.create(who='next',status=403)
     def test_direct_routes_fail_closed_in_old_mode(self):
         with patch.dict(os.environ,{'GUILD_PART06':'0'}):
             self.call('creator','/api/tasks6',status=403);self.create(status=403);self.call('creator','/api/notifications6',status=403)
@@ -143,6 +153,7 @@ class Tasks6Test(unittest.TestCase):
         review={'login':'reviewer','role':'apu'}
         with app.connect() as c:
             access.seed_assignment(c,'reviewer','apu','organization',self.a);access.seed_assignment(c,'next','apu','organization',self.a,approve=True)
+            authority_r.seed(c,'next','apu','documents_approve','organization',self.a)
         def docact(u,d,a,x=None,status=200):
             with app.connect() as c:code,result=documents6.post(c,u,f'/api/documents6/{d["id"]}/action',{'action':a,'version':d['version'],'reason':'Учебное основание'}|(x or {}))
             self.assertEqual(code,status,result);return result

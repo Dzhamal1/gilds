@@ -5,11 +5,13 @@ import app,access,organization as org
 from organization import Reject,fail,now,j
 
 BASE='/api/documents6';STAFF={'apu','kau'};ROOT={'president','uit'}
-TEMPLATES={'appeal':('Обращение','incoming'),'reply':('Учебный ответ','outgoing'),'instruction':('Внутреннее поручение','internal'),'letter':('Учебное письмо','outgoing'),'act':('Проект акта','internal'),'protocol':('Проект протокола','internal'),'technical':('Учебный технический документ','internal')}
+TEMPLATES={'appeal':('Обращение','incoming'),'reply':('Учебный ответ','outgoing'),'instruction':('Внутреннее поручение','internal'),'letter':('Учебное письмо','outgoing'),'act':('Учебный проект акта (не акт КК/ДК)','internal'),'protocol':('Учебный проект протокола (не решение Совета)','internal'),'technical':('Учебный технический документ','internal')}
+SPECIALIZED={'council_protocol':'Членство / решение Совета','cc_act':'Профиль КК (часть 9)','dk_decision':'Профиль ДК (часть 10)','dk_act':'Профиль ДК (часть 10)','cc_protocol':'Профиль КК (часть 9)','president_order':'Профильный процесс распоряжения Президента','chief_accountant_certificate':'Профильный финансовый процесс / справка главбуха'}
+REGULATED={'act','protocol'}
 TECH_TITLE='Учебный технический документ';TECH_BODY='Технический контур; деловые сведения не используются.'
-STATES={'new','registered','assigned','received','draft','review','returned','reviewed','approved','queued','transmitted','delivered','executed','archived'}
+STATES={'new','registered','assigned','received','draft','review','returned','reviewed','approved','queued','transmitted','delivered','execution_review','executed','archived'}
 KINDS={'incoming','outgoing','internal'}
-ACTIONS={'register','resolve','receive','revise','submit','review','approve','return','queue','simulate','execute','archive','amend','hold','release_hold'}
+ACTIONS={'register','resolve','receive','revise','submit','review','approve','return','queue','simulate','execute','confirm_execution','return_execution','archive','amend','hold','release_hold'}
 INBOX=ACTIONS-{'amend','hold','release_hold'}
 MAX_FILE=512*1024;MAX_BODY=20000
 MIME_EXT={'text/plain':'.txt','application/pdf':'.pdf','image/png':'.png','image/jpeg':'.jpg','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'.docx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'.xlsx','application/vnd.openxmlformats-officedocument.presentationml.presentation':'.pptx'}
@@ -65,8 +67,17 @@ def raw(c,id):return decode_document(c.execute('SELECT * FROM documents6 WHERE i
 def doc_revision(c,doc_id):
     r=c.execute('SELECT version FROM documents6 WHERE id=?',(doc_id,)).fetchone();return r['version'] if r else None
 
+def member_document_link(c,u,reg,id,write=False):
+    valid,owner=access.resolve_owner(c,reg,id,None)
+    return bool(valid and owner is not None and access.membership_policy().member_can(c,u,owner,'documents',write))
 def links_valid(c,u,links,scope=None):
-    return all(scope.covers_link(x) if scope else access.covers(c,u,x['registry'],entry_id=x['entry_id']) for x in links)
+    return all(scope.covers_link(x) if scope else member_document_link(c,u,x['registry'],x['entry_id']) if access.part7() and u['role']=='member' else access.covers(c,u,x['registry'],entry_id=x['entry_id']) for x in links)
+def member_document_write(c,u,r,scope=None):
+    if not access.part7():return True
+    if not r['links']:return False
+    if scope:
+        permissions=scope.active_policy.member_permissions or {};return all((row:=scope.links.get(x['entry_id'])) and row[0]==x['registry'] and 'documents' in permissions.get(row[1],(set(),set()))[1] for x in r['links'])
+    return all(member_document_link(c,u,x['registry'],x['entry_id'],True) for x in r['links'])
 def in_participants(u,r):
     return any(same(u,x) for x in people(r))
 def people(r):
@@ -102,8 +113,22 @@ def row(c,u,id):
     if not access_read(c,u,r):fail(404,'Документ недоступен')
     return r
 
+def regulated(r):return bool(r and r.get('template') in REGULATED)
+def stored_execution_proof(r):
+    if not regulated(r) or not r.get('evidence'):return None
+    try:
+        value=json.loads(r['evidence']);return value if isinstance(value,dict) else None
+    except (ValueError,TypeError):return None
+
+def procedure_allowed(c,u,r,procedure):
+    import authority_r
+    if not u or not access.has_role(c,u):return False
+    if r.get('links'):
+        return all(authority_r.allowed(c,u,procedure,reg=x['registry'],entry_id=x['entry_id'],service=r['service']) for x in r['links'])
+    return authority_r.allowed(c,u,procedure,service=r['service'])
+
 def context(r,metadata_only=False,tech=None):
-    return {'id':r['id'],'state':r['state'],'service':r['service'],'kind':r['kind'],'version':r['version'],'deadline':r['deadline'],'links':[] if metadata_only else r['links'],'technical':technical(r) if tech is None else tech}
+    return {'id':r['id'],'state':r['state'],'service':r['service'],'kind':r['kind'],'version':r['version'],'deadline':r['deadline'],'links':[] if metadata_only else r['links'],'technical':technical(r) if tech is None else tech,'regulated':regulated(r) if not metadata_only else False}
 def task_context(c,u,doc_id,scope=None):
     if not enabled():return None
     r=scope.rows.get(doc_id) if scope else raw(c,doc_id)
@@ -135,7 +160,8 @@ def approved_org_scope(c,a,id):
     return any(x['scope_kind']=='organization' and x['scope_id']==id and x['approve'] for x in access.appointment_rows(c,a['login'],a['role']))
 def approve_scope(c,r,a):
     if a['role']!=r['service'] or a['role'] not in STAFF or not can_cand(c,r,a):return False
-    if not r['links']:return any(x['approve'] for x in access.appointment_rows(c,a['login'],a['role']))
+    if not procedure_allowed(c,a,r,'documents_approve'):return False
+    if not r['links']:return True
     for x in r['links']:
         reg,id=x['registry'],x['entry_id']
         if reg in access.APPROVE[a['role']]:
@@ -158,7 +184,7 @@ def candidate_list(c,u,r):
             ident={'login':a['login'],'role':role}
             if can_cand(c,r,ident,member=True):
                 recipients.append(ident)
-                if role in STAFF:items.append(ident|{'can_approve':approve_scope(c,r,ident) and independent(r,ident)})
+                if role in STAFF:items.append(ident|{'can_approve':approve_scope(c,r,ident) and independent(r,ident),'can_regulated_review':procedure_allowed(c,ident,r,'regulated_execute') and independent(r,ident) if regulated(r) else False})
     return {'items':items,'recipients':recipients}
 
 def can_resolution(u,r):return r['state']=='registered' and same(u,r['participants'].get('registrar'))
@@ -172,14 +198,14 @@ def can_archive(c,r):
         return not tasks6.has_open(c,r['id'])
     except (ImportError,sqlite3.OperationalError):return False
 
-def capabilities(c,u,r):
+def capabilities(c,u,r,scope=None):
     out={x:False for x in sorted(ACTIONS|{'upload','export'})};role=u['role'];p=r['participants'];s=r['state'];creator=same(u,r['creator']);registrar=same(u,p.get('registrar'));executor=same(u,p.get('executor'));worker=executor or any(same(u,a) for a in p.get('coexecutors',[]));controller=same(u,p.get('controller'));approver=same(u,p.get('approver'));reviewers=p.get('reviewers',[]);reviewer=r['review_index']<len(reviewers) and same(u,reviewers[r['review_index']]);
     if role=='uit':
         if technical(r) and creator and s=='new':out['register']=True
         return out
     out['export']=True
     if role=='president':return out
-    if role=='member':out['upload']=member_original(u,r) and s=='new';return out
+    if role=='member':out['upload']=member_original(u,r) and s=='new' and member_document_write(c,u,r,scope);return out
     if role not in STAFF:return out
     out['register']=s=='new' and role==r['service'] and (creator or r['kind']=='incoming')
     out['resolve']=can_resolution(u,r)
@@ -193,6 +219,9 @@ def capabilities(c,u,r):
     out['simulate']=s in {'queued','transmitted'} and (executor or registrar) and bool(r['recipient']) and can_cand(c,r,r['recipient'],member=True)
     no_send=r['kind']=='internal' or r['kind']=='incoming' and r['recipient'] is None
     out['execute']=executor and (s=='delivered' or s=='approved' and no_send)
+    if regulated(r):
+        permit=controller and independent(r,u) and procedure_allowed(c,u,r,'regulated_execute')
+        out['confirm_execution']=out['return_execution']=bool(s=='execution_review' and permit)
     out['archive']=s=='executed' and (executor or registrar or controller) and can_archive(c,r)
     out['amend']=s in {'approved','delivered','executed'} and worker
     out['hold']=not r['hold'] and (registrar or controller) and s!='new'
@@ -256,7 +285,7 @@ def detail(c,u,r):
     for h in c.execute('SELECT * FROM doc_history6 WHERE doc_id=? ORDER BY version',(r['id'],)):
         item={k:h[k] for k in ('action','version','content_version','stamp','reason','state')};a=json.loads(h['actor']);item.update(actor=a['login'],role=a['role'],details=json.loads(h['details']));history.append(item)
     p=r['participants']|{'creator':r['creator'],'sender':r['sender'],'recipient':r['recipient']}
-    return {'id':r['id'],'number':r['number'],'registered_at':r['registered_at'],'title':latest['title'],'body':latest['body'],'kind':r['kind'],'template':r['template'],'service':r['service'],'state':r['state'],'version':r['version'],'content_version':r['content_version'],'deadline':r['deadline'],'links':r['links'],'participants':p,'resolution':r['resolution'],'review_index':r['review_index'],'hold':r['hold'],'case_index':r['case_index'],'retain_until':r['retain_until'],'result':r['result'],'evidence':r['evidence'],'versions':version_list,'attachments':files,'history':history,'queue':queue_row(c,r),'capabilities':caps}
+    return {'id':r['id'],'number':r['number'],'registered_at':r['registered_at'],'title':latest['title'],'body':latest['body'],'kind':r['kind'],'template':r['template'],'service':r['service'],'state':r['state'],'version':r['version'],'content_version':r['content_version'],'deadline':r['deadline'],'links':r['links'],'participants':p,'resolution':r['resolution'],'review_index':r['review_index'],'hold':r['hold'],'case_index':r['case_index'],'retain_until':r['retain_until'],'result':r['result'],'evidence':None if regulated(r) else r['evidence'],'versions':version_list,'attachments':files,'history':history,'queue':queue_row(c,r),'capabilities':caps,'regulated':regulated(r),'nonlegal':True,'execution_proof':stored_execution_proof(r),'proof_options':proof_options(c,u,r) if regulated(r) else []}
 
 def visible(c,u,doc_id):
     r=raw(c,doc_id)
@@ -298,9 +327,11 @@ def duplicate_draft(c,u,kind,template,service,title,body,deadline,links,sender,r
 def create(c,u,d):
     if u['role'] not in STAFF|{'member','uit'}:fail(403,'Создание документа не разрешено')
     exact(d,{'kind','template','service','title','body','deadline','links'},{'sender','recipient'});kind=d['kind'];template=d['template'];service=d['service'];role=u['role']
+    if isinstance(template,str) and template in SPECIALIZED:fail(403,'Специализированный документ недоступен в общем СЭД. Используйте: '+SPECIALIZED[template])
     if kind not in KINDS or template not in TEMPLATES or TEMPLATES[template][1]!=kind or service not in STAFF|{'uit'}:raise ValueError('Вид или шаблон документа')
     if role=='uit' and (template!='technical' or service!='uit' or kind!='internal' or d.get('links')!=[] or d.get('title')!=TECH_TITLE or d.get('body')!=TECH_BODY or d.get('recipient') is not None):fail(403,'Разрешён только учебный технический шаблон без деловых сведений')
     if role!='uit' and (template=='technical' or service=='uit'):fail(403,'Технический шаблон предназначен УИТ')
+    if role=='member' and access.part7() and not access.membership_policy().member_any(c,u,'documents',True):fail(403,'Подача документов не разрешена представителю')
     if role=='member' and (kind!='incoming' or template!='appeal') or role in STAFF and role!=service:fail(403,'Шаблон не входит в компетенцию роли')
     title=text(d['title'],'тема',500);body=text(d['body'],'текст',MAX_BODY);deadline=date(d['deadline'],False)
     links=d['links']
@@ -311,7 +342,9 @@ def create(c,u,d):
         if reg not in {1,4,5}:raise ValueError('Тип связанной карточки')
         item={'registry':reg,'entry_id':id}
         if item in out:raise ValueError('Дублирующая связь')
-        if not access.covers(c,u,reg,entry_id=id):fail(404,'Связанная карточка недоступна')
+        if role=='member' and access.part7():
+            if not member_document_link(c,u,reg,id,True) or reg!=1 and not access.covers(c,u,reg,entry_id=id):fail(404,'Связанная карточка недоступна')
+        elif not access.covers(c,u,reg,entry_id=id):fail(404,'Связанная карточка недоступна')
         out.append(item)
     if role=='member' and not any(x['registry']==1 for x in out):fail(403,'Обращение должно быть связано со своей организацией')
     if kind!='internal' and not out:raise ValueError('Укажите связанную организацию, договор или объект')
@@ -348,6 +381,24 @@ def proof(c,r,content_version=None):
     if v['state']=='approved' and v['proof_sha256']!=digest:fail(409,'Нарушена целостность утверждённой версии')
     return digest
 
+def proof_options(c,u,r):
+    if not access_read(c,u,r):return []
+    cv=r['content_version'];v=c.execute("SELECT 1 FROM doc_versions6 WHERE doc_id=? AND version=? AND state='approved'",(r['id'],cv)).fetchone()
+    if not v:return []
+    return [{'doc_id':r['id'],'content_version':cv,'file_id':f['id'],'name':f['name'],'sha256':f['sha256']} for f in c.execute('SELECT id,name,sha256,visibility,content_version FROM doc_files6 WHERE doc_id=? AND content_version=? ORDER BY id',(r['id'],cv)) if file_visible(c,u,r,f)]
+def regulated_proof(c,u,r,claim):
+    exact(claim,{'doc_id','content_version','file_id'},{'name','sha256','proof_sha256'})
+    if not r or not access_read(c,u,r) or ident(claim['doc_id'])!=r['id']:fail(404,'Документ доказательства недоступен')
+    cv=ident(claim['content_version']);fid=ident(claim['file_id'])
+    if cv!=r['content_version']:fail(409,'Версия доказательства устарела')
+    v=c.execute("SELECT 1 FROM doc_versions6 WHERE doc_id=? AND version=? AND state='approved'",(r['id'],cv)).fetchone()
+    if not v:fail(409,'Нужна утверждённая учебная версия доказательства')
+    f=file_row(c,u,r,fid)
+    if f['content_version']!=cv:fail(409,'Файл не относится к текущей утверждённой версии')
+    result={'doc_id':r['id'],'content_version':cv,'file_id':fid,'name':f['name'],'sha256':f['sha256'],'proof_sha256':proof(c,r,cv)}
+    if any(k in claim and claim[k]!=result[k] for k in ('name','sha256','proof_sha256')):fail(409,'Доказательство изменилось')
+    return result
+
 def perform(c,u,r,d):
     if not isinstance(d,dict) or not {'action','version','reason'}<=set(d):raise ValueError('Поля действия')
     a=d['action'];reason=text(d['reason'],'основание',2000);check_version(r,d)
@@ -370,6 +421,7 @@ def perform(c,u,r,d):
         if any(person(x,y) for x in [*reviewers,approver] for y in preparing):fail(403,'Автор или исполнитель не согласует и не утверждает собственный документ')
         if any(person(approver,x) for x in reviewers):fail(403,'Утверждающий должен отличаться от согласующих сотрудников')
         if not approve_scope(c,r,approver):fail(403,'У утверждающего нет отдельного полномочия')
+        if regulated(r) and (any(person(controller,x) for x in preparing) or not procedure_allowed(c,controller,r,'regulated_execute')):fail(403,'Для учебного регламентируемого исполнения нужен независимый компетентный контролёр')
         rec=identity(d['recipient']) if d.get('recipient') else r['recipient']
         if member_original(r['sender'],r) and not same(rec,r['sender']):fail(403,'Нельзя изменить адресата ответа заявителю')
         if rec and not can_cand(c,r,rec,member=True):fail(404,'Адресат вне области полномочий')
@@ -403,7 +455,14 @@ def perform(c,u,r,d):
         else:fail(409,'Неверный или повторный этап имитатора')
         c.execute(f'UPDATE doc_queues6 SET state=?,{column}=? WHERE doc_id=? AND content_version=?',(state,now(),id,r['content_version']));fields={'state':state};event=state;details={'local_only':True}
     elif a=='execute':
-        exact(d,common|{'result','evidence'});fields={'state':'executed','result':text(d['result'],'результат',5000),'evidence':text(d['evidence'],'доказательство',5000)};event='executed'
+        if regulated(r):
+            exact(d,common|{'result','proof'});claim=regulated_proof(c,u,r,d['proof']);fields={'state':'execution_review','result':text(d['result'],'результат',5000),'evidence':j(claim)};details={'proof':claim,'nonlegal':True};event='execution_reported'
+        else:
+            exact(d,common|{'result','evidence'});fields={'state':'executed','result':text(d['result'],'результат',5000),'evidence':text(d['evidence'],'доказательство',5000)};event='executed'
+    elif a=='confirm_execution':
+        exact(d,common);claim=regulated_proof(c,u,r,stored_execution_proof(r));fields={'state':'executed'};details={'proof':claim,'nonlegal':True};event='executed'
+    elif a=='return_execution':
+        exact(d,common);fields={'state':'approved','result':None,'evidence':None};event='execution_returned'
     elif a=='archive':
         exact(d,common|{'case_index','retain_until'});fields={'state':'archived','case_index':text(d['case_index'],'номенклатура',200),'retain_until':date(d['retain_until'])};event='archived'
     elif a in {'hold','release_hold'}:
@@ -542,6 +601,7 @@ class DocumentReadScope:
                 for q in c.execute(f'SELECT doc_id,content_version,state FROM doc_queues6 WHERE doc_id IN ({ph})',chunk):self.queues[(q['doc_id'],q['content_version'])]=dict(q)
     def covers_link(self,x):
         row=self.links.get(x['entry_id']);reg=x['registry']
+        if access.part7() and self.u['role']=='member':return bool(row and row[0]==reg and 'documents' in (self.active_policy.member_permissions or {}).get(row[1],(set(),set()))[0])
         return bool(row and row[0]==reg and self.active_policy.covers_key(reg,x['entry_id'],row[1]))
     def member_versions(self,r):
         original=member_original(self.u,r)
@@ -551,7 +611,7 @@ class DocumentReadScope:
 
 def list_projection(c,u,r,scope):
     """Only metadata already exposed by detail; payload parity without history."""
-    caps=capabilities(c,u,r);role=u['role'];d={'id':r['id'],'state':r['state'],'version':r['version'],'deadline':r['deadline'],'capabilities':caps}
+    caps=capabilities(c,u,r,scope);role=u['role'];d={'id':r['id'],'state':r['state'],'version':r['version'],'deadline':r['deadline'],'capabilities':caps}
     if role=='uit':
         d['title']=f'Документ №{r["id"]}'
         if technical(r):d.update(kind='internal',template='technical',service='uit',number=r['number'])
@@ -610,12 +670,12 @@ def _list_docs(c,u,query):
             due=datetime.date.fromisoformat(d['deadline'])
             if f=='overdue' and due>=now_date or f=='due-soon' and not now_date<=due<=now_date+datetime.timedelta(days=3):continue
         if list_search_hit(c,u,r,d,scope,q):items.append(d)
-    return {'items':items,'total':len(items),'can_create':u['role'] in STAFF|{'member','uit'}}
+    return {'items':items,'total':len(items),'can_create':u['role'] in STAFF|{'member','uit'} and (not access.part7() or role!='member' or access.membership_policy().member_any(c,u,'documents',True))}
 
 def template_items(u):
     if u['role']=='president':return []
     if u['role']=='uit':return [{'id':'technical','code':'technical','title':TECH_TITLE,'kind':'internal','fields':['title','body','deadline'],'services':['uit'],'fixed':{'title':TECH_TITLE,'body':TECH_BODY}}]
-    return [{'id':k,'code':k,'title':v[0],'kind':v[1],'fields':['title','body','deadline','links'],'services':sorted(STAFF) if u['role']=='member' else [u['role']]} for k,v in TEMPLATES.items() if k!='technical' and (u['role']!='member' or k=='appeal')]
+    return [{'id':k,'code':k,'title':v[0],'kind':v[1],'fields':['title','body','deadline','links'],'services':sorted(STAFF) if u['role']=='member' else [u['role']],'regulated':k in REGULATED,'nonlegal':True} for k,v in TEMPLATES.items() if k!='technical' and (u['role']!='member' or k=='appeal')]
 def route(path):
     if path==BASE:return ()
     if path==BASE+'/templates':return ('templates',)
@@ -632,7 +692,7 @@ def get(c,u,path,query):
         if rt==():return 200,list_docs(c,u,query)
         if rt==('templates',):
             if query:raise ValueError('Некорректный запрос')
-            return 200,{'items':template_items(u)}
+            return 200,{'items':template_items(u),'specialized': [{'id':k,'description':v,'section':'membership7' if k=='council_protocol' and access.part7() and u['role']=='apu' else None} for k,v in SPECIALIZED.items()] if u['role'] in STAFF else []}
         if query:raise ValueError('Некорректный запрос')
         id,action,n=rt;r=row(c,u,id)
         if action is None:return 200,detail(c,u,r)

@@ -9,7 +9,7 @@ MARKER=part2_launch.PART4_MARKER
 
 
 def seed(c,part5=False):
-    import access, portal, organization
+    import access, portal, organization, authority_r
     if not part5:
         c.execute('CREATE TABLE part4_training(marker TEXT PRIMARY KEY NOT NULL)')
         c.execute('INSERT INTO part4_training VALUES(?)',(MARKER,))
@@ -36,6 +36,26 @@ def seed(c,part5=False):
     access.seed_assignment(c,dual,'apu','organization',org_a)
     access.seed_assignment(c,dual,'kau','organization',org_b)
     access.seed_assignment(c,reviewer,'apu','organization',org_a,approve=True)
+    # Separate, explicitly named synthetic competence fixtures. ACL grants alone
+    # never create these mandates, and procedure scopes do not grant data access.
+    until=access.future(3650)
+    def mandate(login,role,procedure,kind,target):
+        authority_r.seed(c,login,role,procedure,kind,target,end=until,basis='Согласованная учебная матрица R, явный стенд')
+    mandate(by_label('Президент'),'president','authority_manage','process','authority')
+    for target in (org_a,org_b):
+        for proc in ('tasks_issue','regulated_execute'):mandate(by_label('Президент'),'president',proc,'organization',target)
+    for service in ('apu','kau','uit'):
+        for proc in ('tasks_issue','regulated_execute'):mandate(by_label('Президент'),'president',proc,'process',service)
+    mandate(by_label('УИТ'),'uit','tasks_issue','process','uit')
+    for login,role,target in [(by_label('АПУ А'),'apu',org_a),(by_label('АПУ Б'),'apu',org_b),(by_label('КАУ А'),'kau',org_a),(by_label('КАУ Б'),'kau',org_b),(dual,'apu',org_a),(dual,'kau',org_b),(reviewer,'apu',org_a),(by_label('КАУ А — второй проверяющий'),'kau',org_a)]:
+        for proc in ('tasks_issue','regulated_execute'):
+            mandate(login,role,proc,'organization',target)
+        if login in (reviewer,by_label('КАУ А — второй проверяющий'),by_label('КАУ А'),by_label('КАУ Б')):
+            mandate(login,role,'documents_approve','organization',target)
+        if role=='apu' and login==reviewer:mandate(login,role,'registry_id_correct','organization',target)
+    for login,role in [(by_label('АПУ А'),'apu'),(reviewer,'apu'),(by_label('КАУ А'),'kau'),(by_label('КАУ А — второй проверяющий'),'kau')]:
+        for proc in ('tasks_issue','regulated_execute'):mandate(login,role,proc,'process',role)
+        if login in (reviewer,by_label('КАУ А — второй проверяющий')):mandate(login,role,'documents_approve','process',role)
     # A separate short-lived appointment demonstrates the expiry notice without
     # taking away the account's existing operational appointment.
     end=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(days=2)).isoformat()

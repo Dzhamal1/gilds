@@ -18,3 +18,8 @@ const tool=id=>find(r,n=>n.attributes['data-structure-tool']===id);const initial
 const list=find(r,n=>n.attributes['data-structure-relations']==='true');assert.ok(list);assert.equal(all(list,n=>n.tagName==='li').length,edge.length);
 const m=new Node('main');window.Structure6.render(m,{role:'member',allowedSections:new Set(['organizations','documents6']),navigate:(...x)=>moves.push(x)});assert.ok(find(m,n=>n.attributes['data-node']==='assembly'&&n.attributes['data-current']==='true'));const apu=find(m,n=>n.attributes['data-node']==='apu');apu.fire();assert.ok(!find(m,n=>n.attributes['data-structure-action']==='open'));assert.doesNotMatch(m.textContent,/training-|pilot-/);
 console.log('Structure 6 SVG, keyboard, navigation, viewport and relations contract PASS');
+assert.ok(edge.some(n=>n.attributes['data-edge']==='council-gd'&&n.attributes['data-kind']==='appointment'));
+assert.ok(!edge.some(n=>n.attributes['data-edge']==='assembly-gd'));
+assert.ok(edge.some(n=>n.attributes['data-edge']==='president-gd'&&n.attributes['data-kind']==='nomination'));
+assert.ok(edge.some(n=>n.attributes['data-edge']==='gd-council'&&n.attributes['data-kind']==='accountability'));
+assert.ok(r.textContent.includes('Назначение')&&r.textContent.includes('Подотчётность')&&r.textContent.includes('Технический комитет'));

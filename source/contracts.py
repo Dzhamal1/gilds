@@ -1,5 +1,5 @@
 """Local synthetic contract/object workflow; no external I/O."""
-import base64,binascii,datetime,hashlib,json,re,sqlite3
+import base64,binascii,datetime,hashlib,json,os,re,sqlite3
 from decimal import Decimal,InvalidOperation
 import app,organization as org
 from organization import Reject,fail,now,j,clean_text
@@ -88,7 +88,9 @@ def recipient_ok(c,r,login):
     return bool(a and r['organization'] and org.in_scope(c,a,r['organization']))
 def related_allowed(c,u,reg,v):
     if org.part4() and reg==4 and v.get('previous_contract') and not read(c,u,raw(c,v['previous_contract'],4)):fail(404,'Предыдущий договор недоступен')
-def member_submit(c,u):return bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND can_submit=1',(u['login'],)).fetchone())
+def member_submit(c,u):
+    if org.policy().part7():return org.policy().membership_policy().member_any(c,u,'contracts',True)
+    return bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND can_submit=1',(u['login'],)).fetchone())
 def explicit_object(c,u,id):
     if org.part4():return org.policy().covers(c,u,5,entry_id=id)
     t=now();return bool(c.execute('SELECT 1 FROM co_object_scope WHERE login=? AND entry_id=? AND starts_at<=? AND expires_at>? AND revoked_at IS NULL',(u['login'],id,t,t)).fetchone())
@@ -121,7 +123,9 @@ def row(c,u,id,reg):
     if not read(c,u,r):fail(404,'Карточка недоступна')
     return r
 def writable(c,u,r):
-    if org.part4():return u['role']=='kau' and own(c,u,r) or u['role']=='member' and own(c,u,r) and member_submit(c,u)
+    if org.part4():
+        if org.policy().part7() and u['role']=='member':return own(c,u,r) and org.policy().membership_policy().member_can(c,u,r['organization'],'contracts',True)
+        return u['role']=='kau' and own(c,u,r) or u['role']=='member' and own(c,u,r) and member_submit(c,u)
     if u['role']=='kau':return own(c,u,r) or r['registry']==5 and explicit_object(c,u,r['id'])
     return u['role']=='member' and own(c,u,r) and member_submit(c,u)
 def creator_orgs(c,u,reg=4):
@@ -150,6 +154,9 @@ def link_rows(c,r):
     key='contract_id' if r['registry']==4 else 'object_id'
     return c.execute(f'SELECT * FROM co_links WHERE {key}=? AND ended IS NULL ORDER BY id',(r['id'],)).fetchall()
 def linked(c,u,r):
+    if os.environ.get('GUILD_PART08')=='1' and org.part4():
+        from portfolio8 import co_linked
+        return co_linked(c,u,r)
     result=[]
     if u['role']=='uit':return result
     reg=5 if r['registry']==4 else 4;key='object_id' if reg==5 else 'contract_id'
@@ -162,6 +169,9 @@ def link_event(c,lid,v,action,actor,reason):
     c.execute('INSERT INTO co_link_history(link_id,version,action,actor,stamp,reason) VALUES(?,?,?,?,?,?)',(lid,v,action,actor,now(),reason))
 
 def relation_history(c,u,r):
+    if os.environ.get('GUILD_PART08')=='1' and org.part4():
+        from portfolio8 import co_relation_history
+        return co_relation_history(c,u,r)
     if u['role']=='uit':return []
     key='contract_id' if r['registry']==4 else 'object_id'
     result=[]
@@ -176,6 +186,9 @@ def relation_history(c,u,r):
     return result
 
 def participants(c,u,r):
+    if os.environ.get('GUILD_PART08')=='1' and org.part4():
+        from portfolio8 import co_participants
+        return co_participants(c,u,r)
     if u['role']=='uit' or r['workflow']!='confirmed':return []
     result=[];seen=set()
     for l in link_rows(c,r):
@@ -271,6 +284,9 @@ def validate(c,reg,d,exclude=0,confirm=False):
         needed=('number','date','subject','customer','price','currency','start','end') if reg==4 else ('address','region','work_type')
         missing=[x for x in needed if d.get(x) in (None,'')]
         if missing:fail(409,'Для подтверждения нужны поля: '+', '.join(missing))
+    if os.environ.get('GUILD_PART08')=='1':
+        from portfolio8 import index_validate
+        return index_validate(c,reg,d,exclude)
     for x in c.execute('SELECT e.id,e.source,e.data,m.organization FROM entries e JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=? AND e.id<>?',(reg,exclude)):
         other=json.loads(x['data']);same_source=(other.get('source') or x['source']).strip().casefold()==d['source'].strip().casefold()
         if any(d.get(k) and d[k]==other.get(k) and (same_source or k=='eis_id') for k in (('external_id','eis_id') if reg==4 else ('external_id',))):fail(409,'Дубликат записи источника')
@@ -282,6 +298,9 @@ def insert(c,reg,title,d,actor,reason,workflow='draft'):
     id=c.execute('INSERT INTO entries(registry,title,source,owner,status,data) VALUES(?,?,?,?,?,?)',(reg,title,d['source'],'КАУ','Черновик',j(d))).lastrowid
     original={k:d.get(k) for k in ('price','start','end')} if reg==4 and workflow=='confirmed' else {}
     c.execute('INSERT INTO co_meta(entry_id,organization,author,editor,workflow,quality,original) VALUES(?,?,?,?,?,?,?)',(id,d['organization'],actor,actor,workflow,'подтверждено' if workflow=='confirmed' else 'непроверено',j(original)))
+    if os.environ.get('GUILD_PART08')=='1':
+        from portfolio8 import index_write
+        index_write(c,id,reg,d)
     history(c,id,1,actor,reason,{'title':{'old':None,'new':title}}|{k:{'old':None,'new':v} for k,v in d.items()});c.execute('INSERT INTO audit(entry_id,action) VALUES(?,?)',(id,'contract:create'))
     return id
 
@@ -305,6 +324,9 @@ def save_fields(c,r,changes):
     if new_title!=title:diff['title']={'old':title,'new':new_title}
     validate(c,r['registry'],updated,r['id']);old.update(updated)
     c.execute('UPDATE entries SET title=?,source=?,data=? WHERE id=?',(new_title,updated['source'],j(old),r['id']))
+    if os.environ.get('GUILD_PART08')=='1':
+        from portfolio8 import index_write
+        index_write(c,r['id'],r['registry'],updated)
     return diff,updated
 
 def create(c,u,reg,d):
@@ -474,7 +496,7 @@ class ContractListScope:
         if self.role not in {'member','kau','apu'} or r['registry']!=5 or r['workflow']!='confirmed':return False
         return any(l['organization'] and l['confirmed'] and l['workflow']=='confirmed' and self.policy.covers_key(5,None,l['organization']) for l in self.links.get(r['id'],()))
     def org_filter(self,r,o):
-        if not self.policy.covers_organization(o):return False
+        if not (self.policy.covers_key(4,None,o) if org.policy().part7() and self.role=='member' else self.policy.covers_organization(o)):return False
         return r['organization']==o or r['registry']==5 and any(l['organization']==o and self.policy.covers_key(4,l['contract_id'],o) for l in self.links.get(r['id'],()))
 
 def list_projected(c,u,reg,org_id=None,include_options=False):
