@@ -1,0 +1,2 @@
+# Preserve exact repository bytes: the local installer verifies SHA-256 manifests.
+* -text
