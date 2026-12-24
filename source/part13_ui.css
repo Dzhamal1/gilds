@@ -1,9 +1,0 @@
-/* Existing D workspace: flat rows and full record views only. */
-.p13-workspace{min-width:0;max-width:100%;display:grid;gap:12px}
-.p13-workspace .registry-table-scroll{max-width:100%;overflow:auto}
-.p13-workspace .c9-actionbar{display:flex;flex-wrap:wrap;gap:8px}
-.p13-workspace .c9-fields dd,.p13-workspace td,.p13-workspace h2{overflow-wrap:anywhere;min-width:0}
-.p13-workspace .c9-form :is(input,textarea,select){min-width:0;max-width:100%}
-.p13-editor{min-width:0}
-.p13-workspace .p13-graph svg{display:block;width:100%;max-height:300px;height:auto;color:var(--accent,#2374ad)}
-@media(max-width:640px){.p13-workspace .c9-heading,.p13-workspace .c9-filters{flex-wrap:wrap}.p13-workspace .c9-form-grid{grid-template-columns:1fr}}

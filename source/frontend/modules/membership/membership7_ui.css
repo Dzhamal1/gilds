@@ -1,0 +1,414 @@
+/* T4: flat, light case workspace, shared Epic D registry/table chrome. */
+.part05 .m7-view {
+  --m7-ink:#182330;
+  --m7-muted:#657385;
+  --m7-line:#dce4ed;
+  --m7-blue:#2468c9;
+  display:grid;
+  gap:18px;
+  min-width:0;
+  color:var(--m7-ink);
+  width:100%;
+  max-width:100%
+}
+.part05 .m7-view [hidden] {
+  display:none!important
+}
+.part05 .m7-heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  padding:0 0 15px;
+  border-bottom:1px solid var(--m7-line)
+}
+.part05 .m7-heading h2 {
+  font-size:clamp(23px,2.1vw,30px);
+  line-height:1.24;
+  font-weight:650;
+  margin:0 0 8px;
+  overflow-wrap:anywhere;
+  letter-spacing:-.025em
+}
+.part05 .m7-muted,.part05 .m7-help {
+  font-size:13px;
+  color:var(--m7-muted);
+  line-height:1.5;
+  margin:0;
+  overflow-wrap:anywhere
+}
+.part05 .m7-subline {
+  display:flex;
+  align-items:center;
+  gap:8px 14px;
+  flex-wrap:wrap;
+  color:var(--m7-muted);
+  font-size:13px
+}
+.part05 .m7-status {
+  font-size:12px;
+  font-weight:650;
+  color:#244667;
+  border:1px solid #d5e0ee;
+  background:#edf3fa;
+  border-radius:4px;
+  padding:4px 8px
+}
+.part05 .m7-filterbar {
+  display:flex;
+  align-items:flex-end;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:0 0 14px;
+  border-bottom:1px solid var(--m7-line);
+  min-width:0
+}
+.part05 .m7-filterbar label {
+  display:grid;
+  gap:4px;
+  flex:1;
+  min-width:140px;
+  font-size:12px;
+  font-weight:550;
+  color:var(--m7-muted)
+}
+.part05 .m7-filterbar label:first-child {
+  flex:1.7;
+  min-width:190px
+}
+.part05 .m7-view label input,.part05 .m7-view label select,.part05 .m7-view label textarea {
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box
+}
+.part05 .m7-view input,.part05 .m7-view select,.part05 .m7-view textarea {
+  font:inherit;
+  color:var(--m7-ink);
+  border:1px solid #bac8d7;
+  border-radius:5px;
+  background:#fff;
+  padding:9px 10px;
+  min-height:40px
+}
+.part05 .m7-view textarea {
+  resize:vertical;
+  min-height:88px
+}
+.part05 .m7-presets {
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:0 0 10px
+}
+.part05 .m7-presets label {
+  display:grid;
+  gap:4px;
+  font-size:12px;
+  color:var(--m7-muted);
+  min-width:140px
+}
+.part05 .m7-presets button {
+  white-space:normal
+}
+.part05 .m7-server-pagination {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap
+}
+.part05 .m7-count {
+  margin:0 auto 0 0;
+  color:var(--m7-muted);
+  font-size:13px
+}
+.part05 .m7-route {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border:1px solid var(--m7-line);
+  background:#fff;
+  border-radius:6px;
+  min-width:0
+}
+.part05 .m7-route>div {
+  display:grid;
+  gap:4px;
+  padding:13px 16px;
+  border-right:1px solid var(--m7-line);
+  overflow-wrap:anywhere
+}
+.part05 .m7-route>div:last-child {
+  border-right:0
+}
+.part05 .m7-route strong {
+  font-size:15px;
+  line-height:1.4;
+  font-weight:650
+}
+.part05 .m7-actionbar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  min-width:0
+}
+.part05 .m7-actionbar button,.part05 .m7-form button {
+  white-space:normal;
+  line-height:1.3;
+  text-align:center;
+  min-height:40px
+}
+.part05 .m7-tabs {
+  display:flex;
+  align-items:center;
+  gap:2px;
+  overflow-x:auto;
+  border-bottom:1px solid var(--m7-line);
+  max-width:100%;
+  min-width:0;
+  scrollbar-width:thin
+}
+.part05 .m7-tabs button {
+  min-height:43px;
+  white-space:nowrap;
+  flex-shrink:0;
+  border:0;
+  border-radius:0;
+  border-bottom:2px solid transparent;
+  background:transparent;
+  box-shadow:none;
+  padding:10px 12px;
+  color:#42546a;
+  font-size:14px;
+  font-weight:550
+}
+.part05 .m7-tabs button[aria-selected="true"] {
+  border-bottom-color:var(--m7-blue);
+  color:var(--m7-blue);
+  font-weight:650
+}
+.part05 .m7-detail-body,.part05 .m7-tab-content,.part05 .m7-editor,.part05 .m7-create {
+  min-width:0;
+  display:grid;
+  gap:20px;
+  align-content:start
+}
+.part05 .m7-editor:empty {
+  display:none
+}
+.part05 .m7-section {
+  display:grid;
+  gap:12px;
+  min-width:0;
+  padding:0 0 16px;
+  border-bottom:1px solid var(--m7-line);
+  background:transparent;
+  box-shadow:none
+}
+.part05 .m7-section:last-child {
+  border-bottom:0
+}
+.part05 .m7-section h3,.part05 .m7-form h3 {
+  margin:0;
+  font-size:17px;
+  font-weight:650;
+  line-height:1.35
+}
+.part05 .m7-subsection {
+  display:grid;
+  gap:8px;
+  border-top:1px solid var(--m7-line);
+  padding:10px 0
+}
+.part05 .m7-subsection h4 {
+  margin:0;
+  font-size:14px;
+  color:#42546a;
+  font-weight:650
+}
+.part05 .m7-fields {
+  display:grid;
+  grid-template-columns:minmax(150px,1fr) minmax(0,2fr);
+  gap:8px 16px;
+  max-width:820px;
+  margin:0;
+  padding:0
+}
+.part05 .m7-fields dt {
+  color:var(--m7-muted);
+  font-size:13px;
+  padding:6px 0;
+  border-bottom:1px solid #e8edf3
+}
+.part05 .m7-fields dd {
+  padding:6px 0;
+  margin:0;
+  color:var(--m7-ink);
+  font-size:14px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  border-bottom:1px solid #e8edf3
+}
+.part05 .m7-progress {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap
+}
+.part05 .m7-progress strong {
+  font-size:14px
+}
+.part05 .m7-progress progress {
+  width:min(360px,100%);
+  height:8px;
+  accent-color:var(--m7-blue);
+  border:0;
+  border-radius:3px
+}
+.part05 .m7-view .registry-table-scroll {
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto
+}
+.part05 .m7-view .registry-table td {
+  max-width:360px;
+  overflow-wrap:anywhere
+}
+.part05 .m7-form {
+  display:grid;
+  gap:14px;
+  min-width:0;
+  max-width:980px;
+  border:0;
+  border-top:1px solid var(--m7-line);
+  padding-top:16px;
+  background:transparent;
+  box-shadow:none
+}
+.part05 .m7-form-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  min-width:0
+}
+.part05 .m7-form-grid:empty {
+  display:none
+}
+.part05 .m7-form label {
+  display:grid;
+  gap:6px;
+  font-size:13px;
+  font-weight:550;
+  color:#42546a;
+  min-width:0
+}
+.part05 .m7-form>button {
+  justify-self:start
+}
+.part05 .m7-payment {
+  min-width:0;
+  display:grid;
+  gap:9px;
+  border:0;
+  border-top:1px solid var(--m7-line);
+  padding:9px 0;
+  margin:0
+}
+.part05 .m7-payment legend {
+  font-weight:650;
+  color:var(--m7-ink);
+  font-size:14px;
+  padding:0 4px 0 0
+}
+.part05 .m7-form-result:empty {
+  display:none
+}
+.part05 .m7-message {
+  margin:0;
+  padding:10px 12px;
+  background:#f3f6fa;
+  border:1px solid #dce5ef;
+  border-radius:5px;
+  color:#40536a;
+  font-size:13px;
+  line-height:1.5;
+  overflow-wrap:anywhere
+}
+.part05 .m7-error {
+  background:#fff2f1;
+  border-color:#efc9c7;
+  color:#902c35
+}
+.part05 .m7-view button:focus-visible,.part05 .m7-view input:focus-visible,.part05 .m7-view select:focus-visible,.part05 .m7-view textarea:focus-visible {
+  outline:2px solid var(--m7-blue);
+  outline-offset:2px
+}
+@media(max-width:850px) {
+  .part05 .m7-filterbar label {
+    min-width:min(100%,160px)
+  }
+  .part05 .m7-filterbar label:first-child {
+    min-width:min(100%,190px)
+  }
+  .part05 .m7-form-grid {
+    grid-template-columns:1fr
+  }
+  .part05 .m7-form {
+    max-width:100%
+  }
+}
+@media(max-width:540px) {
+  .part05 .m7-view {
+    gap:14px
+  }
+  .part05 .m7-heading {
+    gap:10px;
+    padding-bottom:10px
+  }
+  .part05 .m7-heading h2 {
+    font-size:23px
+  }
+  .part05 .m7-filterbar label,.part05 .m7-filterbar label:first-child {
+    flex-basis:100%
+  }
+  .part05 .m7-presets label {
+    flex:1 1 100%
+  }
+  .part05 .m7-route {
+    grid-template-columns:1fr
+  }
+  .part05 .m7-route>div {
+    padding:8px 12px;
+    border-right:0;
+    border-bottom:1px solid var(--m7-line)
+  }
+  .part05 .m7-route>div:last-child {
+    border-bottom:0
+  }
+  .part05 .m7-fields {
+    grid-template-columns:minmax(105px,1fr) minmax(0,1.5fr);
+    gap:5px 9px
+  }
+  .part05 .m7-actionbar button {
+    flex:1 1 auto
+  }
+  .part05 .m7-detail-body {
+    gap:14px
+  }
+  .part05 .m7-server-pagination {
+    justify-content:flex-start
+  }
+  .part05 .m7-count {
+    flex:1 1 100%
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .part05 .m7-view * {
+    scroll-behavior:auto!important;
+    animation:none!important;
+    transition:none!important
+  }
+}

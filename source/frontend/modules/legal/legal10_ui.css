@@ -1,0 +1,8 @@
+/* Legal records reuse the D workspace and discipline flat record styles. */
+.flow-record .c9-tab-body .registry-table-scroll {
+  min-width:0;
+  max-width:100%
+}
+.flow-record .c9-help {
+  overflow-wrap:anywhere
+}

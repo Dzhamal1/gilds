@@ -7,6 +7,8 @@ VERSION="7.0 — Единый комплекс / кандидат на приё�
 SOURCE=ROOT/"source"
 os.umask(0o077)
 sys.path.insert(0,str(SOURCE))
+from layout import configure_imports
+configure_imports()
 def stamp(): return dt.datetime.now(dt.timezone.utc).isoformat()
 def sha(p):
  with open(p,"rb") as f: return hashlib.file_digest(f,"sha256").hexdigest() if hasattr(hashlib,"file_digest") else hashlib.sha256(f.read()).hexdigest()
@@ -330,17 +332,17 @@ def check(work):
  env["GUILD_PILOT_OFFLINE"]="1"
  print("Этап 1/3: исходные тесты и проверка установки",flush=True)
  with open(log,"w",encoding="utf-8") as f:
-  r=subprocess.run([sys.executable,str(ROOT/"verify_install.py")],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=300)
+  r=subprocess.run([sys.executable,str(ROOT/"tools/verify_install.py")],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=300)
  if r.returncode:
   diary(work,"verification","FAIL","See verification.log");raise RuntimeError("Проверка не пройдена: см. verification.log")
  print("Этап 2/3: проверка мастера, базы и резервных копий",flush=True)
  with open(log,"a",encoding="utf-8") as f:
-  extra=subprocess.run([sys.executable,"-m","unittest","-v","test_wizard","test_part2_launch","test_part3_launch","test_part4_launch","test_part5_launch","test_part6_launch","test_part7_launch","test_part8_launch","test_next_modes","test_part11_launch","test_part10_12_launch","test_governance12_membership","test_part13_launch"],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
+  extra=subprocess.run([sys.executable,str(ROOT/"tests/run.py"),"integration"],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
  if extra.returncode:
   diary(work,"verification","FAIL","Wizard test failure; see verification.log");raise RuntimeError("Тесты мастера не пройдены: см. verification.log")
  print("Этап 3/3: расширенные испытания (несколько минут)",flush=True)
  with open(log,"a",encoding="utf-8") as f:
-  extended=subprocess.run([sys.executable,str(ROOT/"extended_check.py"),str(work/"extended-results.json")],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
+  extended=subprocess.run([sys.executable,str(ROOT/"tools/extended_check.py"),str(work/"extended-results.json")],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
  if extended.returncode:
   diary(work,"verification","FAIL","Extended regression test failure; see verification.log");raise RuntimeError("Расширенные тесты не пройдены: см. verification.log")
  diary(work,"verification",detail="Unit, HTTP, auth, recovery, wizard and extended regression tests")

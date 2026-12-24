@@ -1,0 +1,296 @@
+/* Part9 shared workspace, scoped to Epic D light chrome. */
+.part05 .c9-workspace {
+  --c9-ink:#182330;
+  --c9-muted:#657385;
+  --c9-line:#dce4ed;
+  --c9-blue:#2468c9;
+  display:grid;
+  gap:18px;
+  min-width:0;
+  max-width:100%;
+  color:var(--c9-ink)
+}
+.part05 .c9-workspace [hidden] {
+  display:none!important
+}
+.part05 .c9-heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--c9-line);
+  padding:0 0 15px
+}
+.part05 .c9-heading h2 {
+  margin:0 0 8px;
+  font-size:clamp(23px,2.1vw,30px);
+  line-height:1.28;
+  font-weight:650;
+  letter-spacing:-.02em;
+  overflow-wrap:anywhere
+}
+.part05 .c9-help {
+  font-size:13px;
+  color:var(--c9-muted);
+  line-height:1.5;
+  margin:0;
+  overflow-wrap:anywhere
+}
+.part05 .c9-filters,.part05 .c9-actionbar,.part05 .c9-pager {
+  display:flex;
+  align-items:flex-end;
+  gap:10px;
+  flex-wrap:wrap;
+  min-width:0
+}
+.part05 .c9-filters {
+  padding-bottom:12px;
+  border-bottom:1px solid var(--c9-line)
+}
+.part05 .c9-filters label {
+  display:grid;
+  gap:4px;
+  min-width:170px;
+  font-size:13px;
+  color:var(--c9-muted)
+}
+.part05 .c9-pager {
+  justify-content:flex-end;
+  align-items:center
+}
+.part05 .c9-pager>span {
+  margin-right:auto;
+  color:var(--c9-muted);
+  font-size:13px
+}
+.part05 .c9-actionbar button,.part05 .c9-form button {
+  white-space:normal;
+  min-height:40px;
+  line-height:1.3
+}
+.part05 .c9-tabs {
+  display:flex;
+  gap:2px;
+  max-width:100%;
+  overflow:auto;
+  min-width:0;
+  border-bottom:1px solid var(--c9-line);
+  scrollbar-width:thin
+}
+.part05 .c9-tabs button {
+  border:0;
+  border-bottom:2px solid transparent;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  padding:10px 12px;
+  min-height:43px;
+  white-space:nowrap;
+  flex-shrink:0;
+  color:#42546a;
+  font-size:14px;
+  font-weight:550
+}
+.part05 .c9-tabs button[aria-selected="true"] {
+  color:var(--c9-blue);
+  border-bottom-color:var(--c9-blue);
+  font-weight:650
+}
+.part05 .c9-detail-body,.part05 .c9-tab-body,.part05 .c9-editor {
+  display:grid;
+  gap:20px;
+  align-content:start;
+  min-width:0
+}
+.part05 .c9-editor:empty {
+  display:none
+}
+.part05 .c9-section {
+  display:grid;
+  gap:12px;
+  min-width:0;
+  padding:0 0 16px;
+  border-bottom:1px solid var(--c9-line);
+  background:transparent;
+  box-shadow:none
+}
+.part05 .c9-section:last-child {
+  border-bottom:0
+}
+.part05 .c9-section h3,.part05 .c9-form h3 {
+  margin:0;
+  font-size:17px;
+  font-weight:650;
+  line-height:1.35
+}
+.part05 .c9-fields {
+  display:grid;
+  grid-template-columns:minmax(135px,1fr) minmax(0,2fr);
+  gap:6px 16px;
+  max-width:850px;
+  margin:0
+}
+.part05 .c9-fields dt,.part05 .c9-fields dd {
+  padding:6px 0;
+  border-bottom:1px solid #e8edf3;
+  overflow-wrap:anywhere
+}
+.part05 .c9-fields dt {
+  font-size:13px;
+  color:var(--c9-muted)
+}
+.part05 .c9-fields dd {
+  margin:0;
+  color:var(--c9-ink);
+  font-size:14px;
+  white-space:pre-wrap
+}
+.part05 .c9-form {
+  display:grid;
+  gap:14px;
+  max-width:1000px;
+  min-width:0;
+  border:0;
+  border-top:1px solid var(--c9-line);
+  padding-top:16px;
+  background:transparent;
+  box-shadow:none
+}
+.part05 .c9-form-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  min-width:0
+}
+.part05 .c9-form-grid>div {
+  min-width:0
+}
+.part05 .c9-form>button {
+  justify-self:start
+}
+.part05 .c9-form label {
+  display:grid;
+  gap:5px;
+  font-size:13px;
+  font-weight:550;
+  color:#42546a;
+  min-width:0
+}
+.part05 .c9-workspace input,.part05 .c9-workspace select,.part05 .c9-workspace textarea {
+  font:inherit;
+  border:1px solid #bdc9d6;
+  border-radius:5px;
+  background:#fff;
+  color:var(--c9-ink);
+  padding:9px 10px;
+  min-height:40px;
+  min-width:0;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%
+}
+.part05 .c9-workspace textarea {
+  resize:vertical;
+  min-height:94px
+}
+.part05 .c9-checkboxes {
+  display:grid;
+  gap:8px;
+  min-width:0;
+  border:0;
+  border-top:1px solid var(--c9-line);
+  padding:9px 0;
+  margin:0
+}
+.part05 .c9-checkboxes legend {
+  font-weight:650;
+  color:var(--c9-ink);
+  font-size:14px
+}
+.part05 .c9-checkboxes label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+.part05 .c9-checkboxes input[type=checkbox] {
+  width:18px;
+  height:18px;
+  min-height:18px;
+  flex-shrink:0;
+  accent-color:var(--c9-blue)
+}
+.part05 .c9-message {
+  margin:0;
+  padding:10px 12px;
+  background:#f4f7fb;
+  border:1px solid #dce5ef;
+  border-radius:5px;
+  color:#42536a;
+  font-size:13px;
+  line-height:1.5;
+  overflow-wrap:anywhere
+}
+.part05 .c9-error {
+  background:#fff2f1;
+  border-color:#efc9c7;
+  color:#902c35
+}
+.part05 .c9-workspace .registry-table-scroll {
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto
+}
+.part05 .c9-workspace .registry-table td {
+  max-width:330px;
+  overflow-wrap:anywhere
+}
+.part05 .c9-workspace button:focus-visible,.part05 .c9-workspace input:focus-visible,.part05 .c9-workspace select:focus-visible,.part05 .c9-workspace textarea:focus-visible {
+  outline:2px solid var(--c9-blue);
+  outline-offset:2px
+}
+.part05 .c9-form-result:empty {
+  display:none
+}
+@media(max-width:850px) {
+  .part05 .c9-form-grid {
+    grid-template-columns:1fr
+  }
+  .part05 .c9-form {
+    max-width:100%
+  }
+}
+@media(max-width:540px) {
+  .part05 .c9-workspace {
+    gap:14px
+  }
+  .part05 .c9-heading {
+    gap:10px;
+    padding-bottom:10px
+  }
+  .part05 .c9-filters label {
+    flex:1 1 100%;
+    min-width:0
+  }
+  .part05 .c9-fields {
+    grid-template-columns:minmax(100px,1fr) minmax(0,1.5fr);
+    gap:5px 9px
+  }
+  .part05 .c9-actionbar button {
+    flex:1 1 auto
+  }
+  .part05 .c9-pager>span {
+    flex:1 1 100%
+  }
+  .part05 .c9-detail-body {
+    gap:14px
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .part05 .c9-workspace * {
+    animation:none!important;
+    transition:none!important;
+    scroll-behavior:auto!important
+  }
+}

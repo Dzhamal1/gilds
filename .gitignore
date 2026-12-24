@@ -1,19 +1,40 @@
+# Только генерируемые данные локального стенда, не исходники.
 __pycache__/
 *.py[cod]
-*.sqlite*
+.pytest_cache/
+.venv/
+node_modules/
+
+# Скачанные локальные интерпретаторы и учебные рабочие базы.
+/.guild-runtime/
+/pilot-work*/
+/source/pilot-data/
+/source/exchange13_local/
+/source/demo.sqlite3
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite-wal
+*.sqlite-shm
 *.db
+*.db-wal
+*.db-shm
+
+# Личные настройки, журналы и выходные архивы.
+.env
+.env.*
+*.log
+*.zip
+*.partial
+
+# Сохраняем защиту прежней версии от случайной публикации рабочих файлов.
+*.sqlite*
 *.db-*
-pilot-work/
 pilot-data/
 tmp/
 backups/
-*.log
 *.jsonl
-.env
-.env.*
-!.env.example
 LOCAL_LOGIN.txt
 *credentials*
 *secret*
-.venv/
-node_modules/

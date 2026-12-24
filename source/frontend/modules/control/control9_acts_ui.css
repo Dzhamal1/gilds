@@ -1,0 +1,12 @@
+/* Act/analysis/objection detail uses same flat field grid and full-width evidence rows. */
+.part05 .c9-workspace .c9-fields dd {
+  line-height:1.5
+}
+.part05 .c9-workspace .c9-form-grid>.c9-checkboxes {
+  grid-column:1/-1
+}
+.part05 .c9-workspace .c9-form input[type=file] {
+  min-width:0;
+  max-width:100%;
+  overflow:hidden
+}

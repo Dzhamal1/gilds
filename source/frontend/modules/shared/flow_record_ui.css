@@ -1,0 +1,48 @@
+/* Общие плоские таблицы и форма записи. Действуют только внутри flow-record. */
+.flow-record {
+  min-width:0;
+  max-width:100%
+}
+.flow-record .c9-tab-body {
+  min-width:0;
+  display:grid;
+  gap:12px
+}
+.flow-record .registry-table-scroll {
+  max-width:100%;
+  overflow:auto
+}
+.flow-record .c9-form-grid {
+  align-items:start
+}
+.flow-record .c9-form input,.flow-record .c9-form textarea,.flow-record .c9-form select {
+  min-width:0;
+  max-width:100%
+}
+.flow-record .c9-actionbar {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px
+}
+.flow-record .c9-heading h2 {
+  overflow-wrap:anywhere
+}
+.flow-record .c9-tab-body td {
+  overflow-wrap:anywhere
+}
+@media(max-width:640px) {
+  .flow-record .c9-form-grid {
+    grid-template-columns:1fr
+  }
+  .flow-record .c9-filters {
+    flex-wrap:wrap
+  }
+  .flow-record .c9-heading {
+    flex-wrap:wrap
+  }
+}
+@media print {
+  .flow-record .c9-actionbar,.flow-record .c9-filters,.flow-record .c9-pager {
+    display:none!important
+  }
+}

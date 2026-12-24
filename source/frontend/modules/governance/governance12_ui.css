@@ -1,0 +1,46 @@
+.gov12-dashboard .gov12-metrics {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:16px;
+  border-block:1px solid var(--line,#dbe2ea);
+  padding:16px 0
+}
+.gov12-metric {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:8px;
+  min-width:0
+}
+.gov12-metric strong {
+  font-size:clamp(20px,3vw,30px);
+  font-variant-numeric:tabular-nums
+}
+.gov12-graph {
+  color:var(--accent,#2374ad);
+  max-width:100%;
+  margin-block:12px
+}
+.gov12-graph svg {
+  width:100%;
+  height:auto;
+  max-height:300px;
+  display:block
+}
+.gov12-print-extract {
+  display:none
+}
+@media print {
+  body>* {
+    display:none!important
+  }
+  .gov12-print-extract {
+    display:block!important;
+    position:static;
+    color:#111;
+    background:#fff
+  }
+  .gov12-print-extract .registry-table-scroll {
+    overflow:visible!important
+  }
+}

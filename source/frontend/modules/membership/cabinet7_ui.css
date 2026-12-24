@@ -1,0 +1,124 @@
+/* Part 7 workspace, flat sections and reusable registry tables. */
+.c7-view {
+  max-width:100%;
+  min-width:0;
+  display:grid;
+  gap:16px
+}
+.c7-view h2,.c7-view h3 {
+  margin:0;
+  color:var(--text,#182536);
+  line-height:1.35
+}
+.c7-view h2 {
+  font-size:1.25rem
+}
+.c7-section {
+  display:grid;
+  gap:12px;
+  padding:12px 0;
+  border-top:1px solid var(--line,#dbe4eb);
+  min-width:0
+}
+.c7-toolbar {
+  display:flex;
+  gap:8px;
+  align-items:end;
+  flex-wrap:wrap
+}
+.c7-message {
+  margin:0;
+  color:var(--muted,#526477);
+  line-height:1.5;
+  overflow-wrap:anywhere
+}
+.c7-error {
+  color:#991b1b
+}
+.c7-form {
+  display:grid;
+  gap:12px;
+  max-width:900px;
+  min-width:0
+}
+.c7-field {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  font-weight:600;
+  min-width:0
+}
+.c7-field input,.c7-field select,.c7-field textarea {
+  max-width:100%;
+  min-width:0;
+  padding:8px;
+  border:1px solid var(--line,#c8d3df);
+  border-radius:6px;
+  background:#fff;
+  color:#152435;
+  font:inherit
+}
+.c7-field:has(input[type=checkbox]) {
+  flex-direction:row-reverse;
+  justify-content:flex-end;
+  align-items:center;
+  font-weight:400
+}
+.c7-field input[type=checkbox] {
+  width:1rem;
+  height:1rem
+}
+.c7-question {
+  border:0;
+  border-bottom:1px solid var(--line,#dbe4eb);
+  margin:0;
+  padding:10px 0 16px;
+  display:grid;
+  gap:9px;
+  min-width:0
+}
+.c7-question legend {
+  font-weight:600;
+  max-width:100%;
+  overflow-wrap:anywhere
+}
+.c7-fields {
+  display:grid;
+  grid-template-columns:minmax(8rem,1fr) minmax(0,2fr);
+  gap:8px 18px;
+  margin:0
+}
+.c7-fields dt {
+  color:var(--muted,#526477)
+}
+.c7-fields dd {
+  margin:0;
+  overflow-wrap:anywhere
+}
+.c7-credential {
+  user-select:all;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-family:monospace;
+  font-size:1rem
+}
+.c7-view button:focus-visible,.c7-view input:focus-visible,.c7-view select:focus-visible,.c7-view textarea:focus-visible {
+  outline:2px solid #2563eb;
+  outline-offset:2px
+}
+@media(max-width:600px) {
+  .c7-fields {
+    grid-template-columns:minmax(0,1fr);
+    gap:4px
+  }
+  .c7-fields dd {
+    margin-bottom:8px
+  }
+  .c7-toolbar {
+    align-items:stretch
+  }
+  .c7-toolbar button,.c7-toolbar label {
+    max-width:100%;
+    min-width:0
+  }
+}

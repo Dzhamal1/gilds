@@ -2,6 +2,8 @@
 import argparse, os, pathlib, getpass, subprocess, sys
 os.umask(0o077)
 root=pathlib.Path(__file__).resolve().parent
+from layout import PROJECT_ROOT, TEST_ROOT, configure_imports
+configure_imports()
 p=argparse.ArgumentParser(description='Guild 6.0 pilot — synthetic pilot only')
 p.add_argument('action',choices=['init','serve','test','backup'])
 p.add_argument('--db',default=str(root/'pilot-data'/'pilot.sqlite3'))
@@ -19,7 +21,7 @@ if os.getenv('GUILD_PART02')=='1':p.error('Use wizard.py --part2 for Part 2; leg
 part2_launch.configure_offline(db,part2=False)
 if a.action=='test':
  os.environ.pop('GUILD_DB',None)
- raise SystemExit(subprocess.call([sys.executable,'-m','unittest','discover','-v'],cwd=root))
+ raise SystemExit(subprocess.call([sys.executable,str(TEST_ROOT/'run.py'),'unit'],cwd=PROJECT_ROOT))
 if not db.name.startswith('pilot'): p.error('Use a dedicated pilot database named pilot*.sqlite3')
 try:part2_launch.validate_database(db,part2=False)
 except (RuntimeError,ValueError,OSError) as exc:p.error(str(exc))

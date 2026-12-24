@@ -1,0 +1,60 @@
+{
+  "python": {
+    "minimum_version": "3.10",
+    "version": "3.14.11",
+    "release": "2026-12-08",
+    "source_manifest": "https://www.python.org/ftp/python/3.14.11/windows-3.14.11.json",
+    "source_manifest_sha256": "27f5d3f1c83958f30b47dd3bc8c7a2a296c48c5999bcba861999cc20fffc77fc",
+    "release_page": "https://www.python.org/downloads/release/python-31411/",
+    "extraction_documentation": "https://docs.python.org/3.14/using/windows.html",
+    "license": "https://docs.python.org/3.14/license.html",
+    "packages": {
+      "amd64": {
+        "filename": "python-3.14.11-amd64.zip",
+        "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip",
+        "sha256": "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e"
+      },
+      "win32": {
+        "filename": "python-3.14.11-win32.zip",
+        "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-win32.zip",
+        "sha256": "5119eea8fb723aea86d537e346a30d7b8819454ccc3ebc16fd013f5cafffae55"
+      },
+      "arm64": {
+        "filename": "python-3.14.11-arm64.zip",
+        "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-arm64.zip",
+        "sha256": "4aebca86f3c049fbea42fc3b22991b5e8db01e6f9ec705e9d7b1253c649039af"
+      }
+    }
+  },
+  "required_pypi": [],
+  "runtime_assets": "source/frontend/vendor (в комплекте, SHA-256 в manifest.json)",
+  "optional_development_tools": [
+    "Node.js для DOM-тестов",
+    "Playwright и Chromium для дополнительных браузерных испытаний"
+  ],
+  "node": {
+    "minimum_version": "18.0.0",
+    "version": "22.24.0",
+    "release": "2026-12-09",
+    "release_page": "https://nodejs.org/en/blog/release/v22.24.0",
+    "signed_checksums": "https://nodejs.org/dist/v22.24.0/SHASUMS256.txt.asc",
+    "license": "https://github.com/nodejs/node/blob/v22.24.0/LICENSE",
+    "packages": {
+      "amd64": {
+        "filename": "node.exe",
+        "url": "https://nodejs.org/dist/v22.24.0/win-x64/node.exe",
+        "sha256": "f691be7921d1e32d13307f3ed4ef16958d2ea36b69586c5a51043cbd220ca825"
+      },
+      "win32": {
+        "filename": "node.exe",
+        "url": "https://nodejs.org/dist/v22.24.0/win-x86/node.exe",
+        "sha256": "028b5b7034737b404997f65a9f594100d8cd39e0f138e0aaa56f2c991d16909d"
+      },
+      "arm64": {
+        "filename": "node.exe",
+        "url": "https://nodejs.org/dist/v22.24.0/win-arm64/node.exe",
+        "sha256": "9f698fb1ce34f5441dda74f36bc1cc3a8ccc0b602117db17fc6c96544d6ed0ac"
+      }
+    }
+  }
+}
