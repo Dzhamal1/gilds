@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Интеллектуальная Ассоциация — 2027</title><link rel="stylesheet" href="/suite.css"><script defer src="/suite.js"></script></head>
+<body>
+<main id="loginScreen" class="login-screen">
+ <div class="login-brand"><span class="mark">Г</span><p>ГИЛЬДИЯ СТРОИТЕЛЕЙ СКФО</p><h1>Интеллектуальная<br>Ассоциация — 2027</h1><p class="brand-note">Единая система управления, контроля и электронного документооборота.</p><span class="local-pill">Локальная учебная среда · 7.0</span></div>
+ <div class="login-panel"><form id="loginForm"><h2>Вход в систему</h2><p class="muted">Используйте индивидуальную учётную запись.</p><label>Логин<input id="login" required autocomplete="username" placeholder="pilot-uit"></label><label>Пароль<input id="password" type="password" required autocomplete="current-password"></label><button class="primary wide">Войти</button><p id="loginError" class="error" role="alert"></p><small>Без подключения к действующей СЭД. Только учебные данные.</small></form></div>
+</main>
+<div id="workspace" class="workspace" hidden>
+ <aside class="sidebar"><div class="side-brand"><span class="mark small">Г</span><div><strong>Гильдия строителей</strong><small>Интеллектуальная Ассоциация</small></div></div><div class="side-profile"><span id="roleLabel"></span><small id="userLabel"></small></div><nav id="nav" aria-label="Разделы"></nav><div class="side-bottom"><span>7.0 · Кандидат на приёмку</span><button id="logout" class="quiet">Выйти</button></div></aside>
+ <div class="main"><header><button id="menuToggle" class="quiet mobile" aria-label="Меню">☰</button><div><span class="eyebrow">Рабочее пространство</span><h1 id="pageTitle">Панель управления</h1></div><div class="header-right"><span class="chip">Учебный режим</span><button id="passwordButton" class="secondary">Пароль</button></div></header>
+ <main id="content" class="content" aria-live="polite"></main><p id="notice" role="status" class="notice" hidden></p>
+ </div>
+</div>
+<dialog id="dialog"><div id="dialogContent"></div></dialog>
+</body></html>

@@ -1,0 +1,399 @@
+test_ai (test_ai.Test.test_ai) ... ok
+test_all (test_app.Test.test_all) ... ok
+test_route (test_control.Test.test_route) ... ok
+test_finance (test_finance.Test.test_finance) ... ok
+test_governance (test_governance.Test.test_governance) ... ok
+test_isolation (test_member.MemberTest.test_isolation) ... ok
+test_flow (test_member_next.NextTest.test_flow) ... ok
+test_batch_and_document_isolation (test_member_release.ReleaseTest.test_batch_and_document_isolation) ... ok
+test_stage_and_roles (test_release4.ReleaseTest.test_stage_and_roles) ... ok
+test_boundary (test_security.Test.test_boundary) ... ok
+test_lifecycle (test_sed.SedTest.test_lifecycle) ... ok
+test_isolation_and_profile (test_staff.StaffTest.test_isolation_and_profile) ... ok
+test_lifecycle (test_workflow.Test.test_lifecycle) ... /tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f821a1671f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f821a166b60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f821a167b50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f821a167c40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219ef0310>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219ef05e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da46d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da47c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da5c60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da5e40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6110>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6200>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da62f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da63e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da64d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da65c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da66b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da67a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6890>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6980>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6a70>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6b60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6c50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6d40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6e30>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da6f20>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7010>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7100>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da71f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da72e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da73d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da74c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da75b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da76a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7790>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7880>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7970>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7a60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7b50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7c40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7d30>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f821a2ab4c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f821a2ab5b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7e20>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219da7f10>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8040>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8130>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8220>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8310>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8400>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df84f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df85e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df86d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df88b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df89a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8a90>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8b80>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8c70>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8d60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8e50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df8f40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9030>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9120>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9210>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9300>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df93f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df94e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df95d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df96c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df97b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df98a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9990>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9a80>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9b70>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9c60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9d50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9e40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219df9f30>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa020>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa110>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa200>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa2f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa3e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa4d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa5c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa6b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa7a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa890>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfab60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfac50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfad40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfae30>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfaf20>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb010>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb100>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb1f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb2e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb3d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb4c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb5b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb6a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb790>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb880>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfb970>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfba60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfbb50>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfbc40>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfbd30>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfbe20>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfbf10>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20040>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20130>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20220>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20310>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20400>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e204f0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e205e0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e206d0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e207c0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e208b0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e209a0>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfa980>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219dfaa70>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20a90>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20b80>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20c70>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/guild5/workflow.py:16: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8219e20d60>
+  if not c.execute('SELECT 1 FROM accounts WHERE login=? AND active=1',(assignee,)).fetchone(): raise ValueError()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 1.539s
+
+OK

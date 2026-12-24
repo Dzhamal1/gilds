@@ -1,0 +1,151 @@
+{
+  "checks": {
+    "schema_create": {
+      "passed": true,
+      "details": {
+        "tested": 55,
+        "expected": 55,
+        "errors": {},
+        "not_built": []
+      }
+    },
+    "http_pages": {
+      "passed": true,
+      "details": {
+        "tested": 15,
+        "errors": []
+      }
+    },
+    "unauthenticated_denial": {
+      "passed": true,
+      "details": {
+        "tested": 18,
+        "errors": []
+      }
+    },
+    "role_login": {
+      "passed": true,
+      "details": {
+        "tested": 28,
+        "errors": []
+      }
+    },
+    "registry_role_matrix": {
+      "passed": true,
+      "details": {
+        "tested": 1540,
+        "errors": [],
+        "total_errors": 0
+      }
+    },
+    "registry_write_matrix": {
+      "passed": true,
+      "details": {
+        "tested": 1540,
+        "errors": [],
+        "total_errors": 0
+      }
+    },
+    "member_isolation": {
+      "passed": true,
+      "details": {
+        "statuses": [
+          200,
+          200
+        ]
+      }
+    },
+    "staged_import_idempotence": {
+      "passed": true,
+      "details": {
+        "statuses": [
+          200,
+          200,
+          400
+        ]
+      }
+    },
+    "ai_offline_default": {
+      "passed": true,
+      "details": {
+        "status": 200
+      }
+    },
+    "cyrillic_search": {
+      "passed": true,
+      "details": {
+        "status": 200,
+        "matching": 1
+      }
+    },
+    "pagination": {
+      "passed": true,
+      "details": {
+        "total": 1103,
+        "first": 1000,
+        "second": 103
+      }
+    },
+    "invalid_pagination": {
+      "passed": true,
+      "details": {
+        "tested": 5,
+        "errors": []
+      }
+    },
+    "restricted_old_record": {
+      "passed": true,
+      "details": {
+        "status": 200
+      }
+    },
+    "member_identity": {
+      "passed": true,
+      "details": {
+        "status": 200
+      }
+    },
+    "ai_offline_with_env": {
+      "passed": true,
+      "details": {
+        "status": 200
+      }
+    },
+    "report_complete": {
+      "passed": true,
+      "details": {
+        "expected": 1103,
+        "actual": 1103,
+        "status": 200
+      }
+    },
+    "concurrent_reads": {
+      "passed": true,
+      "details": {
+        "requests": 300,
+        "workers": 10,
+        "records": 1103,
+        "p50_ms": 158.5,
+        "p95_ms": 322.2,
+        "total_s": 6.04,
+        "non_200": 0
+      }
+    },
+    "filled_backup_restore": {
+      "passed": true,
+      "details": {
+        "integrity": "OK",
+        "cards": 1164,
+        "accounts": 30
+      }
+    },
+    "logout_revocation": {
+      "passed": true,
+      "details": {
+        "tested": 28,
+        "errors": []
+      }
+    }
+  },
+  "defects": []
+}

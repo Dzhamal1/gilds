@@ -1,0 +1,371 @@
+test_ai (test_ai.Test.test_ai) ... ok
+test_all (test_app.Test.test_all) ... ok
+test_route (test_control.Test.test_route) ... ok
+test_finance (test_finance.Test.test_finance) ... ok
+test_governance (test_governance.Test.test_governance) ... ok
+test_scope_and_signals (test_management.ManagementTest.test_scope_and_signals) ... ok
+test_isolation (test_member.MemberTest.test_isolation) ... ok
+test_flow (test_member_next.NextTest.test_flow) ... ok
+test_batch_and_document_isolation (test_member_release.ReleaseTest.test_batch_and_document_isolation) ... ok
+test_stage_and_roles (test_release4.ReleaseTest.test_stage_and_roles) ... ok
+test_boundary (test_security.Test.test_boundary) ... ok
+test_lifecycle (test_sed.SedTest.test_lifecycle) ... /usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96269c6d40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96269c6a70>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96269c73d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96269c7d30>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96269c7e20>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962675c4f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962675c7c0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266108b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266109a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626611e40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612020>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266122f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266123e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266124d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266125c0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266126b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266127a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612890>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612980>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612a70>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612b60>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612c50>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612d40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612e30>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626612f20>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613010>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613100>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266131f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266132e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266133d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266134c0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266135b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266136a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613790>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613880>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613970>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613a60>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613b50>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613c40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613d30>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613e20>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626613f10>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668040>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626ba7790>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626ba75b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668130>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668220>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668310>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668400>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266684f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266685e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266686d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266687c0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266688b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266689a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668a90>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668b80>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668c70>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668d60>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668e50>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626668f40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669030>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669120>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669210>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669300>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266693f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266694e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266695d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266697b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266698a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669990>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669a80>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669b70>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669c60>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669d50>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669e40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626669f30>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a020>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a110>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a200>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a2f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a3e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a4d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a5c0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a6b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a7a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a890>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666a980>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666aa70>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666ab60>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666ac50>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666af20>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b010>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b100>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b1f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b2e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b3d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b4c0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b5b0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b6a0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b790>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b880>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666b970>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666ba60>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666bb50>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666bc40>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666bd30>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666be20>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f962666bf10>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626684040>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626684130>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626684220>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626684310>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9626684400>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266844f0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266845e0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/functools.py:544: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f96266846d0>
+  def decorating_function(user_function):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_route_task (test_sed6.Sed6Test.test_route_task) ... ok
+test_isolation_and_profile (test_staff.StaffTest.test_isolation_and_profile) ... ok
+test_lifecycle (test_workflow.Test.test_lifecycle) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 2.154s
+
+OK

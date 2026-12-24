@@ -1,0 +1,286 @@
+test_ai (test_ai.Test.test_ai) ... ok
+test_all (test_app.Test.test_all) ... ok
+test_route (test_control.Test.test_route) ... ok
+test_finance (test_finance.Test.test_finance) ... ok
+test_governance (test_governance.Test.test_governance) ... ok
+test_isolation (test_member.MemberTest.test_isolation) ... ok
+test_flow (test_member_next.NextTest.test_flow) ... ok
+test_batch_and_document_isolation (test_member_release.ReleaseTest.test_batch_and_document_isolation) ... ok
+test_boundary (test_security.Test.test_boundary) ... ok
+test_isolation_and_profile (test_staff.StaffTest.test_isolation_and_profile) ... /usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166dc60>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166db70>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166dd50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166de40>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166df30>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e020>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e110>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e200>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e2f0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e3e0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e4d0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e5c0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e6b0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e7a0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e890>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166e980>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166ea70>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166eb60>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166ec50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166ed40>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166ee30>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166ef20>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f010>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f100>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f1f0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f2e0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f3d0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f4c0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f5b0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f6a0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f790>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f880>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166f970>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166fa60>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166fb50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166fc40>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166fd30>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166fe20>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8166ff10>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4040>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4130>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8184fb50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d8184f970>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4220>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4310>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4400>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d44f0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d45e0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d46d0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d47c0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d48b0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d49a0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4a90>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4c70>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4d60>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4e50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d4f40>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5030>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5120>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5210>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5300>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d53f0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d54e0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d55d0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d56c0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d57b0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d58a0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5990>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5a80>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5b70>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5c60>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5d50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5e40>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d5f30>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6020>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6110>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6200>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d62f0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d63e0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d64d0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d65c0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d66b0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d67a0>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6890>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6980>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6a70>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6b60>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6c50>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6d40>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib/python3.13/shutil.py:683: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9d813d6e30>
+  entries = list(scandir_it)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_lifecycle (test_workflow.Test.test_lifecycle) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.417s
+
+OK

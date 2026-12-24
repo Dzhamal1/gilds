@@ -1,0 +1,13 @@
+test_ai (test_ai.Test.test_ai) ... ok
+test_all (test_app.Test.test_all) ... ok
+test_route (test_control.Test.test_route) ... ok
+test_finance (test_finance.Test.test_finance) ... ok
+test_governance (test_governance.Test.test_governance) ... ok
+test_isolation (test_member.MemberTest.test_isolation) ... ok
+test_boundary (test_security.Test.test_boundary) ... ok
+test_lifecycle (test_workflow.Test.test_lifecycle) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.832s
+
+OK

@@ -1,0 +1,12 @@
+[
+  {
+    "source": "registry",
+    "external_id": "DEMO-IMPORT-70",
+    "record": {
+      "registry": 1,
+      "title": "УЧЕБНЫЙ: импорт организации",
+      "source": "Синтетический пример версии 7.0",
+      "data": {"registry_number": "DEMO-IMPORT-70", "inn": "DEMO-IMPORT-70"}
+    }
+  }
+]

@@ -1,0 +1,1349 @@
+[
+  {
+    "id": 1,
+    "name": "Члены Ассоциации",
+    "owner": "АПУ/УИТ",
+    "fields": [
+      {
+        "key": "registry_number",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "inn",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "ogrn",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "director",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "level_vv",
+        "required": false,
+        "type": "int"
+      },
+      {
+        "key": "level_odo",
+        "required": false,
+        "type": "int"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Кандидаты",
+    "owner": "АПУ",
+    "fields": [
+      {
+        "key": "inn",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "application_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "documents",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Выбывшие члены",
+    "owner": "АПУ/УИТ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "exit_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "reason",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Контракты",
+    "owner": "КАУ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "object",
+        "required": true,
+        "type": "ref",
+        "target": 5
+      },
+      {
+        "key": "customer",
+        "required": false,
+        "type": "ref",
+        "target": 6
+      },
+      {
+        "key": "eis_id",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "price",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "advance",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "start",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "end",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "previous_contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Объекты",
+    "owner": "КАУ",
+    "fields": [
+      {
+        "key": "address",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "object_code",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "commissioning",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Заказчики",
+    "owner": "КАУ",
+    "fields": [
+      {
+        "key": "inn",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "contact",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Технические заказчики",
+    "owner": "КАУ",
+    "fields": [
+      {
+        "key": "inn",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "object",
+        "required": false,
+        "type": "ref",
+        "target": 5
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Субподрядчики",
+    "owner": "КАУ",
+    "fields": [
+      {
+        "key": "inn",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "НРС",
+    "owner": "АПУ/УИТ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "nrs_number",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "specialty",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Самоконтроль",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "period",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "answers",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Несоответствия",
+    "owner": "Профильный специалист",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "requirement",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "evidence",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "remedy",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Риски",
+    "owner": "КАУ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "likelihood",
+        "required": false,
+        "type": "int"
+      },
+      {
+        "key": "impact",
+        "required": false,
+        "type": "int"
+      },
+      {
+        "key": "measure",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Проверки КК",
+    "owner": "КК",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "inspection_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "act",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Производства ДК",
+    "owner": "ДК",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "inspection",
+        "required": true,
+        "type": "ref",
+        "target": 13
+      },
+      {
+        "key": "hearing",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "decision",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "name": "Судебные дела",
+    "owner": "Юридический отдел",
+    "fields": [
+      {
+        "key": "organization",
+        "required": false,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "case_number",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "claim_amount",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "hearing",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "name": "Претензии",
+    "owner": "Юридический отдел",
+    "fields": [
+      {
+        "key": "organization",
+        "required": false,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "amount",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "claim_date",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "name": "Компенсационные фонды",
+    "owner": "Главный бухгалтер",
+    "fields": [
+      {
+        "key": "fund_type",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "as_of",
+        "required": true,
+        "type": "date"
+      },
+      {
+        "key": "balance",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "required_amount",
+        "required": false,
+        "type": "money"
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Займы",
+    "owner": "Главный бухгалтер",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "fund",
+        "required": false,
+        "type": "ref",
+        "target": 17
+      },
+      {
+        "key": "principal",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "remaining",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "agreement",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "name": "Обеспечение займов",
+    "owner": "Бухгалтерия/юрист",
+    "fields": [
+      {
+        "key": "loan",
+        "required": true,
+        "type": "ref",
+        "target": 18
+      },
+      {
+        "key": "security_type",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "value",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "expiry",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Взносы",
+    "owner": "Заместитель главного бухгалтера",
+    "fields": [
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "period",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "accrued",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "paid",
+        "required": false,
+        "type": "money"
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "name": "Решения Совета",
+    "owner": "Секретарь Совета",
+    "fields": [
+      {
+        "key": "meeting",
+        "required": false,
+        "type": "ref",
+        "target": 33
+      },
+      {
+        "key": "decision_number",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "decision_date",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "name": "Поручения Президента",
+    "owner": "Секретарь Совета",
+    "fields": [
+      {
+        "key": "decision",
+        "required": false,
+        "type": "ref",
+        "target": 21
+      },
+      {
+        "key": "organization",
+        "required": false,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "result",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "name": "Поручения ГД",
+    "owner": "Секретарь исполнительного органа",
+    "fields": [
+      {
+        "key": "meeting",
+        "required": false,
+        "type": "ref",
+        "target": 33
+      },
+      {
+        "key": "result",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "name": "Обращения",
+    "owner": "АПУ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": false,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "received",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "subject",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "name": "Агенты",
+    "owner": "АПУ",
+    "fields": [
+      {
+        "key": "organization",
+        "required": false,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "order_number",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "contact",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "name": "Лаборатории",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "accreditation_number",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "scope",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "expiry",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "name": "Технические проблемы",
+    "owner": "Технический совет",
+    "fields": [
+      {
+        "key": "object",
+        "required": false,
+        "type": "ref",
+        "target": 5
+      },
+      {
+        "key": "work_type",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "recommendation",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "name": "Отраслевые проблемы",
+    "owner": "Комитет развития",
+    "fields": [
+      {
+        "key": "category",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "recommendation",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "name": "Проблемы закупок",
+    "owner": "Общественная инспекция",
+    "fields": [
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "customer",
+        "required": false,
+        "type": "ref",
+        "target": 6
+      },
+      {
+        "key": "recommendation",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "name": "Внутренние документы",
+    "owner": "АПУ/юрист",
+    "fields": [
+      {
+        "key": "document_number",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "version",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "approved",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "name": "Хозяйственные договоры",
+    "owner": "АХО",
+    "fields": [
+      {
+        "key": "supplier",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "amount",
+        "required": false,
+        "type": "money"
+      },
+      {
+        "key": "end",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "name": "Имущество",
+    "owner": "АХО/бухгалтерия",
+    "fields": [
+      {
+        "key": "inventory_number",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "location",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "value",
+        "required": false,
+        "type": "money"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "name": "Совещания",
+    "owner": "Секретариаты",
+    "fields": [
+      {
+        "key": "meeting_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "agenda",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "minutes",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "name": "Публикации",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "publication_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "url",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "name": "Нормативные изменения",
+    "owner": "Юрист/УИТ",
+    "fields": [
+      {
+        "key": "act_number",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "effective_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "summary",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "name": "Общие собрания",
+    "owner": "Секретарь Совета",
+    "fields": [
+      {
+        "key": "meeting_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "agenda",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "format",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "name": "Участники",
+    "owner": "АПУ/УИТ",
+    "fields": [
+      {
+        "key": "assembly",
+        "required": true,
+        "type": "ref",
+        "target": 36
+      },
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "representative",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "name": "Доверенности",
+    "owner": "АПУ",
+    "fields": [
+      {
+        "key": "participant",
+        "required": true,
+        "type": "ref",
+        "target": 37
+      },
+      {
+        "key": "document_number",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "expiry",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "name": "Предложения членов",
+    "owner": "Секретарь Совета",
+    "fields": [
+      {
+        "key": "assembly",
+        "required": true,
+        "type": "ref",
+        "target": 36
+      },
+      {
+        "key": "organization",
+        "required": true,
+        "type": "ref",
+        "target": 1
+      },
+      {
+        "key": "proposal",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "name": "Голосования",
+    "owner": "Счетная комиссия",
+    "fields": [
+      {
+        "key": "assembly",
+        "required": true,
+        "type": "ref",
+        "target": 36
+      },
+      {
+        "key": "question",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "votes_for",
+        "required": false,
+        "type": "int"
+      },
+      {
+        "key": "votes_against",
+        "required": false,
+        "type": "int"
+      },
+      {
+        "key": "abstained",
+        "required": false,
+        "type": "int"
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "name": "Решения собраний",
+    "owner": "Секретарь Совета",
+    "fields": [
+      {
+        "key": "assembly",
+        "required": true,
+        "type": "ref",
+        "target": 36
+      },
+      {
+        "key": "vote",
+        "required": false,
+        "type": "ref",
+        "target": 40
+      },
+      {
+        "key": "decision_number",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "name": "Исполнение решений собраний",
+    "owner": "Секретарь Совета",
+    "fields": [
+      {
+        "key": "decision",
+        "required": true,
+        "type": "ref",
+        "target": 41
+      },
+      {
+        "key": "result",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "evidence",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "name": "Пользователи",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "login",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "department",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "name": "Права доступа",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "user",
+        "required": true,
+        "type": "ref",
+        "target": 43
+      },
+      {
+        "key": "resource",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "permission",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "name": "ИИ-агенты",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "agent_code",
+        "required": true,
+        "type": "text"
+      },
+      {
+        "key": "functional_owner",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "name": "Паспорта ИИ",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "agent",
+        "required": true,
+        "type": "ref",
+        "target": 45
+      },
+      {
+        "key": "version",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "instructions",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "name": "Задания ИИ",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "agent",
+        "required": true,
+        "type": "ref",
+        "target": 45
+      },
+      {
+        "key": "contract",
+        "required": false,
+        "type": "ref",
+        "target": 4
+      },
+      {
+        "key": "task",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "name": "Результаты ИИ",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "task",
+        "required": true,
+        "type": "ref",
+        "target": 47
+      },
+      {
+        "key": "result",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "verification",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "name": "События безопасности",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "event_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "severity",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "description",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "name": "Журнал действий",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "user",
+        "required": false,
+        "type": "ref",
+        "target": 43
+      },
+      {
+        "key": "action",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "record_key",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "name": "Резервирование",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "backup_date",
+        "required": false,
+        "type": "date"
+      },
+      {
+        "key": "location",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "restore_test",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 52,
+    "name": "Источники",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "url",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "frequency",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "last_check",
+        "required": false,
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "id": 53,
+    "name": "Интеграции",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "source",
+        "required": false,
+        "type": "ref",
+        "target": 52
+      },
+      {
+        "key": "interface",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "mode",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "name": "Ошибки ИИ",
+    "owner": "УИТ",
+    "fields": [
+      {
+        "key": "agent",
+        "required": false,
+        "type": "ref",
+        "target": 45
+      },
+      {
+        "key": "result",
+        "required": false,
+        "type": "ref",
+        "target": 48
+      },
+      {
+        "key": "description",
+        "required": false,
+        "type": "text"
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "name": "Затраты цифровизации",
+    "owner": "УИТ/бухгалтерия",
+    "fields": [
+      {
+        "key": "period",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "category",
+        "required": false,
+        "type": "text"
+      },
+      {
+        "key": "amount",
+        "required": false,
+        "type": "money"
+      }
+    ]
+  }
+]
