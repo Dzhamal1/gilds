@@ -16,7 +16,7 @@ def append(c,u,out,at):
  role=u['role'];out['part07']=True
  def reg(section,title,count):out['registries'].append({'section':section,'title':title,'count':count})
  def metric(label,value,section,flt=None):out['metrics'].append(w.metric(label,value,section,flt))
- if role in CASE_ROLES and (role!='member' or policy.member_any(c,u,'profile')):
+ if role in CASE_ROLES and (role not in NARROW or role in policy.extra_roles(c,u['login'])) and (role!='member' or policy.member_any(c,u,'profile')):
   summary=cases.dashboard_summary(c,u)
   total=summary['total']; count=summary['action_count']
   reg('membership7','Дела членства',total)

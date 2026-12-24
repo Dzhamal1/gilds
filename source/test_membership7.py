@@ -62,7 +62,7 @@ class Membership7Test(unittest.TestCase):
     def decide(self,r,outcome='approve',date=None):
         r=self.upload('board',self.detail('board',r),name='protocol.txt')
         meeting={'mode':'in_person','total':7,'present':7,'yes':7,'no':0,'abstain':0,'chair_vote':'yes','chair_login':'pres'}
-        required={'entry_fee':'100.00','vv':'100.00'} if outcome=='approve' and r['kind'] in {'accept','reapply'} else {}
+        required={'entry_fee':'100.00','vv':'100.00'} if outcome=='approve' and r['kind'] in {'accept','reapply'} else r.get('proposed_payment_requirements',{}) if outcome=='approve' and r['kind']=='level_change' else {}
         r=self.act('board',r,'council_decide',outcome=outcome,decision_number='DEMO-C-1',registry_number='DEMO-R-1',evidence_id=r['files'][-1]['id'],meeting=meeting,payment_requirements=required)
         self.act('apu',self.detail('apu',r),'notify',expect=409,received_date=m.today())
         r=self.upload('pres',self.detail('pres',r),name='chair.txt')
@@ -100,6 +100,44 @@ class Membership7Test(unittest.TestCase):
         r=self.upload('pres',self.detail('pres',r),name='ext-chair.txt');r=self.act('pres',r,'council_sign',evidence_id=r['files'][-1]['id']);self.assertEqual(r['deadline'],old)
         r=self.upload('sec',self.detail('sec',r),name='ext-sec.txt');r=self.act('sec',r,'council_certify',evidence_id=r['files'][-1]['id']);self.assertEqual(r['deadline'],new)
         self.assertEqual(r['state'],'notified')
+    def test_part11_requires_current_finance_marker_and_rechecks_at_apply(self):
+        r=self.decide(self.stage_finance());r=self.act('apu',self.detail('apu',r),'notify',received_date=m.today())
+        r=self.detail('fin',r);case_version=r['version']
+        from finance11_obligations import marker_snapshot
+        marker=dict(marker_id=42,case_id=r['id'],case_version=case_version,evidence_snapshot_hash='a'*64,full_payment_date=m.today(),
+            required_obligations=[dict(kind=k,amount_cents=int(float(a)*100),allocations=[dict(booking_date=m.today())]) for k,a in r['decision']['payment_requirements'].items()])
+        with patch.dict(os.environ,{'GUILD_PART11':'1'}):
+            with patch('finance11_obligations.marker_snapshot',return_value=None):
+                self.act('fin',r,'finance_confirm',expect=409,marker_id=42)
+                self.act('fin',r,'finance_confirm',expect=400,payments=[])
+            with patch('finance11_obligations.marker_snapshot',return_value=marker):
+                self.act('fin',r,'finance_confirm',expect=409,marker_id=99)
+                r=self.act('fin',r,'finance_confirm',marker_id=42)
+            self.assertEqual(r['state'],'finance_confirmed')
+            self.assertEqual(r['checks']['finance_confirm']['marker']['case_version'],case_version)
+            with patch('finance11_obligations.marker_snapshot',return_value=None):
+                self.act('uit',self.detail('uit',r),'apply',expect=409)
+            with patch('finance11_obligations.marker_snapshot',return_value=marker|{'evidence_snapshot_hash':'b'*64}):
+                self.act('uit',self.detail('uit',r),'apply',expect=409)
+            with patch('finance11_obligations.marker_snapshot',return_value=marker):
+                r=self.act('uit',self.detail('uit',r),'apply')
+            self.assertEqual(r['state'],'applied')
+    def test_part11_reopen_only_stale_before_apply(self):
+        r=self.decide(self.stage_finance());r=self.act('apu',self.detail('apu',r),'notify',received_date=m.today());due=r['deadline']
+        r=self.detail('fin',r);marker=dict(marker_id=42,case_id=r['id'],case_version=r['version'],evidence_snapshot_hash='a'*64,full_payment_date=m.today(),required_obligations=[dict(kind=k,amount_cents=int(float(a)*100),allocations=[dict(booking_date=m.today())]) for k,a in r['decision']['payment_requirements'].items()])
+        with patch.dict(os.environ,{'GUILD_PART11':'1'}):
+            with patch('finance11_obligations.marker_snapshot',return_value=marker):
+                r=self.act('fin',r,'finance_confirm',marker_id=42)
+                self.act('fin',r,'finance_reopen',expect=409)
+            with patch('finance11_obligations.marker_snapshot',return_value=None):
+                reopened=self.act('fin',r,'finance_reopen')
+                self.assertEqual(reopened['state'],'notified');self.assertEqual(reopened['deadline'],due);self.assertIsNone(reopened['decision']['effective_date']);self.assertFalse(reopened['payments'])
+                self.assertEqual(reopened['checks']['finance_reopen']['previous_marker']['marker_id'],42)
+            new=marker|{'marker_id':43,'case_version':reopened['version'],'evidence_snapshot_hash':'b'*64}
+            with patch('finance11_obligations.marker_snapshot',return_value=new):
+                r=self.act('fin',reopened,'finance_confirm',marker_id=43);r=self.act('uit',self.detail('uit',r),'apply')
+            with patch('finance11_obligations.marker_snapshot',return_value=None):
+                self.act('fin',self.detail('fin',r),'finance_reopen',expect=409)
     def test_submit_register_incomplete_return_and_frozen_versions(self):
         r=self.stage_registered();self.act('apu',r,'check',expect=409,result='pass',evidence_id=1);r=self.act('apu',r,'return');visible=self.detail('a',r);self.assertEqual(visible['state'],'returned');self.assertIn('Учебное основание',json.dumps(visible,ensure_ascii=False));r=self.act('a',visible,'revise',changes={'title':'Исправленный заголовок'});r=self.act('a',r,'submit');self.assertEqual(r['state'],'submitted');self.assertEqual(self.call('b',f'/{r["id"]}')[0],404);self.assertEqual(self.ok('b')['total'],0)
         full=self.detail('apu',r);self.assertTrue(any(v['title']=='Учебная организация' for v in full['versions']));self.assertTrue(any(v['title']=='Исправленный заголовок' for v in full['versions']))
@@ -234,6 +272,26 @@ class CombinedMembership7Test(unittest.TestCase):
         with app.connect() as c:
             self.assertTrue(self.ma.member_active(c,id));self.assertEqual(self.ma.membership_projection(c,id)['episode'],2);self.assertEqual(len(self.ma.membership_history(c,id)),3)
             self.assertEqual(c.execute("SELECT COUNT(*) FROM entries WHERE registry=1 AND json_extract(data,'$.inn')=?",('1234567894',)).fetchone()[0],1)
+    def test_level_increase_exact_delta_and_calendar_deadline(self):
+        r=self.register_case();r=self.finish_case(r,'accept');r=self.notify_and_pay(r);r=self.act('uit',self.detail('uit',r),'apply');id=r['org_id']
+        same=self._case_payload('level_change',id);self.assertEqual(self.call('apu',d=same)[0],409)
+        q=self.ok('apu',d=same|{'levels':{'level_vv':3,'level_odo':None}},status=201)
+        q=self.act('apu',q,'submit');q=self.act('apu',q,'register')
+        for who in ('kk','fin','board','sec','uit'):q=self.assign(q,who)
+        q=self.finish_case(q,'level_change')
+        self.assertEqual(q['decision']['payment_requirements'],{'vv':'200.00'})
+        q=self.act('apu',self.detail('apu',q),'notify',received_date=m.today())
+        self.assertEqual(q['deadline'],(datetime.date.fromisoformat(m.today())+datetime.timedelta(days=5)).isoformat())
+        q=self.notify_and_pay(self.detail('apu',q)) if q['state']!='notified' else self._pay_level(q)
+        q=self.act('uit',self.detail('uit',q),'apply')
+        self.assertEqual(self.call('apu',d=same|{'levels':{'level_vv':2,'level_odo':None}})[0],409)
+        new=self.ok('apu',d=same|{'levels':{'level_vv':3,'level_odo':2}},status=201)
+        self.assertEqual(new['proposed_payment_requirements'],{'odo':'200.00'})
+    def _pay_level(self,r):
+        p=[]
+        for k,amount in r['decision']['payment_requirements'].items():
+            r=self.upload('fin',self.detail('fin',r),name=k+'-'+str(r['id'])+'.txt');p.append({'kind':k,'amount':amount,'currency':'RUB','date':m.today(),'source':'Учебный банк','evidence_id':r['files'][-1]['id'],'quality':'confirmed'})
+        return self.act('fin',r,'finance_confirm',payments=p)
     def test_negative_expert_can_refuse_without_payment(self):
         r=self.register_case()
         r=self.upload('apu',r,name='incomplete.txt');r=self.act('apu',r,'check',result='fail',evidence_id=r['files'][-1]['id'])

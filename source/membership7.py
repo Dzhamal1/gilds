@@ -9,7 +9,7 @@ BASE='/api/membership7/cases'
 KINDS={'accept','reapply','level_change','exit','exclusion','level_correction'}
 STATES={'draft','submitted','registered','returned','checked','kk_confirmed','finance_confirmed','council_recorded','council_signed','council_decided','notified','payment_expired','payment_extension_recorded','payment_extension_signed','correction_initiated','correction_registered','correction_referred','correction_reviewed','correction_blocked','correction_certified','correction_ordered','correction_prepared','applied','refused'}
 TERMINAL={'applied','refused','payment_expired'}
-ACTIONS={'revise','submit','register','return','requirement','check','kk_confirm','finance_confirm','council_decide','council_sign','council_certify','council_reopen','payment_extend','payment_expire','notify','apply','assign','acknowledge'}
+ACTIONS={'revise','submit','register','return','requirement','check','kk_confirm','finance_confirm','finance_reopen','council_decide','council_sign','council_certify','council_reopen','payment_extend','payment_expire','notify','apply','assign','acknowledge'}
 CORRECTION_STEPS={
  'correction_initiate':('submitted','director','correction_initiated'),
  'correction_register':('correction_initiated','council_secretary','correction_registered'),
@@ -23,7 +23,7 @@ CORRECTION_STEPS={
 ACTIONS|=set(CORRECTION_STEPS)
 INBOX=ACTIONS-{'revise','assign','acknowledge','requirement'}
 APPLICANTS={'applicant','member'}
-ACTION_ROLES={'revise':APPLICANTS|{'apu'},'submit':APPLICANTS|{'apu'},'register':{'apu'},'return':{'apu','cc','accountant','council'},'requirement':{'apu'},'check':{'apu'},'kk_confirm':{'cc'},'finance_confirm':{'accountant'},'council_decide':{'council'},'council_sign':{'president'},'council_certify':{'council_secretary'},'council_reopen':{'council'},'payment_extend':{'council'},'payment_expire':{'accountant'},'notify':{'apu'},'apply':{'uit'},'assign':{'apu','president'},'acknowledge':APPLICANTS}
+ACTION_ROLES={'revise':APPLICANTS|{'apu'},'submit':APPLICANTS|{'apu'},'register':{'apu'},'return':{'apu','cc','accountant','council'},'requirement':{'apu'},'check':{'apu'},'kk_confirm':{'cc'},'finance_confirm':{'accountant'},'finance_reopen':{'accountant'},'council_decide':{'council'},'council_sign':{'president'},'council_certify':{'council_secretary'},'council_reopen':{'council'},'payment_extend':{'council'},'payment_expire':{'accountant'},'notify':{'apu'},'apply':{'uit'},'assign':{'apu','president'},'acknowledge':APPLICANTS}
 ACTION_ROLES.update({a:{v[1]} for a,v in CORRECTION_STEPS.items()})
 REVIEW_ROLES={'apu','cc','accountant','council'}
 TEMPLATE_VERSION=1
@@ -139,7 +139,27 @@ def verify_requirements(c,r):
             if p['status']!='verified':fail(409,'Комплект не проверен')
             verify_stored_proof(c,r,p['file_id'],p.get('sha256'))
 
+def finance11_enabled():return os.environ.get('GUILD_PART11')=='1'
+def finance11_marker(c,r,record=None):
+    if not finance11_enabled():return None
+    import finance11_obligations as f
+    version=record.get('case_version') if record else r['version']
+    if type(version) is not int:return None
+    marker=f.marker_snapshot(c,r['id'],version)
+    if not marker or marker.get('case_id')!=r['id'] or marker.get('case_version')!=version:return None
+    safe={k:marker.get(k) for k in ('marker_id','case_version','evidence_snapshot_hash','full_payment_date')}
+    if type(safe['marker_id']) is not int or not safe['evidence_snapshot_hash'] or record and safe!=record:return None
+    # Guard the approved decision amount even if an adapter bug or obsolete
+    # rule version tries to pass a smaller fully allocated obligation.
+    expected=r['decision'].get('payment_requirements',{})
+    amounts={ob.get('kind'):ob.get('amount_cents') for ob in marker.get('required_obligations',[])}
+    if len(amounts)!=len(marker.get('required_obligations',[])) or amounts!={k:int(Decimal(v)*100) for k,v in expected.items()}:return None
+    paid=date(safe['full_payment_date'])
+    if paid<r['decision']['received_date'] or paid>today():return None
+    if not record and (not r['deadline'] or paid>r['deadline']):return None
+    return marker,safe
 def verify_apply(c,r):
+    validate_signed_level_change(c,r)
     if r['kind']=='exit':
         d=r['decision'];verify_stored_proof(c,r,d['evidence_id'],d['sha256']);return
     verify_requirements(c,r)
@@ -147,7 +167,11 @@ def verify_apply(c,r):
         v=r['checks'].get(key)
         if not v or v['result']!='pass':fail(409,'Не выполнены условия решения')
         if key!='finance_confirm':verify_stored_proof(c,r,v['proof']['id'],v['proof']['sha256'])
-    for p in r['payments']:verify_stored_proof(c,r,p['evidence_id'],p['sha256'])
+    if finance11_enabled() and r['kind'] not in {'exit','exclusion'}:
+        record=r['checks'].get('finance_confirm',{}).get('marker')
+        if not record or not finance11_marker(c,r,record):fail(409,'Финансовое подтверждение отсутствует, изменилось или отозвано; требуется новая сверка')
+    else:
+        for p in r['payments']:verify_stored_proof(c,r,p['evidence_id'],p['sha256'])
     decision=r['decision'];verify_stored_proof(c,r,decision['evidence_id'],decision['sha256'])
     if set(decision.get('signatures',{}))!={'president','council_secretary'}:fail(409,'Нет двух подписантов протокола')
     for p in decision['signatures'].values():verify_stored_proof(c,r,p['id'],p['sha256'])
@@ -197,8 +221,9 @@ def action_stage(r,u,a):
     if a=='return':return (role,s) in {('apu','registered'),('cc','checked'),('council','kk_confirmed')}
     if a=='kk_confirm':return role=='cc' and s=='checked'
     if a=='finance_confirm':return role=='accountant' and s=='notified' and r['kind'] not in {'exit','exclusion'}
+    if a=='finance_reopen':return finance11_enabled() and role=='accountant' and s=='finance_confirmed' and r['kind'] in {'accept','reapply','level_change'}
     if a=='payment_expire':return role=='accountant' and s=='notified' and r['kind'] not in {'exit','exclusion'} and r['deadline'] and r['deadline']<today()
-    if a=='payment_extend':return role=='council' and s=='notified' and r['kind'] not in {'exit','exclusion'}
+    if a=='payment_extend':return role=='council' and s=='notified' and r['kind'] in {'accept','reapply'}
     if a=='council_decide':return role=='council' and s=='kk_confirmed' and r['kind']!='exit'
     if a=='council_reopen':return role=='council' and s in {'council_recorded','council_signed','payment_extension_recorded','payment_extension_signed'}
     if a=='council_sign':return role=='president' and s in {'council_recorded','payment_extension_recorded'}
@@ -242,6 +267,11 @@ def detail(c,u,r):
         if r['state'] in {'notified','finance_confirmed','applied'} and r['decision']:
             a['decision']={k:r['decision'][k] for k in ('outcome','effective_date','decision_number','registry_number')}
         return a
+    if r['kind']=='level_change':
+        try:
+            b=r['decision'].get('level_basis') if r['decision'] else level_payment_basis(c,r)
+            if b:a.update(prior_levels=b['levels'],proposed_payment_requirements=increase_amounts(b['levels'],r['levels']))
+        except (Reject,ValueError,TypeError,KeyError):a['level_payment_basis_unavailable']=True
     fs=filemeta(c,r,u);a.update(representative=r['representative'],levels=r['levels'],copied_fields=r['copied_fields'],files=fs,requirements=public_requirements(r,fs) if role in APPLICANTS else r['requirements'])
     if role in APPLICANTS:
         a.update(checks={},payments=[],decision=None,history=[],versions=[])
@@ -255,6 +285,11 @@ def detail(c,u,r):
         if prior and prior['applicant_login']==u['login']:a['previous_case_id']=prior['id']
         return a
     a.update(previous_case_id=r['previous_case_id'],checks=r['checks'],payments=r['payments'],decision=r['decision'],history=[],versions=[],acknowledgments=r['acknowledgments'])
+    if finance11_enabled() and role=='accountant' and r['state']=='finance_confirmed':
+        old=r['checks'].get('finance_confirm',{}).get('marker');a['capabilities']['finance_reopen']=bool(a['capabilities'].get('finance_reopen') and old and not finance11_marker(c,r,old))
+    if finance11_enabled() and role=='accountant' and r['state']=='notified' and r['kind'] not in {'exit','exclusion'}:
+        a['finance11_required']=True;marker=finance11_marker(c,r);a['finance11_marker']=marker[1] if marker else None
+        if not marker:a['capabilities']['finance_confirm']=False
     for h in c.execute('SELECT * FROM membership_events7 WHERE case_id=? ORDER BY version',(r['id'],)):
         a['history'].append({k:h[k] for k in ('version','action','actor','role','stamp','reason','state','recipient_role')}|{'details':json.loads(h['details'])});a['versions'].append({'version':h['version']}|json.loads(h['snapshot']))
     return a
@@ -314,6 +349,7 @@ def create(c,u,d):
         old=json.loads(old['data'])
         if old.get('inn')!=inn or old.get('ogrn')!=ogrn or old.get('subject_type')!=subject_type:fail(409,'Реквизиты дела требуют проверки')
         if kind in {'level_change','level_correction','exit','exclusion'} and not policy().member_active(c,org_id):fail(409,'Реквизиты дела требуют проверки')
+    if kind=='level_change':increase_amounts(level_payment_basis(c,prospective)['levels'],levels)
     if c.execute('SELECT 1 FROM membership_cases7 WHERE (inn=? OR ogrn=?) AND state NOT IN (\'applied\',\'refused\',\'payment_expired\')',(inn,ogrn)).fetchone():fail(409,'Реквизиты дела требуют проверки')
     # Never reveal whether a different applicant has an existing organization.
     if kind=='accept' and c.execute("SELECT 1 FROM entries WHERE registry=1 AND (json_extract(data,'$.inn')=? OR json_extract(data,'$.ogrn')=?)",(inn,ogrn)).fetchone():fail(409,'Реквизиты дела требуют проверки')
@@ -368,17 +404,67 @@ def due_months(start,n):
     d=datetime.date.fromisoformat(start);m=d.month-1+n;y=d.year+m//12;m=m%12+1
     return datetime.date(y,m,min(d.day,calendar.monthrange(y,m)[1])).isoformat()
 
-def payment_requirements(r,values):
-    needed={'entry_fee','vv'} if r['kind'] in {'accept','reapply'} else {'vv'} if r['kind']=='level_change' else set()
-    if r['levels']['level_odo'] is not None and r['kind'] not in {'exit','exclusion'}:needed.add('odo')
-    if not isinstance(values,dict) or set(values)!=needed:fail(409,'Нужна полная учебная ведомость применимых взносов')
-    expected={k:'100.00' if k=='entry_fee' else str((Decimal(100)*r['levels']['level_'+k]).quantize(Decimal('.01'))) for k in needed}
-    if values!=expected:fail(409,'Суммы не соответствуют учебной методике v1')
-    out={}
-    for k,v in values.items():
-        if type(v) not in (str,int) or not re.fullmatch(r'\d{1,12}(?:\.\d{1,2})?',str(v)) or Decimal(str(v))<=0:raise ValueError('Некорректная учебная сумма')
-        out[k]=str(Decimal(str(v)).quantize(Decimal('.01')))
-    return out
+def increase_amounts(prior,requested):
+    old=level_values(prior,'level_change');new=level_values(requested,'level_change')
+    changes={k:(new['level_'+k] or 0)-(old['level_'+k] or 0) for k in ('vv','odo')}
+    if any(n<0 for n in changes.values()) or not any(changes.values()):fail(409,'Обычное заявление допускает только повышение хотя бы одного уровня; исправление или снижение — отдельная процедура')
+    return {k:str((Decimal(100)*n).quantize(Decimal('.01'))) for k,n in changes.items() if n>0}
+def level_payment_basis(c,r,record=None):
+    # Synthetic verified membership history; an imported/technical seed without
+    # proven payments is NOT an assumed zero or a verified fund contribution.
+    org_id=r.get('org_id')
+    if not org_id:fail(409,'Нет подтверждённого действующего эпизода')
+    current=policy().current(c,org_id)
+    if not current:fail(409,'Нет подтверждённого действующего эпизода')
+    ep=record.get('episode') if record else current['episode'];ver=record.get('version') if record else current['version']
+    if type(ep) is not int or type(ver) is not int:fail(409,'Некорректная версия исходного уровня')
+    if r['state']!='applied':
+        if not policy().member_active(c,org_id) or current['episode']!=ep or current['version']!=ver:fail(409,'Исходный уровень или членство изменились')
+    rows=c.execute("SELECT * FROM membership_episode_events7 WHERE org_id=? AND episode=? AND active=1 AND version<=? ORDER BY version",(org_id,ep,ver)).fetchall()
+    if not rows or rows[-1]['version']!=ver or rows[0]['kind'] not in {'accept','reapply'}:fail(409,'Нет подтверждённого исторического основания внесения взносов; требуется документированная сверка')
+    prior=level_values(json.loads(rows[-1]['levels']),'level_change');totals={'vv':Decimal(0),'odo':Decimal(0)};history=[]
+    for h in rows:
+        if h['kind'] not in {'accept','reapply','level_change'} or not h['case_id']:fail(409,'Исходное основание требует дополнительной документированной сверки')
+        p=raw(c,h['case_id'])
+        if not p or p['state']!='applied' or p['org_id']!=org_id or p['levels']!=json.loads(h['levels']) or p['decision']['decision_number']!=h['decision_number']:fail(409,'История уровня не подтверждена')
+        d=p['decision'];verify_stored_proof(c,p,d['evidence_id'],d['sha256'])
+        if set(d.get('signatures',{}))!={'president','council_secretary'}:fail(409,'Нет подтверждённого протокола')
+        for x in d['signatures'].values():verify_stored_proof(c,p,x['id'],x['sha256'])
+        wanted=d.get('payment_requirements') or {};payments=p['payments'];paid={x['kind']:x['amount'] for x in payments if x.get('quality')=='confirmed' and x.get('currency')=='RUB'}
+        if paid!=wanted or len(paid)!=len(payments):fail(409,'Исходные суммы не подтверждены')
+        marker=p.get('checks',{}).get('finance_confirm',{}).get('marker')
+        if marker:
+            if not finance11_enabled() or not finance11_marker(c,p,marker):fail(409,'Исходное финансовое подтверждение требует сверки')
+        else:
+            for x in payments:verify_stored_proof(c,p,x['evidence_id'],x['sha256'])
+        for k in totals:
+            if k in paid:totals[k]+=Decimal(paid[k])
+        history.append({'case_id':p['id'],'event_version':h['version'],'decision_number':h['decision_number'],'decision_sha256':d['sha256'],'payment_marker':marker,'payments':{x['kind']:{'amount':x['amount'],'sha256':x.get('sha256')} for x in payments}})
+    if any(totals[k]!=Decimal(100)*(prior['level_'+k] or 0) for k in totals):fail(409,'Исходные подтверждённые суммы не соответствуют учебному уровню; требуется документированная сверка')
+    if r['state']!='applied':
+        e=c.execute('SELECT data FROM entries WHERE registry=1 AND id=?',(org_id,)).fetchone();data=json.loads(e['data']) if e else {}
+        if any(data.get(k)!=prior[k] for k in prior):fail(409,'Реестр и подтверждённая история уровня расходятся')
+    return {'org_id':org_id,'episode':ep,'version':ver,'levels':prior,'paid':{k:str(v.quantize(Decimal('.01'))) for k,v in totals.items()},'history':history}
+def validate_signed_level_change(c,r):
+    if r['kind']!='level_change':return None
+    d=r['decision'] or {};basis=d.get('level_basis')
+    if not basis or d.get('payment_methodology')!='synthetic-delta-v1':fail(409,'Нет подписанной версии исходных уровней и дополнительных сумм')
+    actual=level_payment_basis(c,r,basis)
+    expected=increase_amounts(actual['levels'],r['levels'])
+    if actual!=basis or d.get('payment_requirements')!=expected:fail(409,'Изменилось исходное подтверждение уровня или дополнительные суммы')
+    return actual
+def payment_deadline(kind,received):
+    return (datetime.date.fromisoformat(received)+datetime.timedelta(days=5)).isoformat() if kind=='level_change' else workdays(received,7)
+def payment_requirements(r,values,basis=None):
+    if r['kind']=='level_change':
+        if basis is None:fail(409,'Нет подтверждённого исходного уровня')
+        expected=increase_amounts(basis['levels'],r['levels'])
+    else:
+        needed={'entry_fee','vv'} if r['kind'] in {'accept','reapply'} else set()
+        if r['levels']['level_odo'] is not None and r['kind'] not in {'exit','exclusion'}:needed.add('odo')
+        expected={k:'100.00' if k=='entry_fee' else str((Decimal(100)*r['levels']['level_'+k]).quantize(Decimal('.01'))) for k in needed}
+    if not isinstance(values,dict) or values!=expected:fail(409,'Суммы не соответствуют подтверждённой учебной методике')
+    return expected
 
 def meeting_record(v):
     exact(v,{'mode','total','present','yes','no','abstain','chair_vote','chair_login'})
@@ -409,6 +495,7 @@ def valid_payments(c,u,r,values):
 def perform(c,u,r,d):
     if not isinstance(d,dict):raise ValueError('Данные действия')
     action=d.get('action');required={'action','version','reason'};extras={'revise':{'changes'},'requirement':{'requirement_id','status','file_id'},'check':{'result','evidence_id'},'kk_confirm':{'result','evidence_id'},'finance_confirm':{'payments'},'council_decide':{'outcome','decision_number','registry_number','evidence_id','meeting','payment_requirements'},'council_sign':{'evidence_id'},'council_certify':{'evidence_id'},'notify':{'received_date'},'payment_extend':{'new_deadline','evidence_id','meeting'},'payment_expire':{'evidence_id'},'register':{'deadline','received_date','legal_date','legal_basis','evidence_id'},'assign':{'login','role','start','end'},'return':{'deadline'}}
+    if finance11_enabled():extras['finance_confirm']={'marker_id'}
     for a in CORRECTION_STEPS:extras[a]={'evidence_id'} if a!='correction_prepare' else set()
     extras['correction_certificate']|={'paid_levels','payment_amounts','certificate_number'}
     extras['correction_order']|={'order_number'}
@@ -455,7 +542,9 @@ def perform(c,u,r,d):
         for k,v in changes.items():
             if k in {'title','representative'}:upd[k]=text(v,k)
             else:
-                levels=level_values(v,r['kind']);upd['levels']=levels
+                levels=level_values(v,r['kind']);
+                if r['kind']=='level_change':increase_amounts(level_payment_basis(c,r)['levels'],levels)
+                upd['levels']=levels
                 old={x['id']:x for x in r['requirements']};new=template(r['kind'],levels)
                 for i,p in enumerate(new):
                     if p['id'] in old and old[p['id']]['applicable']==p['applicable'] and levels==r['levels']:new[i]=old[p['id']]
@@ -463,6 +552,7 @@ def perform(c,u,r,d):
                 upd['requirements']=new
         details={'fields':sorted(changes)}
     elif action=='submit':
+        if r['kind']=='level_change':increase_amounts(level_payment_basis(c,r)['levels'],r['levels'])
         upd.update(state='submitted',actors=actors)
     elif action=='register':
         policy().claim_case(c,u,r)
@@ -510,11 +600,32 @@ def perform(c,u,r,d):
         if action=='kk_confirm':independent(r,u,action)
         proof=evidence(c,u,r,d.get('evidence_id'),own=True)
         upd.update(state='checked' if action=='check' else 'kk_confirmed',checks=r['checks']|{action:{'result':d['result'],'proof':proof,'actor':u['login'],'stamp':now(),'reason':reason}},actors=actors)
+    elif action=='finance_reopen':
+        independent(r,u,'finance_confirm')
+        previous=r['checks'].get('finance_confirm',{});record=previous.get('marker')
+        if not record or finance11_marker(c,r,record):fail(409,'Финансовая отметка действительна или не была подтверждена частью 11')
+        d=r['decision'];deadline=payment_deadline(r['kind'],d['received_date'])
+        if d.get('extension'):
+            if r['kind']=='level_change' or set(d['extension'].get('signatures',{}))!={'president','council_secretary'}:fail(409,'Нет подтверждённого продления')
+            deadline=date(d['extension']['new_deadline'])
+        history={'previous_marker':record,'previous_finance_check':previous,'previous_payments':r['payments'],'previous_effective_date':d.get('effective_date'),'reason':reason,'actor':u['login'],'stamp':now()}
+        checks={k:v for k,v in r['checks'].items() if k!='finance_confirm'}|{'finance_reopen':history}
+        upd.update(state='notified',deadline=deadline,decision=d|{'effective_date':None},payments=[],checks=checks,actors=actors)
+        details={'previous_marker':record,'requires_independent_finance_review':True}
     elif action=='finance_confirm':
-        independent(r,u,action);payments=valid_payments(c,u,r,d.get('payments'))
+        independent(r,u,action);record=None
+        validate_signed_level_change(c,r)
+        if finance11_enabled():
+            confirmed=finance11_marker(c,r)
+            if not confirmed or d.get('marker_id')!=confirmed[1]['marker_id']:fail(409,'Нет актуальной независимой финансовой отметки части 11')
+            marker,record=confirmed
+            payments=[{'kind':o['kind'],'amount':str((Decimal(o['amount_cents'])/100).quantize(Decimal('.01'))),'currency':'RUB','date':max(a['booking_date'] for a in o['allocations']),'source':'Подтверждённая учебная сверка части 11','quality':'confirmed'} for o in marker['required_obligations']]
+        else:payments=valid_payments(c,u,r,d.get('payments'))
         effective=max([r['decision']['decision_date'],*(p['date'] for p in payments)])
         decision=r['decision']|{'effective_date':effective}
-        upd.update(state='finance_confirmed',payments=payments,decision=decision,deadline=workdays(effective,5),checks=r['checks']|{action:{'result':'pass','actor':u['login'],'stamp':now(),'reason':reason,'applicable':sorted(p['kind'] for p in payments)}},actors=actors)
+        check={'result':'pass','actor':u['login'],'stamp':now(),'reason':reason,'applicable':sorted(p['kind'] for p in payments)}
+        if record:check['marker']=record
+        upd.update(state='finance_confirmed',payments=payments,decision=decision,deadline=workdays(effective,5),checks=r['checks']|{action:check},actors=actors)
     elif action=='council_decide':
         independent(r,u,action);outcome=d.get('outcome')
         if outcome not in {'approve','refuse'}:raise ValueError('Решение Совета')
@@ -525,8 +636,10 @@ def perform(c,u,r,d):
         chair={'login':meeting['chair_login'],'role':'president'}
         if not can(c,chair,r,'council_sign') or chair['login'] in {u['login'],r['created_by'],r['applicant_login']}:fail(403,'Нет действующей компетенции независимого председательствующего')
         if outcome=='approve' and r['kind'] in {'accept','reapply'} and r['deadline'] and r['deadline']<today():fail(409,'Истёк срок проверки; требуется документированное рассмотрение просрочки')
-        requirements=payment_requirements(r,d.get('payment_requirements')) if outcome=='approve' else {}
-        decision={'outcome':outcome,'effective_date':None,'decision_date':today(),'decision_number':number,'registry_number':reg,'reason':reason,'evidence_id':proof['id'],'sha256':proof['sha256'],'actor':u['login'],'stamp':now(),'meeting':meeting,'payment_requirements':requirements,'payment_methodology':'synthetic-v1','signatures':{}}
+        basis=level_payment_basis(c,r) if outcome=='approve' and r['kind']=='level_change' else None
+        requirements=payment_requirements(r,d.get('payment_requirements'),basis) if outcome=='approve' else {}
+        decision={'outcome':outcome,'effective_date':None,'decision_date':today(),'decision_number':number,'registry_number':reg,'reason':reason,'evidence_id':proof['id'],'sha256':proof['sha256'],'actor':u['login'],'stamp':now(),'meeting':meeting,'payment_requirements':requirements,'payment_methodology':'synthetic-delta-v1' if basis else 'synthetic-v1','signatures':{}}
+        if basis:decision['level_basis']=basis
         upd.update(state='council_recorded',decision=decision,actors=actors);public=False
     elif action=='council_reopen':
         if s in {'payment_extension_recorded','payment_extension_signed'}:
@@ -535,6 +648,7 @@ def perform(c,u,r,d):
         details={'withdrawn_unsigned_protocol':True,'previous_version':r['version']};public=False
     elif action in {'council_sign','council_certify'}:
         decision=r['decision']
+        if r['kind']=='level_change' and decision.get('outcome')=='approve':validate_signed_level_change(c,r)
         if s in {'payment_extension_recorded','payment_extension_signed'}:
             ext=decision['pending_extension'];signatures=ext['signatures']
             if action=='council_sign' and u['login']!=ext['meeting']['chair_login']:fail(403,'Подписывает председательствующий')
@@ -561,7 +675,8 @@ def perform(c,u,r,d):
         received=date(d.get('received_date'))
         if received<r['decision']['decision_date'] or received>today():raise ValueError('Дата получения уведомления')
         approved=r['decision']['outcome']=='approve'
-        upd.update(state='notified' if approved else 'refused',notified_at=now(),actors=actors,deadline=workdays(received,7) if approved and r['kind'] not in {'exit','exclusion'} else None)
+        if approved:validate_signed_level_change(c,r)
+        upd.update(state='notified' if approved else 'refused',notified_at=now(),actors=actors,deadline=payment_deadline(r['kind'],received) if approved and r['kind'] not in {'exit','exclusion'} else None)
         upd['decision']=r['decision']|{'received_date':received,'notice_due':(datetime.date.fromisoformat(r['decision']['decision_date'])+datetime.timedelta(days=3)).isoformat()}
         details={'delivery':'local_only','outcome':r['decision']['outcome']}
     elif action=='payment_extend':
@@ -574,6 +689,7 @@ def perform(c,u,r,d):
         proof=evidence(c,u,r,d.get('evidence_id'),own=True)
         upd.update(state='payment_extension_recorded',decision=decision|{'pending_extension':{'new_deadline':new,'meeting':meeting,'proof':proof,'reason':reason,'stamp':now(),'actor':u['login'],'signatures':{}}});public=False
     elif action=='payment_expire':
+        if finance11_enabled() and finance11_marker(c,r):fail(409,'Есть своевременное подтверждение полной оплаты')
         proof=evidence(c,u,r,d.get('evidence_id'),own=True)
         upd.update(state='payment_expired',actors=actors,checks=r['checks']|{'payment_expire':{'proof':proof,'reason':reason,'actor':u['login'],'stamp':now()}})
     elif action=='acknowledge':

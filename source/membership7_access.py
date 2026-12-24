@@ -6,7 +6,7 @@ BASE='/api/membership7/representatives'
 CASE_ROLES={'cc','accountant','council','council_secretary','deputy_council','director'}
 CASE_ASSIGN_ROLES=CASE_ROLES|{'apu','uit'}
 SCOPES={'profile','contracts','documents','selfcontrol','representatives'}
-CASE_ACTIONS={'read','create','submit','register','revise','return','check','kk_confirm','finance_confirm','council_decide','notify','apply','assign','upload','file','export','receive'}
+CASE_ACTIONS={'read','create','submit','register','revise','return','check','kk_confirm','finance_confirm','finance_reopen','council_decide','notify','apply','assign','upload','file','export','receive'}
 
 def enabled():return os.environ.get('GUILD_PART07')=='1'
 def fail(code,message):raise org.Reject(code,message)
@@ -161,7 +161,7 @@ def _case_gate(u,case,action,assigned,owner_ok,member_permissions,intake,create_
     if role=='uit':return action=='read' or assigned and action in {'apply','receive','correction_prepare'}
     if role in CASE_ROLES:
         if not assigned or case.get('state')=='draft':return False
-        return action in {'read','file','export','receive','return','upload'} or action in {'cc':{'kk_confirm'},'accountant':{'finance_confirm','payment_expire','correction_certificate'},'council':{'council_decide','council_reopen','payment_extend'},'council_secretary':{'council_certify','correction_register'},'deputy_council':{'correction_review'},'director':{'correction_initiate','correction_notify'}}[role] and login not in {created,applicant}
+        return action in {'read','file','export','receive','return','upload'} or action in {'cc':{'kk_confirm'},'accountant':{'finance_confirm','finance_reopen','payment_expire','correction_certificate'},'council':{'council_decide','council_reopen','payment_extend'},'council_secretary':{'council_certify','correction_register'},'deputy_council':{'correction_review'},'director':{'correction_initiate','correction_notify'}}[role] and login not in {created,applicant}
     if role!='apu':return False
     if case.get('source') in {'candidate','member'} and case.get('state')=='draft' and created!=login:return False
     if owner and not owner_ok:return False
@@ -171,7 +171,7 @@ def _case_gate(u,case,action,assigned,owner_ok,member_permissions,intake,create_
     if action in {'register','assign'} and case.get('state')=='submitted' and not case.get('responsible'):return bool(assigned or owner_ok or intake_case)
     return bool(assigned and action in {'submit','register','revise','return','check','requirement','notify','assign','upload','receive'})
 
-CASE_PROCEDURES={'register':'membership_register','notify':'membership_register','check':'membership_register','requirement':'membership_register','kk_confirm':'membership_expertise','finance_confirm':'membership_finance','payment_expire':'membership_finance','correction_certificate':'membership_finance','council_decide':'membership_council','council_reopen':'membership_council','payment_extend':'membership_council','council_certify':'membership_council_secretary','correction_register':'membership_council_secretary','correction_review':'membership_deputy_review','correction_initiate':'membership_director','correction_notify':'membership_director','council_sign':'membership_president','correction_refer':'membership_president','correction_block':'membership_president','correction_order':'membership_president','apply':'membership_registry_apply','correction_prepare':'membership_registry_apply'}
+CASE_PROCEDURES={'register':'membership_register','notify':'membership_register','check':'membership_register','requirement':'membership_register','kk_confirm':'membership_expertise','finance_confirm':'membership_finance','finance_reopen':'membership_finance','payment_expire':'membership_finance','correction_certificate':'membership_finance','council_decide':'membership_council','council_reopen':'membership_council','payment_extend':'membership_council','council_certify':'membership_council_secretary','correction_register':'membership_council_secretary','correction_review':'membership_deputy_review','correction_initiate':'membership_director','correction_notify':'membership_director','council_sign':'membership_president','correction_refer':'membership_president','correction_block':'membership_president','correction_order':'membership_president','apply':'membership_registry_apply','correction_prepare':'membership_registry_apply'}
 def authority_case(c,u,case,action):
     procedure=({'apu':'membership_register','cc':'membership_expertise','accountant':'membership_finance','council':'membership_council'}.get(u['role']) if action=='return' else CASE_PROCEDURES.get(action))
     if procedure is None:return True
@@ -293,6 +293,9 @@ def apply_membership(c,u,case,decision):
         order=c.execute('SELECT * FROM membership_exit_orders7 WHERE case_id=? AND org_id=? AND episode=? AND effective_date=? AND decision_number=? AND kind=?',(case_id,id,r['episode'],effective,number,kind)).fetchone()
         if not order or order['actor']!=login_of(decision.get('actor')):fail(409,'Нет совпадающего зарегистрированного решения о прекращении')
     elif kind in {'level_change','level_correction'} and not member_active(c,id):fail(409,'Членство прекращено')
+    if kind=='level_change':
+        import membership7
+        membership7.validate_signed_level_change(c,case)
     levels=org.normalize(case['levels']) if kind in {'accept','reapply','level_change','level_correction'} else {k:old.get(k) for k in ('level_vv','level_odo')}
     if set(levels)-{'level_vv','level_odo'}:raise ValueError('Уровни ответственности')
     registry=decision.get('registry_number') or old.get('registry_number')

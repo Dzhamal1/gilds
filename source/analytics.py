@@ -187,18 +187,21 @@ def dashboard(c,u,period,direction):
     at=workspace5.today()
     is7=os.environ.get('GUILD_PART07')=='1'
     if is7:import workspace7
-    narrow=is7 and u['role'] in workspace7.NARROW
+    import workspace_next
+    restricted_next=workspace_next.narrow(c,u)
+    narrow=is7 and (u['role'] in workspace7.NARROW or restricted_next)
     if narrow:
         regs={};docs={'items':[]};tasks={'items':[]};result=workspace7.empty(u,at)
     else:
         regs=workspace5.get_all(c,u);result=workspace5._base_dashboard(c,u,all_rows=regs,at=at)
         docs=documents6.list_docs(c,u,{});tasks=tasks6.get_list(c,u,{})
         notices=tasks6.notifications(c,u,refresh_due=False);workspace5.append_part6(c,u,result,at,lists=(docs,tasks,notices))
-    if is7:workspace7.append(c,u,result,at)
+    if is7 and not restricted_next:workspace7.append(c,u,result,at)
     is8=os.environ.get('GUILD_PART08')=='1'
-    if is8:
+    if is8 and not restricted_next:
         import workspace8
         workspace8.append(c,u,result,at)
+    if workspace_next.p9() or workspace_next.p11():workspace_next.append(c,u,result,at)
     directions=[{'section':'all','title':'Все направления'}]+[
         {'section':r['section'],'title':r['title']} for r in result['registries']]
     allowed={r['section'] for r in directions}

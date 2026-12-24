@@ -81,16 +81,19 @@ def dashboard(c,u):
     is7=os.environ.get('GUILD_PART07')=='1'
     if is7:
         import workspace7
-        narrow=u['role'] in workspace7.NARROW
+        import workspace_next
+        restricted_next=workspace_next.narrow(c,u)
+        narrow=u['role'] in workspace7.NARROW or restricted_next
         c.execute('SAVEPOINT workspace7_snapshot')
         try:
             if narrow:result=workspace7.empty(u,today())
             else:
                 result=_base_dashboard(c,u);append_part6(c,u,result,today())
-            workspace7.append(c,u,result,today())
-            if os.environ.get('GUILD_PART08')=='1':
+            if not restricted_next:workspace7.append(c,u,result,today())
+            if os.environ.get('GUILD_PART08')=='1' and not restricted_next:
                 import workspace8
                 workspace8.append(c,u,result,today())
+            if workspace_next.p9() or workspace_next.p11():workspace_next.append(c,u,result,today())
             return result
         finally:c.execute('RELEASE workspace7_snapshot')
     c.execute('SAVEPOINT workspace5_snapshot')

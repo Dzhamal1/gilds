@@ -1,7 +1,7 @@
 """Isolated synthetic data and environment for the Part 2 launcher.
 No external endpoints, persisted credentials, or real member data.
 """
-import base64, json, os, pathlib, secrets, sqlite3
+import base64, json, os, pathlib, secrets, sqlite3, re
 from contextlib import closing
 
 MARKER = 'gilds-part02-synthetic-v1'
@@ -14,59 +14,39 @@ PART3_MARKER = 'gilds-part03-synthetic-v1'
 DB_NAME = 'pilot-part02.sqlite3'
 
 
-def configure_offline(db, part2=False, part3=False, part4=False, part5=False, part6=False, part7=False, part8=False):
-    os.environ['GUILD_DB'] = str(db)
-    os.environ['GUILD_PILOT_OFFLINE'] = '1'
+PART9_MARKER = 'gilds-part09-synthetic-v1'
+PART11_MARKER = 'gilds-part11-synthetic-v1'
+_MODE_MARKERS={2:MARKER,3:PART3_MARKER,4:PART4_MARKER,5:PART5_MARKER,6:PART6_MARKER,7:PART7_MARKER,8:PART8_MARKER,9:PART9_MARKER,11:PART11_MARKER}
+
+def mode_number(part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False):
+    return max((n for n,selected in zip(_MODE_MARKERS,(part2,part3,part4,part5,part6,part7,part8,part9,part11)) if selected), default=0)
+
+def configure_offline(db,part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False):
+    os.environ['GUILD_DB']=str(db);os.environ['GUILD_PILOT_OFFLINE']='1'
     for key in list(os.environ):
-        if key.startswith('GUILD_AI_') or key == 'GUILD_TOKEN':
-            os.environ.pop(key, None)
-    if part2 or part3 or part4 or part5 or part6 or part7 or part8:
-        os.environ['GUILD_PART02'] = '1'
-    else:
-        os.environ.pop('GUILD_PART02', None)
-    if part3 or part4 or part5 or part6 or part7 or part8:
-        os.environ['GUILD_PART03'] = '1'
-    else:
-        os.environ.pop('GUILD_PART03', None)
-    if part4 or part5 or part6 or part7 or part8:
-        os.environ['GUILD_PART04'] = '1'
-    else:
-        os.environ.pop('GUILD_PART04', None)
-    if part5 or part6 or part7 or part8:
-        os.environ['GUILD_PART05'] = '1'
-    else:
-        os.environ.pop('GUILD_PART05', None)
-    if part6 or part7 or part8:
-        os.environ['GUILD_PART06'] = '1'
-    else:
-        os.environ.pop('GUILD_PART06', None)
-    if part7 or part8:os.environ['GUILD_PART07']='1'
-    else:os.environ.pop('GUILD_PART07',None)
-    if part8:os.environ['GUILD_PART08']='1'
-    else:os.environ.pop('GUILD_PART08',None)
+        if key.startswith('GUILD_AI_') or key=='GUILD_TOKEN':os.environ.pop(key,None)
+    selected=mode_number(part2,part3,part4,part5,part6,part7,part8,part9,part11)
+    for n in range(2,12):
+        key=f'GUILD_PART{n:02}'
+        if n in _MODE_MARKERS and n<=selected:os.environ[key]='1'
+        else:os.environ.pop(key,None)
 
-
-def validate_database(db, part2=False, initializing=False, part3=False, part4=False, part5=False, part6=False, part7=False, part8=False):
-    """Require the exclusive marker for the explicitly selected training mode."""
-    db = pathlib.Path(db)
-    if db.is_symlink():
-        raise RuntimeError('Запрещено использовать базу по символической ссылке')
+def validate_database(db,part2=False,initializing=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False):
+    """Exclusive fixed marker; even an old-mode restore cannot open future parts."""
+    selected=mode_number(part2,part3,part4,part5,part6,part7,part8,part9,part11)
+    db=pathlib.Path(db)
+    if db.is_symlink():raise RuntimeError('Запрещено использовать базу по символической ссылке')
     if not db.exists():
-        if (part2 or part3 or part4 or part5 or part6 or part7 or part8) and not initializing:
-            raise RuntimeError('Сначала создайте отдельную учебную базу выбранной части')
+        if selected and not initializing:raise RuntimeError('Сначала создайте отдельную учебную базу выбранной части')
         return
-    if not db.is_file():
-        raise RuntimeError('Ожидался файл отдельной учебной базы')
-    with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro', uri=True)) as c:
-        markers={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE name IN ('part2_training','part3_training','part4_training','part5_training','part6_training','part7_training','part8_training')")}
-        expected={'part8_training'} if part8 else {'part7_training'} if part7 else {'part6_training'} if part6 else {'part5_training'} if part5 else {'part4_training'} if part4 else {'part3_training'} if part3 else {'part2_training'} if part2 else set()
-        if markers != expected:
-            raise RuntimeError('База не соответствует режиму запуска; выберите отдельный стенд')
+    if not db.is_file():raise RuntimeError('Ожидался файл отдельной учебной базы')
+    with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)) as c:
+        markers={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name GLOB 'part[0-9]*_training'") if re.fullmatch(r'part[0-9]+_training',r[0])}
+        expected={f'part{selected}_training'} if selected else set()
+        if markers!=expected:raise RuntimeError('База не соответствует режиму запуска; выберите отдельный стенд')
         if expected:
-            # Table name is chosen exclusively from fixed constants above.
-            table=next(iter(expected)); marker=PART8_MARKER if part8 else PART7_MARKER if part7 else PART6_MARKER if part6 else PART5_MARKER if part5 else PART4_MARKER if part4 else PART3_MARKER if part3 else MARKER
-            if c.execute(f'SELECT marker FROM {table} LIMIT 2').fetchall() != [(marker,)]:
-                raise RuntimeError('Неверная метка учебной базы')
+            table=next(iter(expected));marker=_MODE_MARKERS[selected]
+            if c.execute(f'SELECT marker FROM {table} LIMIT 2').fetchall()!=[(marker,)]:raise RuntimeError('Неверная метка учебной базы')
 
 
 def checksum_inn(prefix):

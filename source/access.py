@@ -182,6 +182,14 @@ def roles_for(c,login):
     if not active_account(c,login):return []
     result={r['role'] for r in appointment_rows(c,login) if r['role'] in ROLES}
     if part7():result.update(membership_policy().extra_roles(c,login))
+    if os.environ.get('GUILD_PART09')=='1':
+        import control9_schedule
+        result.update(control9_schedule.extra_roles(c,login))
+    if os.environ.get('GUILD_PART11')=='1':
+        import finance11_ledger as ledger
+        a=active_account(c,login)
+        if a['role'] in ledger.FINANCE and ledger.scope_accounts(c,{'login':login,'role':a['role']}):result.add(a['role'])
+
     return sorted(result)
 def has_role(c,u):
     if not u:return False
@@ -325,6 +333,9 @@ def projection(c,login,role,admin=False):
         protected=set()
         if authority_r.enabled() and authority_r.table_exists(c,'authority_appointments_r'):
             protected={r[0] for r in c.execute('SELECT DISTINCT login FROM authority_appointments_r WHERE revoked_at IS NULL AND end>?',(now(),))}
+        if os.environ.get('GUILD_PART09')=='1':
+            if authority_r.table_exists(c,'control9_mandates'):protected.update(r[0] for r in c.execute('SELECT DISTINCT login FROM control9_mandates WHERE revoked_at IS NULL AND end>?',(now(),)))
+            if authority_r.table_exists(c,'control9_narrow_accounts'):protected.update(r[0] for r in c.execute('SELECT login FROM control9_narrow_accounts'))
         for account_row in accounts:
             account_row['credential_protected']=account_row['role'] not in ORDINARY or part7() and account_row['role']=='member' or account_row['login'] in protected
         scope_options=[{'kind':REG_TARGET[x['registry']],'id':x['id'],'label':REG_NAMES[x['registry']]+' №'+str(x['id'])} for x in c.execute('SELECT id,registry FROM entries WHERE registry IN (1,4,5) ORDER BY registry,id')]
@@ -442,6 +453,9 @@ def credential_protected(c,a):
     # independent local-training-master workflow, not a UИT API operation.
     if a['role'] not in ORDINARY or part7() and a['role']=='member':return True
     import authority_r
+    if os.environ.get('GUILD_PART09')=='1':
+        if authority_r.table_exists(c,'control9_narrow_accounts') and c.execute('SELECT 1 FROM control9_narrow_accounts WHERE login=?',(a['login'],)).fetchone():return True
+        if authority_r.table_exists(c,'control9_mandates') and c.execute('SELECT 1 FROM control9_mandates WHERE login=? AND revoked_at IS NULL AND end>? LIMIT 1',(a['login'],now())).fetchone():return True
     if not authority_r.enabled() or not authority_r.table_exists(c,'authority_appointments_r'):return False
     return bool(c.execute('SELECT 1 FROM authority_appointments_r WHERE login=? AND revoked_at IS NULL AND end>? LIMIT 1',(a['login'],now())).fetchone())
 def account_action(c,u,d):
