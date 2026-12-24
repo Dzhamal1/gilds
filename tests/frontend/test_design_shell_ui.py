@@ -4,6 +4,7 @@ import os
 import shutil
 import unittest
 from pathlib import Path
+from html.parser import HTMLParser
 try:
     from playwright.sync_api import sync_playwright, expect
 except ImportError:
@@ -13,6 +14,22 @@ from frontend_paths import web_file
 CHROME = os.getenv('ORG_UI_CHROMIUM') or shutil.which('chromium') or shutil.which('google-chrome')
 if CHROME == '/usr/bin/chromium' and not Path('/usr/lib/chromium/chromium').is_file():
     CHROME = None
+
+class LoginFormContract(unittest.TestCase):
+    def test_native_login_fallback_does_not_send_credentials_in_url(self):
+        forms = []
+        class Parser(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag == 'form' and values.get('id') == 'loginForm':
+                    forms.append(values)
+        Parser().feed(web_file('suite.html').read_text(encoding='utf-8'))
+        self.assertEqual(len(forms), 1)
+        # Без JS браузер по умолчанию использует GET. Пароль не должен
+        # появляться в адресной строке; не-JSON POST сервер отклоняет.
+        self.assertEqual(forms[0].get('method', 'get').lower(), 'post')
+        self.assertEqual(forms[0].get('action'), '/api/login')
+
 
 @unittest.skipUnless(sync_playwright and CHROME, 'Optional Chromium and Playwright unavailable')
 class DesignShellBrowser(unittest.TestCase):
