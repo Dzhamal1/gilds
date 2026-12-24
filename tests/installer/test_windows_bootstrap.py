@@ -82,6 +82,15 @@ class BootstrapContract(unittest.TestCase):
         self.assertNotIn('pip install', code.lower())
         self.assertNotIn('SkipCertificateCheck', code)
 
+    def test_bootstrap_never_downloads_dependencies(self):
+        code = (BOOTSTRAP / 'bootstrap_windows.ps1').read_text(encoding='utf-8-sig')
+        archive = code.split('function Get-VerifiedArchive', 1)[1].split('function Get-PlainFiles', 1)[0]
+        self.assertNotIn('Invoke-WebRequest', archive)
+        self.assertNotIn('Invoke-RestMethod', archive)
+        self.assertIn('скачивание запрещено', archive.lower())
+        self.assertNotIn('if ($Offline)', archive)
+        self.assertIn('$offline = $true', code)
+
     def test_bootstrap_check_is_part_of_root_acceptance(self):
         tree = ast.parse((ROOT / 'wizard.py').read_text(encoding='utf-8'))
         check = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'check')

@@ -79,7 +79,7 @@ function Assert-ProjectManifest([string]$Root) {
 
 function Resolve-LaunchArguments([string[]]$Arguments = @(), [string]$Profile = 'developer') {
     $wizard = [Collections.Generic.List[string]]::new()
-    $offline = $false
+    $offline = $true  # Все режимы локальные; --offline сохранён для совместимости.
     $only = $false
     $devTools = $false
     $legacy = $false
@@ -246,35 +246,15 @@ function Test-ArchiveHash([string]$Path, [string]$Expected) {
 }
 
 function Get-VerifiedArchive($Pin, [string]$Downloads, [bool]$Offline, [string]$Label = 'Python') {
+    # Зависимости устанавливаются пользователем отдельно. Допускается только
+    # заранее сохранённый официальный пакет с совпадающей контрольной суммой.
     $archive = Join-Path $Downloads $Pin.Filename
     if (Test-Path -LiteralPath $archive) {
         if (Test-ArchiveHash $archive $Pin.Sha256) { return $archive }
         throw "SHA-256 архива в кэше не совпадает. Переместите повреждённый файл и повторите: $archive"
     }
-    if ($Offline) { throw "Скачивание запрещено (--offline). Скопируйте официальный файл в $archive : $($Pin.Url)" }
-    Write-Host "Загружается $Label $($Pin.Version) ($($Pin.Architecture)) из закреплённого официального источника."
-    $temporary = Join-Path $Downloads ('download-' + [guid]::NewGuid().ToString('N') + '.partial')
-    try {
-        # Системный прокси поддерживается Windows PowerShell; HTTPS_PROXY можно
-        # задать без пароля. Не отключаем проверку TLS и не следуем перенаправлению.
-        $options = @{ Uri = $Pin.Url; OutFile = $temporary; UseBasicParsing = $true; TimeoutSec = 300; MaximumRedirection = 0; ErrorAction = 'Stop' }
-        if ($env:HTTPS_PROXY) {
-            try { $proxy = [uri]$env:HTTPS_PROXY } catch { throw 'HTTPS_PROXY задан неверно.' }
-            if (-not $proxy.IsAbsoluteUri -or $proxy.Scheme -notin @('http','https') -or $proxy.UserInfo) { throw 'Настройте HTTPS_PROXY без логина/пароля или используйте системный прокси.' }
-            $options.Proxy = $proxy
-        }
-        $oldTls = [Net.ServicePointManager]::SecurityProtocol
-        try {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            Invoke-WebRequest @options | Out-Null
-        } catch { throw "Не удалось скачать $Label. Проверьте интернет, прокси и официальный сайт; можно положить файл вручную: $archive" }
-        finally { [Net.ServicePointManager]::SecurityProtocol = $oldTls }
-        if (-not (Test-ArchiveHash $temporary $Pin.Sha256)) { throw 'SHA-256 скачанного файла не совпадает. Установка остановлена; не обходите проверку.' }
-        [IO.File]::Move($temporary, $archive)
-        return $archive
-    } finally {
-        if (Test-Path -LiteralPath $temporary -PathType Leaf) { Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue }
-    }
+    $site = if ($Label -ceq 'Node.js') { 'https://nodejs.org/' } else { 'https://www.python.org/downloads/windows/' }
+    throw "Автоматическое скачивание запрещено. Установите $Label вручную: $site . Или заранее поместите официальный пакет $($Pin.Url) в $archive и повторите запуск."
 }
 
 function Get-PlainFiles([string]$Root) {

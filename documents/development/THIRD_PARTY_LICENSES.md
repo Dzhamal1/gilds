@@ -4,7 +4,7 @@
 
 | Компонент | Версия / назначение | Лицензия / исходник | Где проверить |
 |---|---|---|---|
-| CPython | минимум 3.10; для автоматической Windows-подготовки закреплён 3.14.11 | [Python Software Foundation и сопутствующие лицензии](https://docs.python.org/3.14/license.html) | `tools/bootstrap/bootstrap_dependencies.json`, официальный архив с [python.org](https://www.python.org/downloads/release/python-31411/), SHA-256 по архитектуре; в архив проекта бинарник Python не включён |
+| CPython | минимум 3.10; для ручной подготовки локального пакета Windows закреплён 3.14.11 | [Python Software Foundation и сопутствующие лицензии](https://docs.python.org/3.14/license.html) | `tools/bootstrap/bootstrap_dependencies.json`, официальный архив с [python.org](https://www.python.org/downloads/release/python-31411/), SHA-256 по архитектуре; в архив проекта бинарник Python не включён |
 | SQLite | версия, поставляемая конкретным Python, проверяется при запуске | [SQLite public domain](https://www.sqlite.org/copyright.html) | `python -c "import sqlite3; print(sqlite3.sqlite_version)"` |
 | Apache ECharts | 6.1.0; локальные графики | Apache-2.0, дополнительные условия d3 | `source/frontend/vendor/echarts-LICENSE.txt`, `source/frontend/vendor/echarts-NOTICE.txt`, `source/frontend/vendor/echarts-LICENSE-d3.txt`, `source/frontend/vendor/echarts-6.1.0-provenance.json` |
 | Golos Text | Fontsource Variable 5.3.1; локальная типографика | OFL-1.1 | `source/frontend/vendor/golos-text-OFL.txt`, `source/frontend/vendor/font-icons-provenance.json` |

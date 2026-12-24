@@ -19,6 +19,7 @@ function Expect-Failure([scriptblock]$Action, [string]$Pattern) {
 Require ($script:ProjectRoot -ceq $actualProject) 'Корень проекта вычислен из каталога bootstrap в tools'
 $launch = Resolve-LaunchArguments -Arguments @()
 Require (($launch.Wizard -join ' ') -eq '--part13') 'По умолчанию полный стенд 13'
+Require $launch.Offline 'Сеть отключена по умолчанию во всех режимах'
 $launch = Resolve-LaunchArguments -Arguments @('--part6','--check-only','--offline')
 Require (($launch.Wizard -join ' ') -eq '--part6 --check-only') 'Сохранён исторический режим'
 Require $launch.Offline 'Флаг offline отделён от wizard'
@@ -144,6 +145,10 @@ sys.exit(7)
     [void][IO.Directory]::CreateDirectory($downloads)
     $pin = [pscustomobject]@{Version='fixture'; Architecture='amd64'; Filename='fixture.zip'; Url='https://www.python.org/never-download.zip'; Sha256=$sha}
     Expect-Failure { Get-VerifiedArchive $pin $downloads $true } '*скачивание запрещено*'
+    # Даже старый вызов без offline не имеет права выходить в сеть.
+    function Invoke-WebRequest { throw 'UNEXPECTED NETWORK ACCESS' }
+    Expect-Failure { Get-VerifiedArchive $pin $downloads $false } '*скачивание запрещено*'
+    Expect-Failure { Get-VerifiedArchive $pin $downloads $false 'Node.js' } '*nodejs.org*'
     $cachedArchive = Join-Path $downloads $pin.Filename
     [IO.File]::WriteAllText($cachedArchive, 'bad archive')
     Expect-Failure { Get-VerifiedArchive $pin $downloads $true } '*SHA-256 архива в кэше не совпадает*'
