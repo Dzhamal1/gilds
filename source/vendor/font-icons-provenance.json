@@ -1,0 +1,287 @@
+{
+  "sources": {
+    "golos": {
+      "package": "@fontsource-variable/golos-text",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "registry_metadata": "https://registry.npmjs.org/@fontsource-variable%2fgolos-text/5.3.1",
+      "tarball": "https://registry.npmjs.org/@fontsource-variable/golos-text/-/golos-text-5.3.1.tgz",
+      "sha512_integrity": "sha512-ECpitUEGUqJyKxKO3J3ZAMLcJ4oQmhDBamWTQ4bXgjiuKDJ8+8QsX97CdvDa8SoTGYMAz6YxSRweCnoh8xfgrA==",
+      "archive_sha256": "6e867c411b0bc151e46041ee6c68df6df62f1bd0a9d9aa8131b35d3abfbb0ece",
+      "gitHead": null
+    },
+    "tabler": {
+      "package": "@tabler/icons",
+      "version": "3.61.0",
+      "license": "MIT",
+      "registry_metadata": "https://registry.npmjs.org/@tabler%2ficons/3.61.0",
+      "tarball": "https://registry.npmjs.org/@tabler/icons/-/icons-3.61.0.tgz",
+      "sha512_integrity": "sha512-WDY6TLfaGrMV4KP9w7YrHWupMK2pwVRYlQxinosm9v8LYGnpIvRh8rqg1CalUWfHZJUVbax23gFb/ndDjynyWg==",
+      "archive_sha256": "8967b6880cc6779a91a66ae423bebda96ec6ce4571c6391e2384a72b3d2ed4be",
+      "gitHead": null
+    }
+  },
+  "files": {
+    "golos-text-cyrillic-wght-normal.woff2": {
+      "bytes": 22032,
+      "sha256": "17d048ca05cb1218af3c0d6dcdf882989e6d1cc5dcb598ea50eaf54850ff7229",
+      "archive_path": "package/files/golos-text-cyrillic-wght-normal.woff2"
+    },
+    "golos-text-cyrillic-ext-wght-normal.woff2": {
+      "bytes": 17508,
+      "sha256": "70cf502d77aa23c8a573db8853f20a8db705d18414d170f257a9e939113aad47",
+      "archive_path": "package/files/golos-text-cyrillic-ext-wght-normal.woff2"
+    },
+    "golos-text-latin-wght-normal.woff2": {
+      "bytes": 37916,
+      "sha256": "9a69d0aa4734c4022224c002a3d944a702e0204972a49d892789f5668b922c2a",
+      "archive_path": "package/files/golos-text-latin-wght-normal.woff2"
+    },
+    "golos-text-latin-ext-wght-normal.woff2": {
+      "bytes": 19180,
+      "sha256": "05befabe4813f41238ce6ea4f5ecd6b758591e9ef2f303a9932bff68ba66dc66",
+      "archive_path": "package/files/golos-text-latin-ext-wght-normal.woff2"
+    },
+    "golos-text-OFL.txt": {
+      "bytes": 4392,
+      "sha256": "54dcae300688bccf111e43c818a6ee2261d10fc8d7eb5b9c9aa2a1e9b03189c9",
+      "archive_path": "package/LICENSE"
+    },
+    "tabler-icons-LICENSE.txt": {
+      "bytes": 1073,
+      "sha256": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db",
+      "archive_path": "package/LICENSE"
+    },
+    "tabler-icons-3.61.0.js": {
+      "bytes": 8918,
+      "sha256": "d35ad96657fd7542ed808470b2f49fb36638b041a33531f7e79a6dd062c71ed3"
+    }
+  },
+  "icons": {
+    "layout-dashboard": {
+      "archive_path": "package/icons/outline/layout-dashboard.svg",
+      "bytes": 703,
+      "sha256": "8be5a8c5feb592d921b87a1bd17024e65f57b6de78fe83c5a1af93eaeafa403d",
+      "shapes": 4
+    },
+    "building-community": {
+      "archive_path": "package/icons/outline/building-community.svg",
+      "bytes": 543,
+      "sha256": "1c4bbe2078ebb0b1ae5c913a3890d277b79993474f0bcb1a7e13f697d55fd7f7",
+      "shapes": 5
+    },
+    "building": {
+      "archive_path": "package/icons/outline/building.svg",
+      "bytes": 568,
+      "sha256": "0cda9851c753d44bfe5b2da46e2dfda74c471239438a2cbd515ccbb91cee9d14",
+      "shapes": 8
+    },
+    "users": {
+      "archive_path": "package/icons/outline/users.svg",
+      "bytes": 519,
+      "sha256": "d101892f8e25d628d32a9011f75a7582878d917892c0a055ea1c80ffbf4b4340",
+      "shapes": 4
+    },
+    "briefcase": {
+      "archive_path": "package/icons/outline/briefcase.svg",
+      "bytes": 548,
+      "sha256": "8a19072f902ab86d006c58fa89b7a7e2b4a0c14b10f43da293065e543241b024",
+      "shapes": 4
+    },
+    "clipboard-check": {
+      "archive_path": "package/icons/outline/clipboard-check.svg",
+      "bytes": 549,
+      "sha256": "f43472944dfc46b5b7e6d0bfb0af5ebad0d7a7d2f91bec2fbf39c1e1ca25e641",
+      "shapes": 3
+    },
+    "file-text": {
+      "archive_path": "package/icons/outline/file-text.svg",
+      "bytes": 530,
+      "sha256": "12e8c1a05fe3c14fb9f44e98145afa96c14ee0d9dddfdd69b75c53c31486cae8",
+      "shapes": 5
+    },
+    "shield-check": {
+      "archive_path": "package/icons/outline/shield-check.svg",
+      "bytes": 480,
+      "sha256": "d689cd6c01d72a1bd0ebb2cf90dd34fce868aa6d49d397aee598f5106a344b27",
+      "shapes": 2
+    },
+    "wallet": {
+      "archive_path": "package/icons/outline/wallet.svg",
+      "bytes": 495,
+      "sha256": "de5c729db96bd38c4b37ad65c4f0e8ed7bf4f45b70352736d0d544ac54b6d71e",
+      "shapes": 2
+    },
+    "scale": {
+      "archive_path": "package/icons/outline/scale.svg",
+      "bytes": 502,
+      "sha256": "6f37bfb0358036ea914066675c455ffe6d181f7d5d4d942aa54db525fc6ecabc",
+      "shapes": 5
+    },
+    "calendar": {
+      "archive_path": "package/icons/outline/calendar.svg",
+      "bytes": 494,
+      "sha256": "15f82786ddd7df6dcf1a5ea83934a67d477f7a1f36783113d4de3767c4c1ec9f",
+      "shapes": 4
+    },
+    "bell": {
+      "archive_path": "package/icons/outline/bell.svg",
+      "bytes": 469,
+      "sha256": "789a6c831d146674d2cd6c75623988bc57ff0f3af85e718cb01b6b963ff01c58",
+      "shapes": 2
+    },
+    "search": {
+      "archive_path": "package/icons/outline/search.svg",
+      "bytes": 409,
+      "sha256": "57e054b6c1508be40d5eba1ea434b702f5ff55dca04e28e5e3f22472c2f6176d",
+      "shapes": 2
+    },
+    "settings": {
+      "archive_path": "package/icons/outline/settings.svg",
+      "bytes": 919,
+      "sha256": "f885061801bae8e3d0bcead9ee473f7831d8a5dfe78506a17f8202f7a1949505",
+      "shapes": 2
+    },
+    "logout": {
+      "archive_path": "package/icons/outline/logout.svg",
+      "bytes": 481,
+      "sha256": "8ecb5c05b9b0c7b21e43cac7a449c6c03c7c3834338944759186b6f8b79892c6",
+      "shapes": 3
+    },
+    "chevron-left": {
+      "archive_path": "package/icons/outline/chevron-left.svg",
+      "bytes": 365,
+      "sha256": "55836d95fec17c6eaafa376b1c203c79fd04baf32fe1cd528a6df6884e16e866",
+      "shapes": 1
+    },
+    "chevron-right": {
+      "archive_path": "package/icons/outline/chevron-right.svg",
+      "bytes": 365,
+      "sha256": "0142561fc2fd1b6a18b2cb0c08959b6037643aecf6adc6612aefe16ec4f39f0f",
+      "shapes": 1
+    },
+    "chevron-down": {
+      "archive_path": "package/icons/outline/chevron-down.svg",
+      "bytes": 364,
+      "sha256": "a3a801faaeeb084e8a96897a5e2f355870b861e9606a1b50a89011b2718cc322",
+      "shapes": 1
+    },
+    "menu-2": {
+      "archive_path": "package/icons/outline/menu-2.svg",
+      "bytes": 406,
+      "sha256": "a7630e8fc37c090e8d665c8739ea838566db4bcf79c7710a554ace3bf4733e04",
+      "shapes": 3
+    },
+    "user-circle": {
+      "archive_path": "package/icons/outline/user-circle.svg",
+      "bytes": 512,
+      "sha256": "5fe81e0a0cdf02535e033615774eedf975aa0b8aedf7c47302bff1e42d95fa1c",
+      "shapes": 3
+    },
+    "eye": {
+      "archive_path": "package/icons/outline/eye.svg",
+      "bytes": 474,
+      "sha256": "d74739aaa5c3e99e9b6519cd70089e550593b9495d39ac586de601c49ceaa9a6",
+      "shapes": 2
+    },
+    "eye-off": {
+      "archive_path": "package/icons/outline/eye-off.svg",
+      "bytes": 619,
+      "sha256": "0b761c8c6d812f3e40068454614b49e372df1546d74f718988365b423ff9adac",
+      "shapes": 3
+    },
+    "download": {
+      "archive_path": "package/icons/outline/download.svg",
+      "bytes": 445,
+      "sha256": "cbd1714bda2ebd0fa70ab725a6845be0853ba908b2c05a7cadf2ba4fef41cbdf",
+      "shapes": 3
+    },
+    "upload": {
+      "archive_path": "package/icons/outline/upload.svg",
+      "bytes": 442,
+      "sha256": "7f0524e0eb36c694dda24352199d1b2b4609b98a0096d10cf1eb0f82cf8084d8",
+      "shapes": 3
+    },
+    "filter": {
+      "archive_path": "package/icons/outline/filter.svg",
+      "bytes": 447,
+      "sha256": "eb4cf4b099901c28fab2e13a70c52e3318cee10e918bd99c39373c2b19085deb",
+      "shapes": 1
+    },
+    "plus": {
+      "archive_path": "package/icons/outline/plus.svg",
+      "bytes": 379,
+      "sha256": "c273c746b4db19bebe87aaad5142f649c8e60cecfeb63d457ad4633d9907d17d",
+      "shapes": 2
+    },
+    "x": {
+      "archive_path": "package/icons/outline/x.svg",
+      "bytes": 378,
+      "sha256": "445e1b53563ad7e089f94dee923c2ef3444c63d45294a733687471a76a3c3b8d",
+      "shapes": 2
+    },
+    "check": {
+      "archive_path": "package/icons/outline/check.svg",
+      "bytes": 360,
+      "sha256": "012d69548a769f4287e0af4c535b2cdf6e40457651de8078c4e588f0488952d6",
+      "shapes": 1
+    },
+    "alert-triangle": {
+      "archive_path": "package/icons/outline/alert-triangle.svg",
+      "bytes": 538,
+      "sha256": "92a951d8e90c1b1d986449e74a8b2e1c52982dc3dbe09b141ac11990420408f4",
+      "shapes": 3
+    },
+    "sitemap": {
+      "archive_path": "package/icons/outline/sitemap.svg",
+      "bytes": 691,
+      "sha256": "fbff4fe370a4d9c1b1c9e78ab8785590b71b3b8389d442d4e1d005896021beac",
+      "shapes": 5
+    },
+    "chart-bar": {
+      "archive_path": "package/icons/outline/chart-bar.svg",
+      "bytes": 638,
+      "sha256": "a1d87c710350f12cbf7b31de29074bb719ea9ebbd308ee842067cf62c1eb4fae",
+      "shapes": 4
+    },
+    "arrow-left": {
+      "archive_path": "package/icons/outline/arrow-left.svg",
+      "bytes": 410,
+      "sha256": "cca229008bada786cf2f052b5374047478562cb3de0ca1fe7b2a3db61882a2c0",
+      "shapes": 3
+    },
+    "history": {
+      "archive_path": "package/icons/outline/history.svg",
+      "bytes": 430,
+      "sha256": "b074c73df9ee09795dc5febd84ed4c849967dfb41a90cc723ad84c2bf4b5c4f7",
+      "shapes": 3
+    },
+    "dots": {
+      "archive_path": "package/icons/outline/dots.svg",
+      "bytes": 479,
+      "sha256": "3364a42cfd29d5c4d85da5850b9cb5d22afcf2a000dd543ca8d61faba1019107",
+      "shapes": 3
+    },
+    "external-link": {
+      "archive_path": "package/icons/outline/external-link.svg",
+      "bytes": 465,
+      "sha256": "21623891fb11b028b31ad59e8f864592ea1fcb3900607e70366f9157dc107b7a",
+      "shapes": 3
+    },
+    "layout-sidebar-left-collapse": {
+      "archive_path": "package/icons/outline/layout-sidebar-left-collapse.svg",
+      "bytes": 501,
+      "sha256": "9c546a639dbfff17ec8f017c32bb3330eba4fdfc4554fdbe2e00c6d10a4261d9",
+      "shapes": 3
+    },
+    "mail": {
+      "archive_path": "package/icons/outline/mail.svg",
+      "bytes": 450,
+      "sha256": "9a4b0aa0ebf5959b9b097a9290412c53e6327bfc953ba49a515cf31b664a48ab",
+      "shapes": 2
+    }
+  },
+  "font_css": "Exact package/index.css plus local URL replacement in source/design.css.",
+  "icon_transformation": "Selected original outline SVG geometry only, removing the non-drawing transparent canvas path; fixed 24x24, currentColor, accessibility decoration, no script, href or user markup. Static shell icons are same selected geometry.",
+  "runtime_network": "None. Exact same-origin static routes only; no package scripts or installed package."
+}

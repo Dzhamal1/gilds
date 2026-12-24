@@ -1,5 +1,44 @@
+/* golos-text-cyrillic-ext-wght-normal */
+@font-face {
+  font-family: 'Golos Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(/vendor/golos-text-cyrillic-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+/* golos-text-cyrillic-wght-normal */
+@font-face {
+  font-family: 'Golos Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(/vendor/golos-text-cyrillic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+/* golos-text-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Golos Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(/vendor/golos-text-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* golos-text-latin-wght-normal */
+@font-face {
+  font-family: 'Golos Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(/vendor/golos-text-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 /* Epic D: shared design tokens and shell. Scoped to modern training modes.
-   Original construction drawing and line icons; no external assets, fonts or requests. */
+   Original construction drawing; local Golos Text and selected Tabler icons. No external requests. */
 body.part05 {
  --nav:#14263a; --nav2:#1d344c; --ink:#182330; --muted:#667384;
  --bg:#f3f5f9; --white:#fff; --line:#dbe2eb; --accent:#2468c9; --accent-hover:#1856ae;
@@ -7,7 +46,7 @@ body.part05 {
  --danger:#a92d32; --warning:#80530a; --success:#226b47;
  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
  --control-radius:8px; --sidebar-width:240px;
- color:var(--ink); background:var(--bg); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:var(--ink); background:var(--bg); font-family:"Golos Text Variable",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
  font-size:14px; line-height:1.55; font-variant-numeric:tabular-nums;
 }
 .part05 .design-only{display:initial}
@@ -109,8 +148,10 @@ body.part05 {
 .part05 .design-password input{padding-right:56px}
 .part05 #loginPasswordToggle{position:absolute;right:4px;top:4px;bottom:4px;width:44px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;background:transparent;color:#506480;border-radius:6px}
 .part05 #loginPasswordToggle:hover{background:#edf3fb;color:var(--accent)}
-.part05 #loginPasswordToggle .design-eye-slash{display:none}
-.part05 #loginPasswordToggle[aria-pressed=true] .design-eye-slash{display:block}
+.part05 #loginPasswordToggle .design-eye-closed{display:none}
+.part05 #loginPasswordToggle[aria-pressed=true] .design-eye-open{display:none}
+.part05 #loginPasswordToggle[aria-pressed=true] .design-eye-closed{display:block}
+.part05 #menuToggle .design-menu-legacy{display:none}
 .part05 #loginSubmit{height:48px;min-height:48px;font-weight:600;font-size:16px}
 .part05 .login-panel .error:not(:empty){display:block;color:var(--danger);border-left:3px solid var(--danger);background:#fdf0f0;padding:8px 12px;margin:12px 0;overflow-wrap:anywhere;font-size:14px}
 .part05 .login-panel small{display:block;margin-top:16px;color:var(--muted);font-size:12px;line-height:1.5}
