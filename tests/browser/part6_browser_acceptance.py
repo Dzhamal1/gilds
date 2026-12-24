@@ -84,7 +84,7 @@ def exercise(cdp,url,db,creds,report,screenshot_dir=None):
             b.wait_for(lambda:cdp.evaluate("!document.querySelector('#workspace').classList.contains('sidebar-collapsed')"),'expanded sidebar')
             passed('desktop sidebar collapse, accessible label and expand')
             vendor=cdp.evaluate("(()=>{const h=document.querySelector('.w5-plot-host');const i=window.echarts?.getInstanceByDom(h);return {version:window.echarts?.version||null,renderer:i?.getZr()?.painter?.getType?.()||null,svg:!!h?.querySelector('svg')}})()")
-            assert vendor=={'version':'5.6.0','renderer':'svg','svg':True},'Local ECharts SVG renderer not active: '+str(vendor)
+            assert vendor=={'version':'6.1.0','renderer':'svg','svg':True},'Local ECharts SVG renderer not active: '+str(vendor)
             passed('actual pinned ECharts SVG renderer',version=vendor['version'])
             b.click(cdp,'[data-period="7"]')
             b.wait_for(lambda:cdp.evaluate("document.querySelector('[data-period=\"7\"]').getAttribute('aria-pressed')==='true'&&document.querySelector('.w5-filter-status').innerText.includes('События с')"),'7-day analytics results')

@@ -190,7 +190,7 @@ def analytics_membership(cdp,db,ids,periods=(7,30,90),public=False):
     current=cdp.evaluate("Array.from(document.querySelectorAll('.w5-primary-plot .w5-bucket-value'),n=>n.innerText)")
     assert sum(int(''.join(v.split())) for v in current)==len(ids),'Wrong current membership visible count'
     renderer=cdp.evaluate("(()=>{const h=document.querySelector('.w5-primary-plot .w5-plot-host'),i=window.echarts?.getInstanceByDom(h);return {version:window.echarts?.version||null,renderer:i?.getZr()?.painter?.getType?.()||null,svg:!!h?.querySelector('svg')}})()")
-    assert renderer=={'version':'5.6.0','renderer':'svg','svg':True},'Pinned local ECharts SVG not active'
+    assert renderer=={'version':'6.1.0','renderer':'svg','svg':True},'Pinned local ECharts SVG not active'
     end=dt.date.today()
     # Read the UTC date shown by the actual workspace, not a local-time assumption.
     stamp=cdp.evaluate("document.querySelector('.w5-date strong').innerText")

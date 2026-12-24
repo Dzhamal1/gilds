@@ -16,12 +16,13 @@ class AnalyticsRoutes(unittest.TestCase):
 
     def test_local_chart_asset_exact_whitelist(self):
         import hashlib
-        path='/vendor/echarts.common-5.6.0.min.js'
+        path='/vendor/echarts.common-6.1.0.min.js'
         code, data=self.call(path)
         self.assertEqual(code, 200)
-        self.assertEqual(hashlib.sha256(data).hexdigest(), '55974cf42cc160e6cf9099cd3ed8cdedfaa9779919fcee7e2272c85f6ca30e27')
+        self.assertEqual(hashlib.sha256(data).hexdigest(), '61f13280aba3161f77fc801bf5f9c786f55f10432153a0683fc5cc0700b013d5')
         self.assertEqual(self.call('/design.css')[0],200)
         self.assertEqual(self.call('/vendor/unknown.js')[0],404)
+        self.assertEqual(self.call('/vendor/echarts.common-5.6.0.min.js')[0],404)
         self.assertEqual(self.call('/vendor/echarts-LICENSE.txt')[0],404)
 
     def test_scoped_http_surface_and_old_mode(self):

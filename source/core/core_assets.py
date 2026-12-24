@@ -50,7 +50,7 @@ PART02_ASSETS={
  '/workspace5.css':('workspace5.css','text/css; charset=utf-8'),
  '/workspace5.js':('workspace5.js','application/javascript; charset=utf-8'),
  '/workspace5_plots.js':('workspace5_plots.js','application/javascript; charset=utf-8'),
- '/vendor/echarts.common-5.6.0.min.js':('vendor/echarts.common-5.6.0.min.js','application/javascript; charset=utf-8'),
+ '/vendor/echarts.common-6.1.0.min.js':('vendor/echarts.common-6.1.0.min.js','application/javascript; charset=utf-8'),
  '/vendor/golos-text-cyrillic-wght-normal.woff2':('vendor/golos-text-cyrillic-wght-normal.woff2','font/woff2'),
  '/vendor/golos-text-cyrillic-ext-wght-normal.woff2':('vendor/golos-text-cyrillic-ext-wght-normal.woff2','font/woff2'),
  '/vendor/golos-text-latin-wght-normal.woff2':('vendor/golos-text-latin-wght-normal.woff2','font/woff2'),

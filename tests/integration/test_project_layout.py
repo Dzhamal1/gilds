@@ -46,7 +46,7 @@ class ProjectLayoutTests(unittest.TestCase):
         self.assertEqual(len(set(assets.values())), len(assets))
         self.assertEqual(layout.web_file('suite.html'),root/'shell/suite.html')
         self.assertEqual(layout.web_file('org.js'),root/'modules/organization/org.js')
-        self.assertTrue(layout.web_file('vendor/echarts.common-5.6.0.min.js').is_file())
+        self.assertTrue(layout.web_file('vendor/echarts.common-6.1.0.min.js').is_file())
         for name in ('../wizard.py','unknown.js','modules/organization/org.js'):
             with self.subTest(name=name),self.assertRaises(KeyError):layout.web_file(name)
 
