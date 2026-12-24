@@ -26,7 +26,7 @@
   function submit(text){const b=h('button',text,'primary');b.type='submit';return b;}
   function message(text,kind='info'){const n=h('p',text,'org-message '+kind);n.setAttribute('role',kind==='error'?'alert':'status');return n;}
   function heading(text){const n=h('h2',text);n.tabIndex=-1;return n;}
-  async function render(container,{api,token,role,notify=()=>{}}){
+  async function render(container,{api,token,role,notify=()=>{},openContracts,openObjects,initialId}){
     const roleId=typeof role==='object'?role.id:role;
     const root=h('section',null,'org-view panel');container.replaceChildren(root);let revision=0,search='';
     const errText=e=>e&&e.message?e.message:'Не удалось выполнить операцию. Повторите попытку.';
@@ -48,7 +48,7 @@
     function tabs(node,sections,initial){const bar=h('div',null,'org-tabs');bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Разделы карточки');const content=h('div',null,'org-tab-content');content.id='org-tab-content';content.setAttribute('role','tabpanel');const buttons=[];
       function activate(i,focus=false){buttons.forEach((b,j)=>{b.setAttribute('aria-selected',String(j===i));b.tabIndex=j===i?0:-1;});content.setAttribute('aria-labelledby',buttons[i].id);content.replaceChildren();sections[i][1](content);if(focus)buttons[i].focus();}
       sections.forEach(([title],i)=>{const b=btn(title,()=>activate(i));b.className='org-tab';b.id='org-tab-'+i;b.setAttribute('role','tab');b.setAttribute('aria-controls',content.id);b.addEventListener('keydown',e=>{let j;if(e.key==='ArrowRight')j=(i+1)%sections.length;else if(e.key==='ArrowLeft')j=(i+sections.length-1)%sections.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=sections.length-1;else return;e.preventDefault();activate(j,true);});buttons.push(b);bar.append(b);});add(node,bar,content);const i=sections.findIndex(x=>x[0]===initial);activate(i<0?0:i);}
-    function detail(d,initial='Общие сведения'){const data=d.data||{},caps=d.capabilities||{};const title=heading(d.title??('Карточка №'+d.id));const toolbar=h('div',null,'org-toolbar');toolbar.append(btn('К списку',()=>list()));if(caps.edit===true)toolbar.append(btn('Редактировать',()=>form(d),'primary'));if(caps.request===true)toolbar.append(btn('Подать заявку',()=>request(d)));if(caps.upload===true)toolbar.append(btn('Прикрепить файл',()=>fileForm(d)));
+    function detail(d,initial='Общие сведения'){const data=d.data||{},caps=d.capabilities||{};const title=heading(d.title??('Карточка №'+d.id));const toolbar=h('div',null,'org-toolbar');toolbar.append(btn('К списку',()=>list()));if(roleId!=='uit'&&openContracts)toolbar.append(btn('Договоры организации',()=>openContracts(d.id)));if(roleId!=='uit'&&openObjects)toolbar.append(btn('Объекты организации',()=>openObjects(d.id)));if(caps.edit===true)toolbar.append(btn('Редактировать',()=>form(d),'primary'));if(caps.request===true)toolbar.append(btn('Подать заявку',()=>request(d)));if(caps.upload===true)toolbar.append(btn('Прикрепить файл',()=>fileForm(d)));
       const meta=visibleRows(d,roleId==='member'?['id','version','quality','archived']:['id','version','status','quality','archived']);const contents=h('div');const sections=[['Общие сведения',p=>dataRows(p,data,overview)]];
       if(has(data,leader))sections.push(['Руководитель',p=>dataRows(p,data,leader)]);
       if(has(data,liability))sections.push(['Уровни ответственности',p=>dataRows(p,data,liability)]);
@@ -78,7 +78,7 @@
       f.addEventListener('submit',async e=>{e.preventDefault();if(save.disabled)return;feedback.replaceChildren();save.disabled=true;try{const file=input.files[0];if(!file||file.size<1||file.size>256*1024||!/[.](pdf|txt)$/i.test(file.name))throw Error('Выберите непустой TXT или PDF размером до 256 КБ.');const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));const next=await api('/api/organizations/'+encodeURIComponent(d.id)+'/files','POST',{version:d.version,name:file.name,mime:/[.]pdf$/i.test(file.name)?'application/pdf':'text/plain',content_b64:btoa(binary),visibility:visibility.value,reason:reason.value.trim()});detail(next,'Файлы');tell('Файл прикреплён');}catch(ex){if(isDenied(ex)){await list();return;}feedback.append(message(errText(ex),'error'));}finally{save.disabled=false;}});
       show(title,message('Только учебные файлы. Содержимое выдаётся после отдельной серверной проверки доступа.'),f);title.focus();}
     async function download(id,file){try{const response=await fetch('/api/organizations/'+encodeURIComponent(id)+'/files/'+encodeURIComponent(file.id),{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'same-origin'});if(!response.ok){const e=new Error('Файл недоступен.');e.status=response.status;throw e;}const blob=await response.blob();if(!root.isConnected)return;const url=URL.createObjectURL(blob);const a=h('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){tell(errText(e),true);if(isDenied(e))await open(id,'Файлы');}}
-    await list();
+    if(initialId!=null)await open(initialId);else await list();
   }
   window.OrganizationUI=Object.freeze({render});
 })();

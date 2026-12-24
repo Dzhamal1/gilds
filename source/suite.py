@@ -18,14 +18,20 @@ MODULES=[
  ('admin-config','Настройки УИТ','Шаблоны отчётов и диагностика'),
  ('member','Личный кабинет члена','Профиль, договоры, обращения, самоконтроль')]
 CLOSED=automation.CLOSED
+def part03_enabled():
+ return os.environ.get("GUILD_PART03")=="1"
+
 def part02_enabled():
- return os.environ.get("GUILD_PART02")=="1"
+ return os.environ.get("GUILD_PART02")=="1" or part03_enabled()
 
 def init():
  admin_config.init()
  if part02_enabled():
   import organization
   organization.init()
+ if part03_enabled():
+  import contracts
+  contracts.init()
  with app.connect() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS suite_account_audit(id INTEGER PRIMARY KEY, actor TEXT NOT NULL, target TEXT NOT NULL, action TEXT NOT NULL, stamp TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE IF NOT EXISTS suite_import_audit(id INTEGER PRIMARY KEY, staged INTEGER NOT NULL REFERENCES staged_import(id), actor TEXT NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL, entry INTEGER REFERENCES entries(id), stamp TEXT DEFAULT CURRENT_TIMESTAMP);''')
 
@@ -176,7 +182,9 @@ PART02_ASSETS={
  '/suite.css':('suite.css','text/css; charset=utf-8'),
  '/suite.js':('suite.js','application/javascript; charset=utf-8'),
  '/org.css':('org.css','text/css; charset=utf-8'),
- '/org.js':('org.js','application/javascript; charset=utf-8')
+ '/org.js':('org.js','application/javascript; charset=utf-8'),
+ '/contracts.css':('contracts.css','text/css; charset=utf-8'),
+ '/contracts.js':('contracts.js','application/javascript; charset=utf-8')
 }
 LOGIN_FAILURES={}
 LOGIN_LOCK=threading.Lock()
@@ -202,23 +210,35 @@ class Handler(admin_config.Handler):
     self._part02_login_address=address
    return portal.Handler.do_POST(self)
   is_org=p=='/api/organizations' or p.startswith('/api/organizations/')
+  is_contract=part03_enabled() and any(p==prefix or p.startswith(prefix+'/') for prefix in ('/api/contracts','/api/objects'))
   is_dash=method=='GET' and p=='/api/suite/dashboard'
   is_password=method=='POST' and p=='/api/suite/password'
-  if not (is_org or is_dash or is_password):return self.part02_error()
+  if not (is_org or is_contract or is_dash or is_password):return self.part02_error()
   try:
    with app.connect() as c:
     u=self.user(c)
     if not u:return self.send(401,{'error':'Войдите в систему'})
+    if is_contract:
+     import contracts as target_module
+    else:target_module=organization
     if is_dash:
      result=organization.get(c,u,'/api/organizations',{})
      if not result or result[0]!=200:return self.part02_error(403)
      listing=result[1]; role=portal.ROLES[u['role']]
      out={'part02':True,'login':u['login'],'role':role['name'],'role_id':role['id'],'restricted':True,'counts':[{'registry':1,'name':'Организации','count':listing['total'],'open':sum(not x.get('archived',False) for x in listing['items'])}],'signals':[],'signal_count':0,'modules':[]}
-     result=(200,out)
-    elif method=='GET':result=organization.get(c,u,p,parse_qs(url.query))
+     if part03_enabled():
+      import contracts
+      out['part03']=True
+      for reg,name,path in [(4,'Договоры','/api/contracts'),(5,'Объекты','/api/objects')]:
+       cr=contracts.get(c,u,path,{})
+       if cr is not None and cr[0]==200:
+        listing=cr[1];out['counts'].append({'registry':reg,'name':name,'count':listing['total'],'open':sum(x.get('workflow')!='archived' for x in listing['items'])})
+      result=(200,out)
+     else:result=(200,out)
+    elif method=='GET':result=target_module.get(c,u,p,parse_qs(url.query))
     else:
      d=self.body();c.execute('BEGIN IMMEDIATE')
-     result=(200,change_password(c,u,d)) if is_password else organization.post(c,u,p,d)
+     result=(200,change_password(c,u,d)) if is_password else target_module.post(c,u,p,d)
    if result is None:return self.part02_error()
    if len(result)==4:
     status,data,mime,filename=result

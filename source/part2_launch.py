@@ -5,37 +5,47 @@ import base64, json, os, pathlib, secrets, sqlite3
 from contextlib import closing
 
 MARKER = 'gilds-part02-synthetic-v1'
+PART3_MARKER = 'gilds-part03-synthetic-v1'
 DB_NAME = 'pilot-part02.sqlite3'
 
 
-def configure_offline(db, part2=False):
+def configure_offline(db, part2=False, part3=False):
     os.environ['GUILD_DB'] = str(db)
     os.environ['GUILD_PILOT_OFFLINE'] = '1'
     for key in list(os.environ):
         if key.startswith('GUILD_AI_') or key == 'GUILD_TOKEN':
             os.environ.pop(key, None)
-    if part2:
+    if part2 or part3:
         os.environ['GUILD_PART02'] = '1'
     else:
         os.environ.pop('GUILD_PART02', None)
+    if part3:
+        os.environ['GUILD_PART03'] = '1'
+    else:
+        os.environ.pop('GUILD_PART03', None)
 
 
-def validate_database(db, part2=False, initializing=False):
-    """Never use Part 2 data through the legacy handlers, or vice versa."""
+def validate_database(db, part2=False, initializing=False, part3=False):
+    """Require the exclusive marker for the explicitly selected training mode."""
     db = pathlib.Path(db)
     if db.is_symlink():
         raise RuntimeError('Запрещено использовать базу по символической ссылке')
     if not db.exists():
-        if part2 and not initializing:
-            raise RuntimeError('Сначала создайте отдельную учебную базу части 2')
+        if (part2 or part3) and not initializing:
+            raise RuntimeError('Сначала создайте отдельную учебную базу выбранной части')
         return
     if not db.is_file():
         raise RuntimeError('Ожидался файл отдельной учебной базы')
     with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro', uri=True)) as c:
-        has_marker = bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='part2_training'").fetchone())
-        is_part2 = has_marker and bool(c.execute('SELECT 1 FROM part2_training WHERE marker=?',(MARKER,)).fetchone())
-        if has_marker != part2 or (part2 and not is_part2):
+        markers={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE name IN ('part2_training','part3_training')")}
+        expected={'part3_training'} if part3 else {'part2_training'} if part2 else set()
+        if markers != expected:
             raise RuntimeError('База не соответствует режиму запуска; выберите отдельный стенд')
+        if expected:
+            # Table name is chosen exclusively from fixed constants above.
+            table=next(iter(expected)); marker=PART3_MARKER if part3 else MARKER
+            if not c.execute(f'SELECT 1 FROM {table} WHERE marker=?',(marker,)).fetchone():
+                raise RuntimeError('Неверная метка учебной базы')
 
 
 def checksum_inn(prefix):
@@ -46,27 +56,29 @@ def checksum_ogrn(prefix):
     return prefix+str(int(prefix)%11%10)
 
 
-def seed(c):
+def seed(c, part3=False):
     """Create two expressly fictitious member profiles and eight distinct logins."""
     import app, portal, member, organization
-    c.execute('CREATE TABLE part2_training(marker TEXT PRIMARY KEY NOT NULL)')
-    c.execute('INSERT INTO part2_training VALUES(?)',(MARKER,))
+    phase=3 if part3 else 2
+    if not part3:
+        c.execute('CREATE TABLE part2_training(marker TEXT PRIMARY KEY NOT NULL)')
+        c.execute('INSERT INTO part2_training VALUES(?)',(MARKER,))
     ids={}
     for index,key,label in [(1,'a','А'),(2,'b','Б')]:
-        d={'registry_number':f'DEMO-PART2-{label}', 'inn':checksum_inn(f'00000000{index}'),
+        d={'registry_number':f'DEMO-PART{phase}-{label}', 'inn':checksum_inn(f'00000000{index}'),
            'ogrn':checksum_ogrn(f'00000000000{index}'), 'short_name':f'Учебная организация {label}',
            'subject_type':'organization','kpp':f'00000000{index}','address':f'Вымышленный адрес, участок {label}',
            'region':'Учебный регион','phone':f'+7000000000{index}', 'email':f'example-{key}@training.invalid',
            'director':f'Вымышленный Руководитель {label}','director_position':'Руководитель (учебный)',
            'director_date':'2026-01-01','level_vv':index,'level_odo':index,
            'member_status':'Действующий','member_since':'2026-01-01','member_decision':f'УЧЕБНОЕ-РЕШЕНИЕ-{index}',
-           'source':'Вымышленная локальная карточка части 2','external_id':f'DEMO-PART2-{index}',
+           'source':f'Вымышленная локальная карточка части {phase}','external_id':f'DEMO-PART{phase}-{index}',
            'acquired_at':'2026-12-01','verified_at':'2026-12-02','responsible':'АПУ (учебное назначение)',
            'quality':'подтверждено','activities':'Учебный вид деятельности','founders':f'Вымышленный Учредитель {label}'}
         org=organization.seed(c,f'УЧЕБНАЯ ОРГАНИЗАЦИЯ {label}',d);ids[key]=org
         for reg,title,data in [(9,f'Учебная запись НРС {label}',{'organization':org,'nrs_number':f'DEMO-NRS-{index}','specialty':'Учебная специальность'}),
                                (20,f'Учебный взнос {label}',{'organization':org,'period':'2026-12','accrued':str(index*1000),'paid':str(index*800)})]:
-            rid=app.create(c,{'registry':reg,'title':title,'source':'Синтетические данные части 2','data':data})
+            rid=app.create(c,{'registry':reg,'title':title,'source':f'Синтетические данные части {phase}','data':data})
             row=c.execute('SELECT data FROM entries WHERE id=?',(rid,)).fetchone()
             payload=json.loads(row['data']);payload.update({'quality':'подтверждено','verified_at':'2026-12-02'})
             c.execute("UPDATE entries SET data=?,status='Подтверждено' WHERE id=?",(json.dumps(payload,ensure_ascii=False),rid))
@@ -88,7 +100,7 @@ def seed(c):
             text=f'ВЫМЫШЛЕННЫЙ УЧЕБНЫЙ ДОКУМЕНТ {label}, {visibility}. Никаких реальных сведений.'
             status,out=organization.post(c,{'login':apu[key],'role':'apu'},f'/api/organizations/{org}/files',
                 {'version':version,'name':f'training-{key}-{visibility}.txt','mime':'text/plain',
-                 'content_b64':base64.b64encode(text.encode()).decode(),'visibility':visibility,'reason':'Подготовка синтетического стенда части 2'})
+                 'content_b64':base64.b64encode(text.encode()).decode(),'visibility':visibility,'reason':f'Подготовка синтетического стенда части {phase}'})
             if status!=200: raise RuntimeError('Не удалось подготовить учебный файл')
             version=out['version']
     return credentials
