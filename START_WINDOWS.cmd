@@ -7,13 +7,13 @@ cd /d "%~dp0" || goto failed
 if not exist wizard.py goto failed
 where py >nul 2>nul
 if errorlevel 1 (
-  python wizard.py --part4 %*
+  python wizard.py --part5 %*
 ) else (
-  py -3 wizard.py --part4 %*
+  py -3 wizard.py --part5 %*
 )
 if errorlevel 1 goto failed
 goto end
 :failed
-echo Installation stopped. Check Python 3.10+ and pilot-work-part04.
+echo Installation stopped. Check Python 3.10+ and pilot-work-part05.
 :end
 pause

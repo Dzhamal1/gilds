@@ -5,50 +5,55 @@ import base64, json, os, pathlib, secrets, sqlite3
 from contextlib import closing
 
 MARKER = 'gilds-part02-synthetic-v1'
+PART5_MARKER = 'gilds-part05-synthetic-v1'
 PART4_MARKER = 'gilds-part04-synthetic-v1'
 PART3_MARKER = 'gilds-part03-synthetic-v1'
 DB_NAME = 'pilot-part02.sqlite3'
 
 
-def configure_offline(db, part2=False, part3=False, part4=False):
+def configure_offline(db, part2=False, part3=False, part4=False, part5=False):
     os.environ['GUILD_DB'] = str(db)
     os.environ['GUILD_PILOT_OFFLINE'] = '1'
     for key in list(os.environ):
         if key.startswith('GUILD_AI_') or key == 'GUILD_TOKEN':
             os.environ.pop(key, None)
-    if part2 or part3 or part4:
+    if part2 or part3 or part4 or part5:
         os.environ['GUILD_PART02'] = '1'
     else:
         os.environ.pop('GUILD_PART02', None)
-    if part3 or part4:
+    if part3 or part4 or part5:
         os.environ['GUILD_PART03'] = '1'
     else:
         os.environ.pop('GUILD_PART03', None)
-    if part4:
+    if part4 or part5:
         os.environ['GUILD_PART04'] = '1'
     else:
         os.environ.pop('GUILD_PART04', None)
+    if part5:
+        os.environ['GUILD_PART05'] = '1'
+    else:
+        os.environ.pop('GUILD_PART05', None)
 
 
-def validate_database(db, part2=False, initializing=False, part3=False, part4=False):
+def validate_database(db, part2=False, initializing=False, part3=False, part4=False, part5=False):
     """Require the exclusive marker for the explicitly selected training mode."""
     db = pathlib.Path(db)
     if db.is_symlink():
         raise RuntimeError('Запрещено использовать базу по символической ссылке')
     if not db.exists():
-        if (part2 or part3 or part4) and not initializing:
+        if (part2 or part3 or part4 or part5) and not initializing:
             raise RuntimeError('Сначала создайте отдельную учебную базу выбранной части')
         return
     if not db.is_file():
         raise RuntimeError('Ожидался файл отдельной учебной базы')
     with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro', uri=True)) as c:
-        markers={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE name IN ('part2_training','part3_training','part4_training')")}
-        expected={'part4_training'} if part4 else {'part3_training'} if part3 else {'part2_training'} if part2 else set()
+        markers={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE name IN ('part2_training','part3_training','part4_training','part5_training')")}
+        expected={'part5_training'} if part5 else {'part4_training'} if part4 else {'part3_training'} if part3 else {'part2_training'} if part2 else set()
         if markers != expected:
             raise RuntimeError('База не соответствует режиму запуска; выберите отдельный стенд')
         if expected:
             # Table name is chosen exclusively from fixed constants above.
-            table=next(iter(expected)); marker=PART4_MARKER if part4 else PART3_MARKER if part3 else MARKER
+            table=next(iter(expected)); marker=PART5_MARKER if part5 else PART4_MARKER if part4 else PART3_MARKER if part3 else MARKER
             if c.execute(f'SELECT marker FROM {table} LIMIT 2').fetchall() != [(marker,)]:
                 raise RuntimeError('Неверная метка учебной базы')
 

@@ -19,7 +19,7 @@ class Reject(Exception):
     def __init__(self,status,message): self.status,self.message=status,message
 
 def fail(status,message): raise Reject(status,message)
-def part4():return os.environ.get('GUILD_PART04')=='1'
+def part4():return os.environ.get('GUILD_PART04')=='1' or os.environ.get('GUILD_PART05')=='1'
 def policy():
     import access
     return access

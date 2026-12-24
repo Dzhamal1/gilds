@@ -18,8 +18,11 @@ MODULES=[
  ('admin-config','Настройки УИТ','Шаблоны отчётов и диагностика'),
  ('member','Личный кабинет члена','Профиль, договоры, обращения, самоконтроль')]
 CLOSED=automation.CLOSED
+def part05_enabled():
+ return os.environ.get("GUILD_PART05")=="1"
+
 def part04_enabled():
- return os.environ.get("GUILD_PART04")=="1"
+ return os.environ.get("GUILD_PART04")=="1" or part05_enabled()
 
 def part03_enabled():
  return os.environ.get("GUILD_PART03")=="1" or part04_enabled()
@@ -192,7 +195,9 @@ PART02_ASSETS={
  '/contracts.css':('contracts.css','text/css; charset=utf-8'),
  '/contracts.js':('contracts.js','application/javascript; charset=utf-8'),
  '/access_ui.css':('access_ui.css','text/css; charset=utf-8'),
- '/access_ui.js':('access_ui.js','application/javascript; charset=utf-8')
+ '/access_ui.js':('access_ui.js','application/javascript; charset=utf-8'),
+ '/workspace5.css':('workspace5.css','text/css; charset=utf-8'),
+ '/workspace5.js':('workspace5.js','application/javascript; charset=utf-8')
 }
 LOGIN_FAILURES={}
 LOGIN_LOCK=threading.Lock()
@@ -213,7 +218,9 @@ class Handler(admin_config.Handler):
    name,mime=PART02_ASSETS[p]
    path=app.ROOT/name
    if not path.is_file():return self.part02_error()
-   return self.send(200,path.read_bytes(),mime)
+   content=path.read_bytes()
+   if p=='/' and part05_enabled():content=content.replace(b'<body>',b'<body data-mode="part05" class="part05">',1)
+   return self.send(200,content,mime)
   if part04_enabled() and method=='POST' and p=='/api/logout' and self.path==p:
    import access
    with app.connect() as c:
@@ -232,9 +239,10 @@ class Handler(admin_config.Handler):
   is_access=part04_enabled() and p.startswith('/api/access/')
   is_org=p=='/api/organizations' or p.startswith('/api/organizations/')
   is_contract=part03_enabled() and any(p==prefix or p.startswith(prefix+'/') for prefix in ('/api/contracts','/api/objects'))
+  is_workspace5=part05_enabled() and method=='GET' and (p in {'/api/workspace5/dashboard','/api/workspace5/search'} or re.fullmatch(r'/api/workspace5/organization/[1-9][0-9]{0,15}',p) is not None)
   is_dash=method=='GET' and p=='/api/suite/dashboard'
   is_password=method=='POST' and p=='/api/suite/password'
-  if not (is_access or is_org or is_contract or is_dash or is_password):return self.part02_error()
+  if not (is_access or is_org or is_contract or is_workspace5 or is_dash or is_password):return self.part02_error()
   try:
    with app.connect() as c:
     # Part4 identity may log expiry; establish the mutation transaction before
@@ -254,6 +262,8 @@ class Handler(admin_config.Handler):
     u=self.user(c)
     if not u:return self.send(403 if part04_enabled() else 401,{'error':'Выберите действующую роль' if part04_enabled() else 'Войдите в систему'})
     if is_access:target_module=access
+    elif is_workspace5:
+     import workspace5 as target_module
     elif is_contract:
      import contracts as target_module
     else:target_module=organization
@@ -271,6 +281,7 @@ class Handler(admin_config.Handler):
         listing=cr[1];out['counts'].append({'registry':reg,'name':name,'count':listing['total'],'open':sum(x.get('workflow')!='archived' for x in listing['items'])})
       if part04_enabled():
        out['part04']=True
+       if part05_enabled():out['part05']=True
        view=access.my_view(c,u['login'],u['role'])
        out['access_roles']=access.roles_for(c,u['login'])
        out['access_notices']=view.get('notices',[])

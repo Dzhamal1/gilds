@@ -8,18 +8,18 @@ DB_NAME='pilot-part04.sqlite3'
 MARKER=part2_launch.PART4_MARKER
 
 
-def seed(c):
+def seed(c,part5=False):
     import access, portal, organization
-    c.execute('CREATE TABLE part4_training(marker TEXT PRIMARY KEY NOT NULL)')
-    c.execute('INSERT INTO part4_training VALUES(?)',(MARKER,))
+    if not part5:
+        c.execute('CREATE TABLE part4_training(marker TEXT PRIMARY KEY NOT NULL)')
+        c.execute('INSERT INTO part4_training VALUES(?)',(MARKER,))
     # Build the trusted previous synthetic fixture using its original validation;
     # Part 4 business calls require appointments and those are seeded afterwards.
-    old=os.environ.pop('GUILD_PART04',None)
+    old={k:os.environ.pop(k) for k in ('GUILD_PART04','GUILD_PART05') if k in os.environ}
     try:
         credentials=part3_launch.seed(c,part4=True)
     finally:
-        if old is not None:
-            os.environ['GUILD_PART04']=old
+        os.environ.update(old)
     def by_label(label):
         return next(x['login'] for x in credentials if x['label']==label)
     org_a,org_b=(c.execute('SELECT organization FROM member_accounts WHERE login=?',(by_label(label),)).fetchone()[0] for label in ('Член А','Член Б'))
