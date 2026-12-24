@@ -1,6 +1,6 @@
 """Unified local workspace, registry overview and account administration. No external services."""
-import json,re,secrets,sqlite3,datetime,html
-from urllib.parse import urlparse
+import json,re,secrets,sqlite3,datetime,html,os,time,threading
+from urllib.parse import urlparse,parse_qs,quote
 import app,portal,admin_config,member,staff,automation,ai_center,release4
 
 MODULES=[
@@ -18,8 +18,14 @@ MODULES=[
  ('admin-config','Настройки УИТ','Шаблоны отчётов и диагностика'),
  ('member','Личный кабинет члена','Профиль, договоры, обращения, самоконтроль')]
 CLOSED=automation.CLOSED
+def part02_enabled():
+ return os.environ.get("GUILD_PART02")=="1"
+
 def init():
  admin_config.init()
+ if part02_enabled():
+  import organization
+  organization.init()
  with app.connect() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS suite_account_audit(id INTEGER PRIMARY KEY, actor TEXT NOT NULL, target TEXT NOT NULL, action TEXT NOT NULL, stamp TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE IF NOT EXISTS suite_import_audit(id INTEGER PRIMARY KEY, staged INTEGER NOT NULL REFERENCES staged_import(id), actor TEXT NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL, entry INTEGER REFERENCES entries(id), stamp TEXT DEFAULT CURRENT_TIMESTAMP);''')
 
@@ -165,13 +171,79 @@ def embedded(name):
  parent.postMessage({type:'guild-module-ready'},location.origin);
  </script>"""
  return (content+style+script).encode('utf-8')
+PART02_ASSETS={
+ '/':('suite.html','text/html; charset=utf-8'),
+ '/suite.css':('suite.css','text/css; charset=utf-8'),
+ '/suite.js':('suite.js','application/javascript; charset=utf-8'),
+ '/org.css':('org.css','text/css; charset=utf-8'),
+ '/org.js':('org.js','application/javascript; charset=utf-8')
+}
+LOGIN_FAILURES={}
+LOGIN_LOCK=threading.Lock()
+
 class Handler(admin_config.Handler):
+ def part02_error(self,status=404):
+  return self.send(status,{'error':'Раздел недоступен в части 2' if status==404 else 'Нет доступа'})
+ def part02_dispatch(self,method):
+  import organization
+  url=urlparse(self.path); p=url.path
+  if method=='GET' and p in PART02_ASSETS:
+   name,mime=PART02_ASSETS[p]
+   path=app.ROOT/name
+   if not path.is_file():return self.part02_error()
+   return self.send(200,path.read_bytes(),mime)
+  if method=='POST' and p in {'/api/login','/api/logout'} and self.path==p:
+   if p=='/api/login':
+    address=self.client_address[0]; now=time.monotonic()
+    with LOGIN_LOCK:
+     failures=[stamp for stamp in LOGIN_FAILURES.get(address,[]) if now-stamp<60]
+     LOGIN_FAILURES[address]=failures
+     if len(failures)>=8:return self.send(429,{'error':'Слишком много попыток. Повторите через минуту.'})
+    self._part02_login_address=address
+   return portal.Handler.do_POST(self)
+  is_org=p=='/api/organizations' or p.startswith('/api/organizations/')
+  is_dash=method=='GET' and p=='/api/suite/dashboard'
+  is_password=method=='POST' and p=='/api/suite/password'
+  if not (is_org or is_dash or is_password):return self.part02_error()
+  try:
+   with app.connect() as c:
+    u=self.user(c)
+    if not u:return self.send(401,{'error':'Войдите в систему'})
+    if is_dash:
+     result=organization.get(c,u,'/api/organizations',{})
+     if not result or result[0]!=200:return self.part02_error(403)
+     listing=result[1]; role=portal.ROLES[u['role']]
+     out={'part02':True,'login':u['login'],'role':role['name'],'role_id':role['id'],'restricted':True,'counts':[{'registry':1,'name':'Организации','count':listing['total'],'open':sum(not x.get('archived',False) for x in listing['items'])}],'signals':[],'signal_count':0,'modules':[]}
+     result=(200,out)
+    elif method=='GET':result=organization.get(c,u,p,parse_qs(url.query))
+    else:
+     d=self.body();c.execute('BEGIN IMMEDIATE')
+     result=(200,change_password(c,u,d)) if is_password else organization.post(c,u,p,d)
+   if result is None:return self.part02_error()
+   if len(result)==4:
+    status,data,mime,filename=result
+    self._attachment_filename=quote(str(filename),safe='')
+    return self.send(status,data,mime)
+   return self.send(result[0],result[1])
+  except PermissionError:return self.part02_error(403)
+  except (ValueError,TypeError,KeyError,AttributeError,sqlite3.Error):
+   return self.send(400,{'error':'Некорректные данные или недоступная операция'})
+ def do_HEAD(self):
+  if part02_enabled():return self.part02_error()
+  return super().do_HEAD()
  def send(self,status,data,typ='application/json; charset=utf-8'):
   b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode()
-  self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Frame-Options','SAMEORIGIN');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");self.end_headers();self.wfile.write(b)
+  login_address=getattr(self,'_part02_login_address',None)
+  if login_address and status in (400,401):
+   with LOGIN_LOCK:LOGIN_FAILURES.setdefault(login_address,[]).append(time.monotonic())
+  self.send_response(status)
+  if getattr(self,'_attachment_filename',None):
+   self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+self._attachment_filename)
+  self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Frame-Options','SAMEORIGIN');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");self.end_headers();self.wfile.write(b)
  def do_GET(self):
+  if part02_enabled():return self.part02_dispatch("GET")
   p=urlparse(self.path).path
-  files={'/':('suite.html','text/html; charset=utf-8'),'/suite.css':('suite.css','text/css; charset=utf-8'),'/suite.js':('suite.js','application/javascript; charset=utf-8'),'/legacy-portal':('portal.html','text/html; charset=utf-8')}
+  files=PART02_ASSETS|{'/legacy-portal':('portal.html','text/html; charset=utf-8')}
   if p in files:
    f,m=files[p];return self.send(200,(app.ROOT/f).read_bytes(),m)
   if p.startswith('/module/'):
@@ -190,6 +262,7 @@ class Handler(admin_config.Handler):
    return self.send(200,out)
   except PermissionError:return self.send(403,{'error':'Нет доступа'})
  def do_POST(self):
+  if part02_enabled():return self.part02_dispatch("POST")
   actions={'/api/suite/account':account_action,'/api/suite/password':change_password,'/api/suite/assistant':assistant,'/api/suite/import-batch':import_batch,'/api/suite/import-review':import_review}
   if self.path not in actions:return super().do_POST()
   try:

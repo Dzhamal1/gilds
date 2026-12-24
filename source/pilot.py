@@ -7,10 +7,19 @@ p.add_argument('action',choices=['init','serve','test','backup'])
 p.add_argument('--db',default=str(root/'pilot-data'/'pilot.sqlite3'))
 p.add_argument('--destination')
 p.add_argument('--port',type=int,default=8080)
-a=p.parse_args(); db=pathlib.Path(a.db).resolve()
-if a.action=='test': raise SystemExit(subprocess.call([sys.executable,'-m','unittest','discover','-v'],cwd=root))
+a=p.parse_args(); raw_db=pathlib.Path(a.db)
+if raw_db.is_symlink(): p.error('Use a dedicated non-symlink pilot database')
+db=raw_db.resolve()
+import part2_launch
+if os.getenv('GUILD_PART02')=='1':p.error('Use wizard.py --part2 for Part 2; legacy launcher refused')
+part2_launch.configure_offline(db,part2=False)
+if a.action=='test':
+ os.environ.pop('GUILD_DB',None)
+ raise SystemExit(subprocess.call([sys.executable,'-m','unittest','discover','-v'],cwd=root))
 if not db.name.startswith('pilot'): p.error('Use a dedicated pilot database named pilot*.sqlite3')
-os.environ['GUILD_DB']=str(db)
+try:part2_launch.validate_database(db,part2=False)
+except (RuntimeError,ValueError,OSError) as exc:p.error(str(exc))
+
 import security, portal, suite as member
 if a.action=='init':
  if db.exists(): p.error('Database already exists; initialization refused')
