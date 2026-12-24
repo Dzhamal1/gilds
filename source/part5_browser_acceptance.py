@@ -189,12 +189,27 @@ def login(cdp,url,who):
     result=cdp.call('Page.navigate',url=target)
     assert not result.get('errorText'),'Navigation error'
     wait_for(lambda:cdp.evaluate('location.href==='+json.dumps(target)+"&&document.readyState==='complete'&&!!document.querySelector('#loginForm')&&!document.querySelector('#loginScreen').hidden"),'fresh login screen')
-    fill(cdp,'#login',who['login']);fill(cdp,'#password',who['password']);click(cdp,'#loginForm button')
+    fill(cdp,'#login',who['login']);fill(cdp,'#password',who['password']);click(cdp,'#loginForm button[type=submit],#loginForm button:not([type])')
     wait_for(lambda:cdp.evaluate("!document.querySelector('#workspace').hidden&&document.querySelector('#content').innerText.length>60"),'dashboard')
     assert cdp.evaluate("document.querySelector('#password').value===''"),'Password not cleared'
 
 def logout(cdp):
-    click(cdp,'#logout');wait_for(lambda:cdp.evaluate("!document.querySelector('#loginScreen').hidden"),'logout')
+    if cdp.evaluate("document.body.classList.contains('part05')&&!!document.querySelector('#workspaceExit')"):
+        if not cdp.evaluate("document.querySelector('#profileMenu').open"):
+            click(cdp,'#profileSummary')
+        assert cdp.evaluate("document.querySelector('#workspaceExit').getClientRects().length>0"),'New logout not visible'
+        click(cdp,'#workspaceExit')
+    else:
+        assert cdp.evaluate("document.querySelector('#logout').getClientRects().length>0"),'Logout not visible'
+        click(cdp,'#logout')
+    wait_for(lambda:cdp.evaluate("!document.querySelector('#loginScreen').hidden"),'logout')
+
+def open_role_picker(cdp):
+    if cdp.evaluate("!!document.querySelector('#profileMenu') && !document.querySelector('#profileMenu').open"):
+        click(cdp,'#profileSummary')
+    assert cdp.evaluate("document.querySelector('#roleSwitchButton').getClientRects().length>0"),'Role switch not visible'
+    click(cdp,'#roleSwitchButton')
+
 
 def search(cdp,text):
     fill(cdp,'#workspaceQuery',text)
@@ -207,7 +222,7 @@ def search(cdp,text):
 def dashboard(cdp):
     wait_for(lambda:cdp.evaluate("!!document.querySelector('.w5-dashboard .w5-registry')"),'role dashboard')
     assert cdp.evaluate("!!document.querySelector('.w5-date strong')"),'Missing data date'
-    assert cdp.evaluate("document.querySelectorAll('.w5-chart-row').length>0 && document.querySelectorAll('.w5-bar-svg').length>0"),'Missing rendered chart'
+    wait_for(lambda:cdp.evaluate("document.querySelectorAll('.w5-chart-row').length>0 && !!document.querySelector('.w5-plot-host svg,.w5-bar-svg,.w5-plot-svg')"),'rendered current chart')
     return int(cdp.evaluate("document.querySelectorAll('.w5-registry').length"))
 
 def org_value(db,org_id,key):
@@ -274,7 +289,7 @@ def exercise(cdp,url,db,creds,report,screenshot_dir=None):
         logout(cdp)
     login(cdp,url,by_label('АПУ А / КАУ Б'));dashboard(cdp)
     assert title_a in search(cdp,title_a)
-    click(cdp,'#roleSwitchButton')
+    open_role_picker(cdp)
     wait_for(lambda:cdp.evaluate("!!document.querySelector('#dialog select')"),'role picker')
     fill(cdp,'#dialog select','kau')
     button(cdp,'Переключить','#dialog')

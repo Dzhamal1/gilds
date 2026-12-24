@@ -1,0 +1,31 @@
+{
+  "name": "Apache ECharts",
+  "version": "5.6.0",
+  "license": "Apache-2.0",
+  "registry_metadata": "https://registry.npmjs.org/echarts/5.6.0",
+  "source": "https://registry.npmjs.org/echarts/-/echarts-5.6.0.tgz",
+  "sha512_integrity": "sha512-oTbVTsXfKuEhxftHqL5xprgLoc0k7uScAwtryCgWF6hPYFLRwOUHiFmHGCBKP5NPFNkDVopOieyUqYGH8Fa3kA==",
+  "build": "Official distribution common.min.js (reduced chart set, includes SVG and Canvas renderers); no npm install, no build scripts, no modification.",
+  "files": {
+    "echarts.common-5.6.0.min.js": {
+      "bytes": 664311,
+      "sha256": "55974cf42cc160e6cf9099cd3ed8cdedfaa9779919fcee7e2272c85f6ca30e27",
+      "archive_path": "package/dist/echarts.common.min.js"
+    },
+    "echarts-LICENSE.txt": {
+      "bytes": 11990,
+      "sha256": "634293835b43a6dd2094fa39182a3d9a6b9ca43b7fdb9ac354e8037af2a3093a",
+      "archive_path": "package/LICENSE"
+    },
+    "echarts-NOTICE.txt": {
+      "bytes": 168,
+      "sha256": "fa99ac3af859d0e13166906dc53a73ad34a08898da7e8ae83407275496e9e30c",
+      "archive_path": "package/NOTICE"
+    },
+    "echarts-LICENSE-d3.txt": {
+      "bytes": 1475,
+      "sha256": "e1211892da0b0e0585b7aebe8f98c1274fba15bafe47fa1f4ee8a7a502c06304",
+      "archive_path": "package/licenses/LICENSE-d3"
+    }
+  }
+}

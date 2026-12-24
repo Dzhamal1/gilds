@@ -276,10 +276,10 @@ def notification_visible(c,u,r,scope=None):
 def notice_view(r):
     kind=r['kind'];event=r['event'];msg=(DOC_EVENTS if kind=='document' else TASK_EVENTS).get(event,'Учебное уведомление')
     return {'id':r['id'],'kind':kind,'event':event,'doc_id' if kind=='document' else 'task_id':r['target_id'],'created':r['created'],'read':r['read_at'] is not None,'read_at':r['read_at'],'message':msg}
-def notifications(c,u):
+def notifications(c,u,refresh_due=True):
     scope=TaskReadContext(c)
     sql='SELECT * FROM notifications6 WHERE login=? AND role=? ORDER BY id DESC';params=(u['login'],u['role'])
-    before=c.execute(sql,params).fetchall();due=due_participant_tasks(c,u)
+    before=c.execute(sql,params).fetchall();due=due_participant_tasks(c,u) if refresh_due else []
     # Batch notification target lookup; a notification conveys no independent grant.
     ids=list({r['target_id'] for r in before if r['kind']=='task'});docs={r['target_id'] for r in before if r['kind']=='document'}
     for i in range(0,len(ids),500):
@@ -290,8 +290,8 @@ def notifications(c,u):
     docs.update(t['doc_id'] for t in scope.tasks.values() if t)
     scope.prepare_documents(docs)
     existing={(r['target_id'],r['dedupe']) for r in before if r['kind']=='task'}
-    refresh(c,u,scope,due,existing)
-    rows=[notice_view(r) for r in c.execute(sql,params) if notification_visible(c,u,r,scope)]
+    if refresh_due:refresh(c,u,scope,due,existing)
+    rows=[notice_view(r) for r in (c.execute(sql,params) if refresh_due else before) if notification_visible(c,u,r,scope)]
     return {'items':rows,'unread':sum(not r['read'] for r in rows)}
 def read_notice(c,u,id,d):
     exact(d,set());r=c.execute('SELECT * FROM notifications6 WHERE id=?',(id,)).fetchone()

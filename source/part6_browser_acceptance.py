@@ -69,6 +69,34 @@ def exercise(cdp,url,db,creds,report,screenshot_dir=None):
         assert cdp.evaluate("!!document.querySelector('.structure6 [data-node=sed]')"),'SED structure missing'
         assert cdp.evaluate("document.querySelector('.structure6 [data-current=true]')!==null"),'Current role not highlighted'
         passed('role dashboard and project organigram',role=role)
+        if role=='president':
+            assert cdp.evaluate("document.querySelectorAll('svg[data-structure-diagram] [data-node]').length===19"),'Full SVG organigram missing nodes'
+            assert cdp.evaluate("document.querySelectorAll('svg[data-structure-diagram] path[data-edge]').length===20"),'Routed org connections missing'
+            b.click(cdp,'[data-structure-tool=zoom-in]')
+            assert cdp.evaluate("document.querySelector('svg[data-structure-diagram]').getAttribute('data-zoomed')==='true'"),'Zoom did not update diagram viewbox'
+            b.click(cdp,'[data-structure-tool=fit]')
+            assert cdp.evaluate("document.querySelector('svg[data-structure-diagram]').getAttribute('data-zoomed')==='false'"),'Fit did not restore full structure'
+            passed('SVG organigram full nodes, connections, zoom and fit')
+            b.click(cdp,'#sidebarToggle')
+            b.wait_for(lambda:cdp.evaluate("document.querySelector('#workspace').classList.contains('sidebar-collapsed')"),'collapsed desktop sidebar')
+            assert cdp.evaluate("document.querySelector('#nav button[data-section=dashboard]').getAttribute('aria-label')?.length>0"),'Collapsed icon lacks accessible label'
+            b.click(cdp,'#sidebarToggle')
+            b.wait_for(lambda:cdp.evaluate("!document.querySelector('#workspace').classList.contains('sidebar-collapsed')"),'expanded sidebar')
+            passed('desktop sidebar collapse, accessible label and expand')
+            vendor=cdp.evaluate("(()=>{const h=document.querySelector('.w5-plot-host');const i=window.echarts?.getInstanceByDom(h);return {version:window.echarts?.version||null,renderer:i?.getZr()?.painter?.getType?.()||null,svg:!!h?.querySelector('svg')}})()")
+            assert vendor=={'version':'5.6.0','renderer':'svg','svg':True},'Local ECharts SVG renderer not active: '+str(vendor)
+            passed('actual pinned ECharts SVG renderer',version=vendor['version'])
+            b.click(cdp,'[data-period="7"]')
+            b.wait_for(lambda:cdp.evaluate("document.querySelector('[data-period=\"7\"]').getAttribute('aria-pressed')==='true'&&document.querySelector('.w5-filter-status').innerText.includes('События с')"),'7-day analytics results')
+            assert cdp.evaluate("!document.querySelector('.w5-primary-plot .w5-chart-row')"),'Historical chart wrongly offered current status drilldowns'
+            b.click(cdp,'[data-period="30"]')
+            b.wait_for(lambda:cdp.evaluate("document.querySelector('[data-period=\"30\"]').getAttribute('aria-pressed')==='true'&&document.querySelector('.w5-filter-status').innerText.includes('События с')"),'30-day analytics results')
+            b.click(cdp,'[data-period="90"]')
+            b.wait_for(lambda:cdp.evaluate("document.querySelector('[data-period=\"90\"]').getAttribute('aria-pressed')==='true'&&document.querySelector('.w5-filter-status').innerText.includes('События с')"),'90-day analytics results')
+            b.click(cdp,'[data-period=current]');b.dashboard(cdp)
+            b.fill(cdp,'select[name=direction]','contracts');b.wait_for(lambda:cdp.evaluate("document.querySelector('select[name=direction]').value==='contracts'&&document.querySelector('.w5-filter-status').innerText.includes('Текущий срез')"),'direction filter')
+            b.fill(cdp,'select[name=direction]','all');b.dashboard(cdp)
+            passed('actual historical period buttons and scoped direction selector')
         if screenshot_dir is not None and role in ('president','kau'):
             b.screenshot(cdp,screenshot_dir,role);passed('synthetic dashboard and structure screenshot',role=role)
         docs_list(cdp)
@@ -200,7 +228,7 @@ def exercise(cdp,url,db,creds,report,screenshot_dir=None):
     # Scope is re-evaluated upon role change, not cached in tab.
     b.login(cdp,url,by_label('АПУ А / КАУ Б'));b.dashboard(cdp)
     docs_list(cdp);b.wait_for(lambda:visible_button(cdp,A),'APU assignment')
-    b.click(cdp,'#roleSwitchButton');b.wait_for(lambda:cdp.evaluate("!!document.querySelector('#dialog select')"),'role picker')
+    b.open_role_picker(cdp);b.wait_for(lambda:cdp.evaluate("!!document.querySelector('#dialog select')"),'role picker')
     b.fill(cdp,'#dialog select','kau');b.button(cdp,'Переключить','#dialog')
     b.wait_for(lambda:cdp.evaluate("!document.querySelector('#dialog').open&&!!document.querySelector('.w5-dashboard')"),'role switched')
     docs_list(cdp);b.wait_for(lambda:cdp.evaluate("document.querySelector('#content').innerText.length>60"),'new role data')

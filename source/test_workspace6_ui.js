@@ -9,7 +9,7 @@ const input=(root,name)=>find(root,n=>n.name===name);
 const submit=async root=>await find(root,n=>n.tagName==='form').fire('submit');
 const delay=()=>new Promise(resolve=>setImmediate(resolve));
 global.window={confirm:()=>true};global.document={createElement:tag=>new Node(tag)};
-const fs=require('node:fs');assert.ok(fs.existsSync(__dirname+'/workspace6.js'),'Workflow 6 UI component is missing');require('./workspace6.js');
+const fs=require('node:fs');assert.ok(fs.existsSync(__dirname+'/workspace6.js'),'Workflow 6 UI component is missing');require('./org.js');require('./workspace6.js');
 const doc={id:1,title:'Учебное обращение',kind:'incoming',template:'appeal',service:'apu',state:'new',version:1,body:'Учебный текст <img src=x onerror=alert(1)>',deadline:'2027-01-01',links:[{registry:1,entry_id:10}],participants:{creator:{login:'member-a',role:'member'}},versions:[{version:1,title:'Учебное обращение',body:'Учебный текст',sha256:'demo'}],attachments:[],history:[],queue:null,capabilities:{register:true}};
 const task={id:2,doc_id:1,deadline:'2027-01-01',state:'issued',version:1,description:'Учебное поручение',executor:{login:'a',role:'apu'},controller:{login:'b',role:'apu'},history:[],capabilities:['accept']};
 (async()=>{

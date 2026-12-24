@@ -84,8 +84,8 @@ def dashboard(c,u):
     if os.environ.get('GUILD_PART06')=='1':append_part6(c,u,result,today())
     return result
 
-def _base_dashboard(c,u):
-    at=today();role=u['role'];all_rows=get_all(c,u)
+def _base_dashboard(c,u,all_rows=None,at=None):
+    at=today() if at is None else at;role=u['role'];all_rows=get_all(c,u) if all_rows is None else all_rows
     registries=[];metrics=[];charts=[]
     notes=['Текущий срез разрешённых данных, без вымышленной динамики.', 'Риски и несоответствия: в следующей части; оценка рисков не рассчитана.']
     for section,rows in all_rows.items():
@@ -161,14 +161,14 @@ def _base_dashboard(c,u):
     result={'as_of':at.isoformat(),'role':role,'registries':registries,'metrics':metrics,'charts':charts,'notes':notes}
     return result
 
-def append_part6(c,u,out,at):
+def append_part6(c,u,out,at,lists=None):
     # Only public, role-scoped list projections; business tasks are independent of access appointments.
     import documents6,tasks6
     def list_view(module,path):
         code,d=module.get(c,u,path,{})
         if code!=200:raise org.Reject(code,d.get('error','Раздел недоступен'))
         return d
-    documents=list_view(documents6,'/api/documents6');tasks=list_view(tasks6,'/api/tasks6');notices=list_view(tasks6,'/api/notifications6')
+    documents,tasks,notices=lists if lists is not None else (list_view(documents6,'/api/documents6'),list_view(tasks6,'/api/tasks6'),list_view(tasks6,'/api/notifications6'))
     doc_items=documents.get('items',[]);task_items=tasks.get('items',[])
     role=u['role'];has_task=role!='member' or bool(task_items)
     registries=out['registries'];metrics=out['metrics'];charts=out['charts']

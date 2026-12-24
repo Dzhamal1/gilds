@@ -3,3 +3,6 @@
 /* Part 5 contractual forms: readable dates/amounts and accessible feedback. */
 .part05 .ctr-search input{max-width:min(100%,520px)}.part05 .ctr-form .ctr-grid{align-items:start}.part05 .ctr-form .ctr-message{line-height:1.5}.part05 .ctr-form input[type=number]{font-variant-numeric:tabular-nums}.part05 .ctr-grid>.registry5-warning{grid-column:1/-1}.part05 .ctr-view .ctr-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}.part05 .ctr-record .ctr-fields dd{min-width:0}.part05 .ctr-toolbar{align-items:center}.part05 .ctr-form label{overflow-wrap:anywhere}
 @media(max-width:700px){.part05 .ctr-search input{max-width:none}.part05 .ctr-toolbar{align-items:stretch}.part05 .ctr-toolbar>*{max-width:100%}}
+/* Epic D: flat associations, terms, and event differences. */
+.registry-view .ctr-change{border-top:1px solid var(--line,#dce4ec);padding-top:12px}
+.registry-view .ctr-toolbar{align-items:center;min-width:0}

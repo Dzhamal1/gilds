@@ -202,8 +202,10 @@ PART02_ASSETS={
  '/contracts.js':('contracts.js','application/javascript; charset=utf-8'),
  '/access_ui.css':('access_ui.css','text/css; charset=utf-8'),
  '/access_ui.js':('access_ui.js','application/javascript; charset=utf-8'),
+ '/design.css':('design.css','text/css; charset=utf-8'),
  '/workspace5.css':('workspace5.css','text/css; charset=utf-8'),
  '/workspace5.js':('workspace5.js','application/javascript; charset=utf-8'),
+ '/vendor/echarts.common-5.6.0.min.js':('vendor/echarts.common-5.6.0.min.js','application/javascript; charset=utf-8'),
  '/workspace6.css':('workspace6.css','text/css; charset=utf-8'),
  '/workspace6.js':('workspace6.js','application/javascript; charset=utf-8'),
  '/structure6.css':('structure6.css','text/css; charset=utf-8'),
@@ -251,11 +253,12 @@ class Handler(admin_config.Handler):
   is_contract=part03_enabled() and any(p==prefix or p.startswith(prefix+'/') for prefix in ('/api/contracts','/api/objects'))
   is_workspace5=part05_enabled() and method=='GET' and (p in {'/api/workspace5/dashboard','/api/workspace5/search'} or re.fullmatch(r'/api/workspace5/organization/[1-9][0-9]{0,15}',p) is not None)
   part6=part06_enabled();num=r'[1-9][0-9]{0,15}'
+  is_analytics=part6 and method=='GET' and p=='/api/workspace5/analytics'
   is_document6=part6 and ((method=='GET' and (p in {'/api/documents6','/api/documents6/templates'} or re.fullmatch(r'/api/documents6/'+num+r'(?:/candidates|/export|/files/'+num+r')?',p))) or (method=='POST' and (p=='/api/documents6' or re.fullmatch(r'/api/documents6/'+num+r'/(?:action|files)',p))))
   is_task6=part6 and ((method=='GET' and (p in {'/api/tasks6','/api/tasks6/candidates','/api/notifications6'} or re.fullmatch(r'/api/tasks6/'+num,p))) or (method=='POST' and (p=='/api/tasks6' or re.fullmatch(r'/api/tasks6/'+num+r'/action',p) or re.fullmatch(r'/api/notifications6/'+num+r'/read',p))))
   is_dash=method=='GET' and p=='/api/suite/dashboard'
   is_password=method=='POST' and p=='/api/suite/password'
-  if not (is_access or is_org or is_contract or is_workspace5 or is_document6 or is_task6 or is_dash or is_password):return self.part02_error()
+  if not (is_access or is_org or is_contract or is_workspace5 or is_analytics or is_document6 or is_task6 or is_dash or is_password):return self.part02_error()
   try:
    with app.connect() as c:
     # Part4 identity may log expiry; establish the mutation transaction before
@@ -279,6 +282,8 @@ class Handler(admin_config.Handler):
      import documents6 as target_module
     elif is_task6:
      import tasks6 as target_module
+    elif is_analytics:
+     import analytics as target_module
     elif is_workspace5:
      import workspace5 as target_module
     elif is_contract:
@@ -305,7 +310,7 @@ class Handler(admin_config.Handler):
        out['access_notices']=view.get('notices',[])
       result=(200,out)
      else:result=(200,out)
-    elif method=='GET':result=target_module.get(c,u,p,parse_qs(url.query))
+    elif method=='GET':result=target_module.get(c,u,p,parse_qs(url.query,keep_blank_values=is_analytics))
     else:
      d=self.body()
      if not part04_enabled():c.execute('BEGIN IMMEDIATE')

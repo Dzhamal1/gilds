@@ -1,3 +1,41 @@
-/* Part6: diagram derived from approved draft TЗ, no external assets. */
-.part05 .structure6{display:grid;gap:16px;min-width:0}.part05 .structure6-summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;list-style-position:inside}.part05 .structure6-summary h2{display:inline;font-size:19px;margin:0}.part05 .structure6-source,.part05 .structure6-intro,.part05 .structure6-footnote{font-size:13px;color:#52636b;overflow-wrap:anywhere}.part05 .structure6-assembly,.part05 .structure6-integration{margin:auto;min-width:0;width:min(100%,660px)}.part05 .structure6-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.part05 .structure6-lane{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid #dfe5e5;border-radius:10px;background:#f7f9f9}.part05 .structure6-node{min-width:0;display:grid;gap:5px;text-align:left;width:100%;padding:12px;background:#fff;border:1px solid #d9e3e3;border-radius:8px;color:#20373f;overflow-wrap:anywhere;box-sizing:border-box}.part05 .structure6-node strong{font-size:14px;color:#20373f}.part05 .structure6-node span{font-size:12px;line-height:1.4;color:#52636b}.part05 button.structure6-node:hover{border-color:#17666c;background:#f2f8f7}.part05 .structure6-node-primary{padding:16px;background:#edf3f3;border-color:#cddddd;text-align:center}.part05 .structure6-node-primary strong{font-weight:650;font-size:17px}.part05 .structure6-current{box-shadow:inset 4px 0 #17666c;background:#e6f4f1;border-color:#80b1a9}.part05 .structure6-status,.part05 .structure6-link{font-size:12px;font-weight:600;color:#17666c}.part05 .structure6-future{font-size:11px;color:#66767c;font-weight:500}.part05 .structure6-connector{text-align:center;font-size:12px;font-weight:600;color:#466167;padding:8px 4px;margin:0;overflow-wrap:anywhere}.part05 .structure6-functional{border-top:1px dashed #9ab2b3}.part05 .structure6-operational{border-top:2px solid #65898b}.part05 .structure6-subgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}.part05 .structure6-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#52636b}.part05 .structure6-key-op{border-left:3px solid #65898b;padding-left:8px}.part05 .structure6-key-fn{border-left:3px dashed #9ab2b3;padding-left:8px}.part05 .structure6:focus-within{outline:2px solid transparent}.part05 .structure6-summary:focus-visible,.part05 button.structure6-node:focus-visible{outline:3px solid #17666c;outline-offset:3px}@media(max-width:1100px){.part05 .structure6-columns{grid-template-columns:1fr}.part05 .structure6-lane{gap:8px}.part05 .structure6-subgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}}@media(max-width:700px){.part05 .structure6-lane{padding:8px}.part05 .structure6-node{padding:10px}.part05 .structure6-summary h2{font-size:17px}}
+/* Appendix 5.1: responsive, native SVG with a local viewport and readable alternative. */
+.part05 .structure6{display:grid;gap:12px;min-width:0;max-width:100%;box-sizing:border-box;color:var(--text,#14263a)}
+.part05 .structure6-summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.part05 .structure6-summary h2{display:inline;font-size:19px;margin:0}
+.part05 .structure6-source,.part05 .structure6-intro,.part05 .structure6-footnote{font-size:13px;color:var(--muted,#52657a);overflow-wrap:anywhere;line-height:1.55;margin:0}
+.part05 .structure6-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.part05 button.structure6-tool,.part05 button.structure6-open{font:inherit;font-size:13px;padding:8px 11px;background:#fff;border:1px solid #d5dfe9;border-radius:6px;color:#14263a;white-space:normal;min-height:36px;cursor:pointer}
+.part05 button.structure6-tool:hover,.part05 button.structure6-open:hover{border-color:#2468c9;color:#2468c9}
+.part05 button.structure6-open{background:#2468c9;color:#fff;border-color:#2468c9;font-weight:600;justify-self:start}
+.part05 button.structure6-open:hover{color:#fff;background:#1a56ae}
+.part05 .structure6-zoom{min-width:46px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;color:#52657a}
+.part05 .structure6-frame{min-width:0;width:100%;max-width:100%;height:auto;aspect-ratio:1440/884;overflow:hidden;border:1px solid #dbe3eb;border-radius:8px;background:#f8fafc;box-sizing:border-box}
+.part05 .structure6-frame svg{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.part05 .structure6-frame svg:active{cursor:grabbing}
+.part05 .structure6-frame svg[data-zoomed=true]{touch-action:none}
+.part05 .structure6-edge{stroke:#718399;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.part05 .structure6-edge.functional{stroke-dasharray:7 5}
+.part05 .structure6-edge.operational{stroke:#3e5874;stroke-width:2.5}
+.part05 .structure6-edge[data-highlight=true]{stroke:#2468c9;stroke-width:3.5}
+.part05 .structure6-arrow.functional{fill:#718399}.part05 .structure6-arrow.operational{fill:#3e5874}.part05 .structure6-arrow.selected{fill:#2468c9}
+.part05 .structure6-frame [data-node]{cursor:pointer;outline:none}
+.part05 .structure6-box{fill:#fff;stroke:#cbd6e2;stroke-width:1.5}
+.part05 .structure6-frame [data-node]:hover .structure6-box{stroke:#2468c9;stroke-width:2.5}
+.part05 .structure6-frame [data-current=true] .structure6-box{fill:#e9f2ff;stroke:#2468c9;stroke-width:2.5}
+.part05 .structure6-frame [data-selected=true] .structure6-box{fill:#e9f2ff;stroke:#2468c9;stroke-width:4}
+.part05 .structure6-frame [data-node]:focus-visible .structure6-box{stroke:#14263a;stroke-width:4;stroke-dasharray:5 3}
+.part05 .structure6-label{fill:#14263a;font-size:18px;font-weight:600;pointer-events:none}
+.part05 .structure6-subtitle{fill:#64748b;font-size:13px;font-weight:500;pointer-events:none}
+.part05 .structure6-frame [data-current=true] .structure6-subtitle{fill:#2468c9;font-weight:650}
+.part05 .structure6-selection{display:grid;gap:5px;padding:12px 0;border-bottom:1px solid #dbe3eb;min-width:0;overflow-wrap:anywhere}
+.part05 .structure6-selection strong{font-size:16px;color:#14263a}.part05 .structure6-selection p{margin:0;font-size:13px;line-height:1.5;color:#52657a}
+.part05 .structure6-selection .structure6-status{color:#2468c9;font-weight:650}
+.part05 .structure6-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#52657a}
+.part05 .structure6-key-op,.part05 .structure6-key-fn{display:inline-flex;align-items:center;gap:8px}
+.part05 .structure6-key-op:before,.part05 .structure6-key-fn:before{content:'';display:inline-block;width:28px;border-top:3px solid #3e5874}
+.part05 .structure6-key-fn:before{border-top:2px dashed #718399}
+.part05 .structure6-alternative{font-size:13px;min-width:0;color:#14263a}.part05 .structure6-alternative summary{cursor:pointer;font-weight:600}
+.part05 .structure6-relations{margin:10px 0;padding-left:22px;display:grid;gap:7px;line-height:1.5;overflow-wrap:anywhere}
+.part05 .structure6-summary:focus-visible,.part05 .structure6-alternative summary:focus-visible,.part05 .structure6-tool:focus-visible,.part05 .structure6-open:focus-visible,.part05 .structure6-frame svg:focus-visible{outline:2px solid #2468c9;outline-offset:2px}
+@media(max-width:700px){.part05 .structure6-summary h2{font-size:17px}.part05 .structure6-frame{aspect-ratio:auto;height:clamp(245px,60vw,440px)}.part05 button.structure6-tool{min-height:40px;padding:7px 9px}}
 .part05 .part6-notify{display:flex;align-items:center;gap:6px;min-width:0}.part05 .part6-notify[hidden]{display:none}.part05 .part6-unread{display:inline-flex;min-width:20px;align-items:center;justify-content:center;padding:1px 5px;background:#17666c;color:#fff;border-radius:20px;font-size:12px;font-weight:650}.part05 .part6-inbox{display:grid;gap:12px}.part05 .part6-inbox-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}.part05 .part6-inbox-row{text-align:left;display:grid;gap:4px;padding:12px;background:#f7faf9;border:1px solid #dfe7e5;border-radius:8px;white-space:normal;overflow-wrap:anywhere;min-width:0;color:#20454a}.part05 .part6-inbox-row small{color:#52636b}.part05 .part6-inbox-row:hover{border-color:#17666c}

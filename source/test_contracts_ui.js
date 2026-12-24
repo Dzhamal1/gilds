@@ -9,7 +9,7 @@ const input=(root,name)=>find(root,n=>n.name===name);
 const delay=()=>new Promise(resolve=>setImmediate(resolve));
 const submit=async root=>await find(root,n=>n.tagName==='form'&&find(n,x=>x.name==='reason')).fire('submit');
 global.window={};global.document={createElement:tag=>new Node(tag)};
-const fs=require('node:fs');assert.ok(fs.existsSync(__dirname+'/contracts.js'),'Contract UI component is missing');require('./contracts.js');
+const fs=require('node:fs');assert.ok(fs.existsSync(__dirname+'/contracts.js'),'Contract UI component is missing');require('./org.js');require('./contracts.js');
 const draft={id:1,title:'Учебный договор',version:1,workflow:'draft',quality:'непроверено',data:{organization:10,subject:'Работы',source:'Учебный файл',price:null},capabilities:{edit:true,submit:true,review:false,link:true,request:false,upload:true},objects:[],history:[],requests:[],files:[]};
 const object={id:2,title:'Учебная школа',version:1,workflow:'confirmed',quality:'подтверждено',data:{address:'Учебный адрес'},capabilities:{edit:false,submit:false,review:false,link:false,request:false,upload:false},contracts:[{id:1,title:draft.title,link_id:8}],participants:[{title:'Альфа',role:'Подрядчик'},{title:'<img src=x onerror=alert(1)>',role:'Подрядчик'}],history:[],requests:[],files:[]};
 (async()=>{
