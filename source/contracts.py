@@ -360,6 +360,9 @@ def review(c,u,r,d):
     exact(d,{'version','action','reason'});version(r,d);reason=clean_text(d['reason'],'основание',2000,True);action=d['action']
     if action=='return':return detail(c,u,change(c,r,u,reason,{},'returned',editor=False))
     if action!='confirm':raise ValueError('Действие')
+    if os.environ.get('GUILD_PART13')=='1':
+        import exchange13_bridge
+        exchange13_bridge.guard_canonical(c,u,r)
     fields=data(r);validate(c,r['registry'],fields,r['id'],True)
     if not c.execute('SELECT 1 FROM co_files WHERE entry_id=?',(r['id'],)).fetchone():fail(409,'Не приложено учебное доказательство')
     original=None
@@ -426,6 +429,9 @@ def review_request(c,u,r,rid,d):
     if action not in {'confirm','return','reject'}:raise ValueError('Действие')
     state={'confirm':'confirmed','return':'returned','reject':'rejected'}[action]
     if action=='confirm':
+        if os.environ.get('GUILD_PART13')=='1':
+            import exchange13_bridge
+            exchange13_bridge.guard_canonical(c,u,r,q)
         v=json.loads(q['changes']);kind=q['kind'];diff={};wf=None
         # Revalidate proposer scope and current revision; only scoped existing active KAU assignments can be accepted.
         a=c.execute('SELECT login,role FROM accounts WHERE login=? AND active=1',(q['actor'],)).fetchone()

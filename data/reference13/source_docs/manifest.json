@@ -1,0 +1,47 @@
+{
+  "mode": "LOCAL_TEST_REFERENCE_ONLY",
+  "files": [
+    {
+      "file": "regulation-camera.pdf",
+      "source_url": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty/download/4776_0dbf5c85f1aa8546a36766d70252c37b.html",
+      "http_status": 200,
+      "size_bytes": 155644,
+      "sha256": "124caed800cc950972539ae2f1b20f4a9d5e2a6ae5e3b5e67a353f44c572f108",
+      "document_date": "2026-10-20",
+      "version": "Совет №411",
+      "publication_date": null,
+      "retrieved_on": "2026-12-24",
+      "content_type": "application/pdf",
+      "allowed_use": "read-only source reference; not automatically published; separate legal/privacy review before distribution",
+      "triage": "PDF signature+known SHA, text extraction, no obvious contact/passport/SNILS patterns or active PDF tokens; not exhaustive privacy review"
+    },
+    {
+      "file": "risk-methodology.pdf",
+      "source_url": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty/download/4739_5d677f77af05bb2f087162e553030131.html",
+      "http_status": 200,
+      "size_bytes": 291728,
+      "sha256": "a641ece9662d4ba33ad5f194d50627f46807e1d15e8669eae4843d6ccdae1dec",
+      "document_date": "2026-08-06",
+      "version": "Совет №407",
+      "publication_date": null,
+      "retrieved_on": "2026-12-24",
+      "content_type": "application/pdf",
+      "allowed_use": "read-only source reference; not automatically published; separate legal/privacy review before distribution",
+      "triage": "PDF signature+known SHA, text extraction, no obvious contact/passport/SNILS patterns or active PDF tokens; not exhaustive privacy review"
+    },
+    {
+      "file": "disclosure-regulation.pdf",
+      "source_url": "https://www.gilds.ru/dokumenty/polozhenie-o-raskrytii-informatsii/download/2477_b22c7951415cb005ea196c28ba237109.html",
+      "http_status": 200,
+      "size_bytes": 235382,
+      "sha256": "b12b117b6748726dc97fb376e2e9a1483da912f8d1aee1506cc03b25dfe38e86",
+      "document_date": null,
+      "version": null,
+      "publication_date": null,
+      "retrieved_on": "2026-12-24",
+      "content_type": "application/pdf",
+      "allowed_use": "read-only source reference; not automatically published; separate legal/privacy review before distribution",
+      "triage": "PDF signature+known SHA, text extraction, no obvious contact/passport/SNILS patterns or active PDF tokens; not exhaustive privacy review"
+    }
+  ]
+}

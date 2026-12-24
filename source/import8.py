@@ -372,6 +372,9 @@ def review(c,u,b,r,d):
     if r['state'] not in {'staged','reconcile'}:fail(409,'Строка уже рассмотрена или версия изменилась')
     request_id=None;record_id=r['record_id'];base_version=r['base_version']
     if action=='confirm':
+        if os.environ.get('GUILD_PART13')=='1':
+            import exchange13_bridge
+            exchange13_bridge.guard_preview(c,u,b,r)
         if r['state']!='staged':fail(409,'Нужна отдельная сверка неподтверждённой карточки')
         incoming=checked_payload(c,b,r)
         current=match_source(c,b['source_key'],[incoming['external_id']],owner).get(incoming['external_id'])

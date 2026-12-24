@@ -59,3 +59,6 @@ def append(c,u,out,at):
  # New scoped modules have their own authority and query contracts.
  import next12_integration
  next12_integration.append(c,u,out)
+
+ import next13_integration
+ next13_integration.append(c,u,out)

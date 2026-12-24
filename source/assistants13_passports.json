@@ -1,0 +1,722 @@
+[
+  {
+    "id": "AI-president",
+    "group": "Управленческие",
+    "name": "ИИ — Президент",
+    "owner": "president",
+    "function": "Сводка рисков и поручений",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Проверка срока конкретного зарегистрированного поручения; не общая сводка",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "task",
+    "roles": [
+      "president"
+    ],
+    "source_module": "tasks6",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-council",
+    "group": "Управленческие",
+    "name": "ИИ — Совет",
+    "owner": "council",
+    "function": "Проекты повесток и решений",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Комплектность материалов конкретного заседания Совета",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "meeting",
+    "roles": [
+      "council"
+    ],
+    "source_module": "governance12",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-council_secretary",
+    "group": "Управленческие",
+    "name": "ИИ — Секретарь Совета",
+    "owner": "council_secretary",
+    "function": "Контроль протоколов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Комплектность материалов конкретного заседания Совета",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "meeting",
+    "roles": [
+      "council_secretary"
+    ],
+    "source_module": "governance12",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-director",
+    "group": "Управленческие",
+    "name": "ИИ — Генеральный директор",
+    "owner": "director",
+    "function": "Плановые совещания",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "director"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-deputy_council",
+    "group": "Управленческие",
+    "name": "ИИ — Заместитель председателя Совета",
+    "owner": "deputy_council",
+    "function": "Контроль органов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "deputy_council"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-first_deputy",
+    "group": "Управленческие",
+    "name": "ИИ — Первый заместитель ГД",
+    "owner": "first_deputy",
+    "function": "Координация исполнения",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "first_deputy"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-assembly",
+    "group": "Управленческие",
+    "name": "ИИ — Общее собрание",
+    "owner": "council_secretary",
+    "function": "Подготовка материалов собрания",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "council_secretary"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-cc",
+    "group": "Контрольные",
+    "name": "ИИ — Контрольный комитет",
+    "owner": "cc",
+    "function": "Проект графика и чек-листов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Комплектность программы, ответов и доказательств проверки",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "inspection",
+    "roles": [
+      "cc"
+    ],
+    "source_module": "control9",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-dk",
+    "group": "Контрольные",
+    "name": "ИИ — Дисциплинарная комиссия",
+    "owner": "dk",
+    "function": "Проверка комплектности материалов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Чек-лист зарегистрированного дела ДК, без выводов о виновности",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "discipline",
+    "roles": [
+      "dk"
+    ],
+    "source_module": "discipline10",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-kau",
+    "group": "Договорные",
+    "name": "ИИ — КАУ",
+    "owner": "kau",
+    "function": "ПСД, качество и предупреждение рисков",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Фактические сроки и качество конкретного договора; не оценка нарушения",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "contract",
+    "roles": [
+      "kau"
+    ],
+    "source_module": "contracts",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-monitor",
+    "group": "Договорные",
+    "name": "ИИ — Мониторинг контрактов",
+    "owner": "monitor",
+    "function": "Просрочки и повторные закупки",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "monitor"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-project",
+    "group": "Договорные",
+    "name": "ИИ — Руководитель проекта КАУ",
+    "owner": "kau",
+    "function": "Сопровождение объектов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "kau"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-accountant",
+    "group": "Финансовые",
+    "name": "ИИ — Главный бухгалтер",
+    "owner": "finance_chief",
+    "function": "Сверка КФ и займов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Охват конкретной месячной сверки; только проверенные остатки",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "finance",
+    "roles": [
+      "finance_chief"
+    ],
+    "source_module": "finance11_reconcile",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-dues",
+    "group": "Финансовые",
+    "name": "ИИ — Заместитель главного бухгалтера",
+    "owner": "dues",
+    "function": "Контроль взносов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "dues"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-legal",
+    "group": "Юридические",
+    "name": "ИИ — Юридический отдел",
+    "owner": "legal_counsel",
+    "function": "Проекты претензий и анализ дел",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Комплектность доказательств и проверенных сроков дела; не правовое заключение",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "legal",
+    "roles": [
+      "legal_counsel",
+      "legal_lead"
+    ],
+    "source_module": "legal10",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-apu",
+    "group": "Административные",
+    "name": "ИИ — АПУ",
+    "owner": "apu",
+    "function": "Прием документов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Комплектность конкретного заявления по действующему чек-листу",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "membership",
+    "roles": [
+      "apu"
+    ],
+    "source_module": "membership7",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-aho",
+    "group": "Административные",
+    "name": "ИИ — АХО",
+    "owner": "aho",
+    "function": "Хозяйственные заявки",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "aho"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-exec_secretary",
+    "group": "Административные",
+    "name": "ИИ — Секретарь исполнительного органа",
+    "owner": "exec_secretary",
+    "function": "Протоколы и поручения",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "exec_secretary"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-development",
+    "group": "Экспертные",
+    "name": "ИИ — Комитет по развитию строительного комплекса",
+    "owner": "development",
+    "function": "Отраслевые проблемы",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "development"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-inspection",
+    "group": "Экспертные",
+    "name": "ИИ — Общественная инспекция",
+    "owner": "inspection",
+    "function": "Анализ закупок",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "inspection"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-technical",
+    "group": "Экспертные",
+    "name": "ИИ — Технический совет",
+    "owner": "technical",
+    "function": "Методические рекомендации",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "technical"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-member",
+    "group": "Сервисные",
+    "name": "ИИ — Член Ассоциации",
+    "owner": "member",
+    "function": "Помощь с самоконтролем",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Собственный чек-лист самоконтроля, отсутствующие доказательства и срок",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "selfcontrol",
+    "roles": [
+      "member"
+    ],
+    "source_module": "selfcontrol7",
+    "input_schema": {
+      "source_id": "positive integer",
+      "notes": "optional text ≤500; inert"
+    },
+    "output_type": "local_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Доступная синтетическая карточка → фактическая комплектность/срок",
+      "negative": "Чужая карточка или отозванное назначение → отказ"
+    }
+  },
+  {
+    "id": "AI-agent",
+    "group": "Сервисные",
+    "name": "ИИ — Агент Ассоциации",
+    "owner": "apu",
+    "function": "Информирование членов",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "apu"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-uit",
+    "group": "Координационные",
+    "name": "ИИ — УИТ",
+    "owner": "uit",
+    "function": "Качество данных и маршрутизация",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Только технические метаданные назначенного запуска локального обмена",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": "exchange",
+    "roles": [
+      "uit"
+    ],
+    "source_module": "exchange13",
+    "input_schema": {
+      "source_id": "positive integer"
+    },
+    "output_type": "technical_checklist",
+    "reviewer_required": false,
+    "review_mode": "personal_acknowledgement_not_approval",
+    "unavailable_reason": null,
+    "fixture": {
+      "positive": "Учебный запуск обмена с кодом состояния и счётчиками",
+      "negative": "Нет технического назначения → отказ; сырой пакет не передаётся"
+    }
+  },
+  {
+    "id": "AI-ai",
+    "group": "Координационные",
+    "name": "ИИ — Центр управления ИИ",
+    "owner": "ai",
+    "function": "Исключение дублей",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "ai"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  },
+  {
+    "id": "AI-security",
+    "group": "Координационные",
+    "name": "ИИ — Информационная безопасность",
+    "owner": "security",
+    "function": "Анализ событий безопасности",
+    "frequency": "По заданию; расписание не подключено",
+    "sources": "Нет утверждённого точного адаптера",
+    "limits": "Без внешней передачи, подписания, санкций, изменения финансов и закрытия поручений",
+    "technical_owner": "УИТ",
+    "version": 1,
+    "rule_version": 1,
+    "adapter": null,
+    "roles": [
+      "security"
+    ],
+    "source_module": null,
+    "input_schema": null,
+    "output_type": null,
+    "reviewer_required": false,
+    "review_mode": null,
+    "unavailable_reason": "Точный ролевой источник и проверенный сценарий пока не подключены; результат не формируется.",
+    "fixture": {
+      "negative": "Запуск недоступен, результат отсутствует"
+    }
+  }
+]

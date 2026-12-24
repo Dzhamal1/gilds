@@ -18,6 +18,7 @@ MODULES=[
  ('admin-config','Настройки УИТ','Шаблоны отчётов и диагностика'),
  ('member','Личный кабинет члена','Профиль, договоры, обращения, самоконтроль')]
 CLOSED=automation.CLOSED
+def part13_enabled():return os.environ.get('GUILD_PART13')=='1'
 def part12_enabled():return os.environ.get('GUILD_PART12')=='1'
 def part10_enabled():return os.environ.get('GUILD_PART10')=='1'
 def part11_enabled():return os.environ.get('GUILD_PART11')=='1'
@@ -78,6 +79,8 @@ def init():
   for role in ('finance_operator','finance_chief','finance_deputy'):portal.ROLES.pop(role,None)
  import next12_integration
  next12_integration.initialize()
+ import next13_integration
+ next13_integration.initialize()
  with app.connect() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS suite_account_audit(id INTEGER PRIMARY KEY, actor TEXT NOT NULL, target TEXT NOT NULL, action TEXT NOT NULL, stamp TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE IF NOT EXISTS suite_import_audit(id INTEGER PRIMARY KEY, staged INTEGER NOT NULL REFERENCES staged_import(id), actor TEXT NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL, entry INTEGER REFERENCES entries(id), stamp TEXT DEFAULT CURRENT_TIMESTAMP);''')
 
@@ -259,6 +262,10 @@ PART02_ASSETS={
  '/control9_member_ui.js':('control9_member_ui.js','application/javascript; charset=utf-8'),
  '/control9_acts_ui.js':('control9_acts_ui.js','application/javascript; charset=utf-8'),
  '/control9_acts_ui.css':('control9_acts_ui.css','text/css; charset=utf-8'),
+ '/part13_ui.js':('part13_ui.js','application/javascript; charset=utf-8'),
+ '/part13_ui.css':('part13_ui.css','text/css; charset=utf-8'),
+ '/reference13_ui.js':('reference13_ui.js','application/javascript; charset=utf-8'),
+ '/reference13_ui.css':('reference13_ui.css','text/css; charset=utf-8'),
  '/discipline10_ui.js':('discipline10_ui.js','application/javascript; charset=utf-8'),
  '/discipline10_ui.css':('discipline10_ui.css','text/css; charset=utf-8'),
  '/legal10_ui.js':('legal10_ui.js','application/javascript; charset=utf-8'),
@@ -281,7 +288,7 @@ class Handler(admin_config.Handler):
  def bearer(self):return self.headers.get("Authorization","").removeprefix("Bearer ")
  def body(self):
   p=urlparse(self.path).path
-  if part09_enabled() and p.startswith('/api/control9/') or part11_enabled() and p.startswith('/api/finance11/') or part10_enabled() and p.startswith(('/api/discipline10/','/api/legal10/')) or part12_enabled() and p.startswith('/api/governance12/'):
+  if part09_enabled() and p.startswith('/api/control9/') or part11_enabled() and p.startswith('/api/finance11/') or part10_enabled() and p.startswith(('/api/discipline10/','/api/legal10/')) or part12_enabled() and p.startswith('/api/governance12/') or part13_enabled() and p.startswith(('/api/exchange13','/api/monitor13','/api/assistants13','/api/bulletin13','/api/reference13')):
    n=int(self.headers.get('Content-Length','0'))
    if not 0<n<=3*1024*1024:raise ValueError('Размер учебного пакета')
    return json.loads(self.rfile.read(n))
@@ -301,6 +308,7 @@ class Handler(admin_config.Handler):
    if p.startswith('/finance11_') and not part11_enabled():return self.part02_error()
    if p.startswith(('/discipline10_','/legal10_')) and not part10_enabled():return self.part02_error()
    if p.startswith('/governance12_') and not part12_enabled():return self.part02_error()
+   if p.startswith(('/part13_','/reference13_')) and not part13_enabled():return self.part02_error()
    if p in {'/portfolio8_ui.js','/portfolio8_ui.css','/risks8_ui.js','/risks8_ui.css','/import8_ui.js','/import8_ui.css','/notifications_r.js','/notifications_r.css'} and not part08_enabled():return self.part02_error()
    if p in {'/membership7_ui.js','/membership7_ui.css','/cabinet7_ui.js','/cabinet7_ui.css'} and not part07_enabled():return self.part02_error()
    name,mime=PART02_ASSETS[p]
@@ -311,6 +319,7 @@ class Handler(admin_config.Handler):
    if p=='/' and not part07_enabled():content=re.sub(br'<!--PART07_ASSETS_BEGIN-->.*?<!--PART07_ASSETS_END-->',b'',content,flags=re.S)
    if p=='/' and not part09_enabled():content=re.sub(br'<!--PART09_ASSETS_BEGIN-->.*?<!--PART09_ASSETS_END-->',b'',content,flags=re.S)
    if p=='/' and not part10_enabled():content=re.sub(br'<!--PART10_ASSETS_BEGIN-->.*?<!--PART10_ASSETS_END-->',b'',content,flags=re.S)
+   if p=='/' and not part13_enabled():content=re.sub(br'<!--PART13_ASSETS_BEGIN-->.*?<!--PART13_ASSETS_END-->',b'',content,flags=re.S)
    if p=='/' and not part12_enabled():content=re.sub(br'<!--PART12_ASSETS_BEGIN-->.*?<!--PART12_ASSETS_END-->',b'',content,flags=re.S)
    if p=='/' and not part11_enabled():content=re.sub(br'<!--PART11_ASSETS_BEGIN-->.*?<!--PART11_ASSETS_END-->',b'',content,flags=re.S)
    if p=='/' and not part08_enabled():content=re.sub(br'<!--PART08_ASSETS_BEGIN-->.*?<!--PART08_ASSETS_END-->',b'',content,flags=re.S)
@@ -356,7 +365,8 @@ class Handler(admin_config.Handler):
   is_control9=part09_enabled() and any(p==c9+x or p.startswith(c9+x+'/') for x in ('schedule','findings','acts','member-requests'))
   is_finance11=part11_enabled() and p.startswith(f11)
   import next12_integration as newer
-  specialist=newer.route(p)
+  import next13_integration
+  specialist=newer.route(p) or next13_integration.route(p)
   is_new=specialist is not None
   is_dash=method=='GET' and p=='/api/suite/dashboard'
   is_password=method=='POST' and p=='/api/suite/password'
@@ -433,7 +443,7 @@ class Handler(admin_config.Handler):
     else:target_module=organization
     if is_dash and narrow:
      role=portal.ROLES[u['role']]
-     result=(200,{'part02':True,'part03':True,'part04':True,'part05':True,'part06':True,'part07':True,'part08':part08_enabled(),'part09':part09_enabled(),'part11':part11_enabled(),'part10':part10_enabled(),'part12':part12_enabled(),'next12_narrow':narrow_new,'control9_narrow':narrow_control,'finance11_narrow':narrow_finance,'login':u['login'],'role':role['name'],'role_id':role['id'],'restricted':True,'counts':[],'signals':[],'signal_count':0,'modules':[],'access_roles':access.roles_for(c,u['login']),'access_notices':[]})
+     result=(200,{'part02':True,'part03':True,'part04':True,'part05':True,'part06':True,'part07':True,'part08':part08_enabled(),'part09':part09_enabled(),'part11':part11_enabled(),'part10':part10_enabled(),'part12':part12_enabled(),'part13':part13_enabled(),'next12_narrow':narrow_new,'control9_narrow':narrow_control,'finance11_narrow':narrow_finance,'login':u['login'],'role':role['name'],'role_id':role['id'],'restricted':True,'counts':[],'signals':[],'signal_count':0,'modules':[],'access_roles':access.roles_for(c,u['login']),'access_notices':[]})
     elif is_dash:
      result=organization.get(c,u,'/api/organizations',{})
      if not result or result[0]!=200:return self.part02_error(403)
@@ -456,6 +466,7 @@ class Handler(admin_config.Handler):
        if part11_enabled():out['part11']=True
        if part10_enabled():out['part10']=True
        if part12_enabled():out['part12']=True
+       if part13_enabled():out['part13']=True
        view=access.my_view(c,u['login'],u['role'])
        out['access_roles']=access.roles_for(c,u['login'])
        out['access_notices']=view.get('notices',[])
@@ -504,10 +515,10 @@ class Handler(admin_config.Handler):
   p=urlparse(self.path).path
   files=PART02_ASSETS|{'/legacy-portal':('portal.html','text/html; charset=utf-8')}
   if p in files:
-   if p.startswith(('/control9_','/finance11_','/discipline10_','/legal10_','/governance12_')):return self.send(404,{'error':'Нет раздела'})
+   if p.startswith(('/control9_','/finance11_','/discipline10_','/legal10_','/governance12_','/part13_','/reference13_')):return self.send(404,{'error':'Нет раздела'})
    if p in {'/membership7_ui.js','/membership7_ui.css','/cabinet7_ui.js','/cabinet7_ui.css','/portfolio8_ui.js','/portfolio8_ui.css','/risks8_ui.js','/risks8_ui.css','/import8_ui.js','/import8_ui.css','/notifications_r.js','/notifications_r.css'}:return self.send(404,{'error':'Нет раздела'})
    f,m=files[p];content=(app.ROOT/f).read_bytes()
-   if p=='/':content=re.sub(br'<!--PART(?:0[789]|10|11|12)_ASSETS_BEGIN-->.*?<!--PART(?:0[789]|10|11|12)_ASSETS_END-->',b'',content,flags=re.S)
+   if p=='/':content=re.sub(br'<!--PART(?:0[789]|10|11|12|13)_ASSETS_BEGIN-->.*?<!--PART(?:0[789]|10|11|12|13)_ASSETS_END-->',b'',content,flags=re.S)
    return self.send(200,content,m)
   if p.startswith('/module/'):
    name=p.split('/')[-1]

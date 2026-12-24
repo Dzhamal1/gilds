@@ -2,7 +2,8 @@
 import tempfile, shutil, pathlib, subprocess, sys, os, time, urllib.request, urllib.error, json, sqlite3, secrets
 root=pathlib.Path(__file__).resolve().parent
 with tempfile.TemporaryDirectory(prefix='guild-verify-') as tmp:
- p=pathlib.Path(tmp); shutil.copytree(root/'source',p/'source',ignore=shutil.ignore_patterns('pilot-data','__pycache__')); shutil.copy(root/'install.py',p)
+ p=pathlib.Path(tmp); shutil.copytree(root/'source',p/'source',ignore=shutil.ignore_patterns('pilot-data','__pycache__')); shutil.copy(root/'install.py',p); shutil.copy(root/'wizard.py',p)
+ if (root/'data/reference13').is_dir():shutil.copytree(root/'data/reference13',p/'data/reference13')
  password=secrets.token_urlsafe(24)
  env=dict(os.environ); env.pop('GUILD_DB',None); env['PYTHONWARNINGS']='ignore::ResourceWarning'
  result=subprocess.run([sys.executable,'install.py'],cwd=p,input=password+'\n',text=True,encoding="utf-8",stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env); print(result.stdout,flush=True); result.check_returncode()

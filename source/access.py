@@ -343,6 +343,9 @@ def projection(c,login,role,admin=False):
         if os.environ.get('GUILD_PART10')=='1' or os.environ.get('GUILD_PART12')=='1':
             import next12_integration as newer
             protected.update(newer.protected_logins(c))
+        if os.environ.get('GUILD_PART13')=='1':
+            import next13_integration
+            protected.update(next13_integration.protected_logins(c))
         for account_row in accounts:
             account_row['credential_protected']=account_row['role'] not in ORDINARY or part7() and account_row['role']=='member' or account_row['login'] in protected
         scope_options=[{'kind':REG_TARGET[x['registry']],'id':x['id'],'label':REG_NAMES[x['registry']]+' №'+str(x['id'])} for x in c.execute('SELECT id,registry FROM entries WHERE registry IN (1,4,5) ORDER BY registry,id')]
@@ -466,6 +469,9 @@ def credential_protected(c,a):
     if os.environ.get('GUILD_PART10')=='1' or os.environ.get('GUILD_PART12')=='1':
         import next12_integration as newer
         if a['login'] in newer.protected_logins(c):return True
+    if os.environ.get('GUILD_PART13')=='1':
+        import next13_integration
+        if a['login'] in next13_integration.protected_logins(c):return True
     if not authority_r.enabled() or not authority_r.table_exists(c,'authority_appointments_r'):return False
     return bool(c.execute('SELECT 1 FROM authority_appointments_r WHERE login=? AND revoked_at IS NULL AND end>? LIMIT 1',(a['login'],now())).fetchone())
 def account_action(c,u,d):

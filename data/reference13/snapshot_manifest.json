@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "retrieved_on": "2026-12-24",
+  "reference_only": true,
+  "files": {
+    "aggregates.json": "916859dd65a0f9f8e817955c93514438cf1c3fd9ea9519247d7d17e97f3a2295",
+    "catalog.json": "02c63828c47f342e87ac955a569073bddbee1542df547b88bd326ec93b6678f5",
+    "organizations.json": "a9d825d6941c3a89cb68347df1d3fc1943d8b2cbcf832b11ba7a7dbcfe641d68",
+    "source_docs/disclosure-regulation.pdf": "b12b117b6748726dc97fb376e2e9a1483da912f8d1aee1506cc03b25dfe38e86",
+    "source_docs/manifest.json": "dc30aa5b86b12eac14dec54082cc4b1d7f596f592afe05449787b557dc77581a",
+    "source_docs/regulation-camera.pdf": "124caed800cc950972539ae2f1b20f4a9d5e2a6ae5e3b5e67a353f44c572f108",
+    "source_docs/risk-methodology.pdf": "a641ece9662d4ba33ad5f194d50627f46807e1d15e8669eae4843d6ccdae1dec"
+  }
+}

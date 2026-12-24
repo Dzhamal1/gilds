@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "kind": "LOCAL_TEST_PUBLIC_REFERENCE_ONLY",
+  "source_retrieved_on": "2026-12-24",
+  "scope": "Public aggregates only. Do not mix with synthetic internal analytics, balances, payments or individual membership records.",
+  "items": [
+    {
+      "metric": "members_reported",
+      "value": 614,
+      "unit": "persons_or_members_count",
+      "as_of": "2026-12-24",
+      "source_url": "https://www.gilds.ru/",
+      "retrieved_on": "2026-12-24",
+      "interpretation": "Публичный счётчик членов на главной, не независимая сверка текущего реестра"
+    },
+    {
+      "metric": "nrs_specialists_reported",
+      "value": 1197,
+      "unit": "specialists_count",
+      "as_of": "2026-12-24",
+      "source_url": "https://www.gilds.ru/",
+      "retrieved_on": "2026-12-24",
+      "interpretation": "Публичный агрегат специалистов НРС, без имён и индивидуальных записей"
+    },
+    {
+      "metric": "kf_vv_reported_size",
+      "value_minor": 38878828251,
+      "unit": "RUB_kopecks",
+      "as_of": "2026-10-05",
+      "source_url": "https://www.gilds.ru/obesp-otvetstvennosti/razmer-kompensatsionnogo-fonda.html",
+      "retrieved_on": "2026-12-24",
+      "interpretation": "Опубликованный размер КФ возмещения вреда; не текущий банковский остаток или движение"
+    },
+    {
+      "metric": "kf_odo_reported_size",
+      "value_minor": 73471476219,
+      "unit": "RUB_kopecks",
+      "as_of": "2026-10-05",
+      "source_url": "https://www.gilds.ru/obesp-otvetstvennosti/razmer-kompensatsionnogo-fonda.html",
+      "retrieved_on": "2026-12-24",
+      "interpretation": "Опубликованный размер КФ обеспечения договорных обязательств; не текущий банковский остаток или движение"
+    }
+  ]
+}

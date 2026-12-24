@@ -1,0 +1,1604 @@
+{
+  "schema_version": 1,
+  "retrieved_on": "2026-12-24",
+  "mode": "LOCAL_TEST_REFERENCE_METADATA",
+  "publication_date_policy": "null until verified on official page; document_date and report period separate",
+  "items": [
+    {
+      "id": "PUB14-001",
+      "title": "Главная",
+      "url": "https://www.gilds.ru/",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-002",
+      "title": "Структура СРО",
+      "url": "https://www.gilds.ru/organy-sro/struktura-sro.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-003",
+      "title": "Регистрационные документы",
+      "url": "https://www.gilds.ru/dokumenty/registratsionnye-dokumenty.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-004",
+      "title": "Решение о статусе СРО",
+      "url": "https://www.gilds.ru/dokumenty/reshenie-o-prisvoenii-statusa-sro.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-005",
+      "title": "Стратегия развития",
+      "url": "https://www.gilds.ru/dokumenty/strategiya-razvitiya-assotsiatsii-sro-gs-skfo.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-006",
+      "title": "Данные в государственный реестр СРО",
+      "url": "https://www.gilds.ru/drugoe/dannye-v-gosudarstvennyj-reestr-sro.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-007",
+      "title": "Контакты организации",
+      "url": "https://www.gilds.ru/kontakty.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-008",
+      "title": "Карта сайта",
+      "url": "https://www.gilds.ru/karta-sajta.html",
+      "category": "about",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-009",
+      "title": "Реестр СРО",
+      "url": "https://www.gilds.ru/reestr-sro.html",
+      "category": "registry",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-010",
+      "title": "Порядок ведения реестра",
+      "url": "https://www.gilds.ru/reestrsro/poryadok-vedeniya-reestra.html",
+      "category": "registry",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-011",
+      "title": "Единый реестр НОСТРОЙ",
+      "url": "https://reestr.nostroy.ru/",
+      "category": "registry",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "НОСТРОЙ",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-012",
+      "title": "Документы для вступления",
+      "url": "https://www.gilds.ru/chlenstvo-v-sro/dokumenty-dlya-vstupleniya.html",
+      "category": "membership",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-013",
+      "title": "Размеры и оплата взносов",
+      "url": "https://www.gilds.ru/chlenstvo-v-sro/razmery-vznosov.html",
+      "category": "membership",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-014",
+      "title": "Изменения в реестре",
+      "url": "https://www.gilds.ru/chlenstvo-v-sro/vnesenie-izmenenij-v-reest-chlenov.html",
+      "category": "membership",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-015",
+      "title": "Прекращение членства",
+      "url": "https://www.gilds.ru/chlenstvo-v-sro/prekrashchenie-chlenstva-v-sro.html",
+      "category": "membership",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-016",
+      "title": "Положение о членстве",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-chlenstve.html",
+      "category": "membership",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-017",
+      "title": "Устав",
+      "url": "https://www.gilds.ru/dokumenty/ustav.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-018",
+      "title": "Внутренние документы",
+      "url": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-019",
+      "title": "Основные документы",
+      "url": "https://www.gilds.ru/zakonodatelstvo/vnutrennie-dokumenty-assotsiatsii.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-020",
+      "title": "Нормативно-правовая база",
+      "url": "https://www.gilds.ru/zakonodatelstvo.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-021",
+      "title": "Положение о раскрытии информации",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-raskrytii-informatsii.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-022",
+      "title": "Положение о ведении реестра",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-vedenii-reestra.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-023",
+      "title": "Положение об анализе деятельности",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-ob-analize-deyatelnosti.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-024",
+      "title": "Положение о рассмотрении жалоб",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-protsedure-rassmotreniya-zhalob-na-dejstviya-bezdejstvie-chlenov-assotsiatsii-i-inykh-obrashchenij-postupivshikh-v-assotsiatsiyu.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-025",
+      "title": "Стандарты и рекомендации",
+      "url": "https://www.gilds.ru/dokumenty/standarty.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-026",
+      "title": "Стандарты и правила предпринимательской деятельности",
+      "url": "https://www.gilds.ru/dokumenty/standarty-i-pravila-predprinimatelskoj-deyatelnosti.html",
+      "category": "documents",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-027",
+      "title": "Общее собрание",
+      "url": "https://www.gilds.ru/organy-sro/obshchee-sobranie.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-028",
+      "title": "Совет Ассоциации",
+      "url": "https://www.gilds.ru/organy-sro/sovet-partnerstva.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-029",
+      "title": "Исполнительный орган",
+      "url": "https://www.gilds.ru/organy-sro/ispolnitelnyj-organ.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-030",
+      "title": "Положение об Общем собрании",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-ob-obshchem-sobranii.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-031",
+      "title": "Положение о Совете",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-sovete.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-032",
+      "title": "Положение об Исполнительном органе",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-ob-ispolnitelnom-organe-assotsiatsii-sro-gs-skfo.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-033",
+      "title": "Протоколы Общего собрания",
+      "url": "https://www.gilds.ru/dokumenty/protokoly-obshchego-sobraniya.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-034",
+      "title": "Протоколы Совета",
+      "url": "https://www.gilds.ru/dokumenty/protokoly-soveta.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-035",
+      "title": "Решения Президента",
+      "url": "https://www.gilds.ru/dokumenty/resheniya-prezidenta.html",
+      "category": "governance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-036",
+      "title": "Контрольный комитет",
+      "url": "https://www.gilds.ru/organy-sro/kontrolnaya-komissiya.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-037",
+      "title": "Положение о Контрольном комитете",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-kontrolnom-komitete.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-038",
+      "title": "Положение о контроле",
+      "url": "https://www.gilds.ru/dokumenty/pravila-kontrolya.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-039",
+      "title": "План проверок",
+      "url": "https://www.gilds.ru/kontrol/plan-proverok.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-040",
+      "title": "Результаты плановых проверок",
+      "url": "https://www.gilds.ru/kontrol/rezultaty-proverok.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-041",
+      "title": "Результаты внеплановых проверок",
+      "url": "https://www.gilds.ru/kontrol/vneplanovye-proverki.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-042",
+      "title": "Протоколы Контрольного комитета",
+      "url": "https://www.gilds.ru/dokumenty/protokoly-kontrolnoj-komissii.html",
+      "category": "control",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-043",
+      "title": "Дисциплинарная комиссия",
+      "url": "https://www.gilds.ru/organy-sro/distsiplinarnaya-komissiya.html",
+      "category": "disciplinary",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-044",
+      "title": "Положение о Дисциплинарной комиссии",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-distsiplinarnoj-komissii.html",
+      "category": "disciplinary",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-045",
+      "title": "Положение о мерах дисциплинарного воздействия",
+      "url": "https://www.gilds.ru/dokumenty/mery-distsiplinarnogo-vozdejstviya.html",
+      "category": "disciplinary",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-046",
+      "title": "Протоколы Дисциплинарной комиссии",
+      "url": "https://www.gilds.ru/dokumenty/protokoly-distsiplinarnoj-komissii.html",
+      "category": "disciplinary",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-047",
+      "title": "Положение о КФ ВВ",
+      "url": "https://www.gilds.ru/obesp-otvetstvennosti/polozhenie-o-kompensatsionnom-fonde.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-048",
+      "title": "Положение о КФ ОДО",
+      "url": "https://www.gilds.ru/obesp-otvetstvennosti/polozhenie-o-kompensatsionnom-fonde-odo.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-049",
+      "title": "Размер КФ",
+      "url": "https://www.gilds.ru/obesp-otvetstvennosti/razmer-kompensatsionnogo-fonda.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-050",
+      "title": "Выплаты из КФ",
+      "url": "https://www.gilds.ru/obesp-otvetstvennosti/vyplaty-iz-kompensatsionnogo-fonda.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-051",
+      "title": "Годовая бухгалтерская отчётность",
+      "url": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-052",
+      "title": "Отчёты исполнительного органа",
+      "url": "https://www.gilds.ru/otchety/otchety-ispolnitelnogo-organa.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-053",
+      "title": "Отчёты коллегиального органа",
+      "url": "https://www.gilds.ru/otchety/otchety-kollegialnogo-organa.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-054",
+      "title": "Инвестиционная декларация",
+      "url": "https://www.gilds.ru/dokumenty/investitsionnaya-deklaratsiya.html",
+      "category": "finance",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-055",
+      "title": "Новости Гильдии",
+      "url": "https://www.gilds.ru/novosti/novosti-gildii.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-056",
+      "title": "Уведомления членов СРО",
+      "url": "https://www.gilds.ru/deyatelnost-chlenov-sro/uvedomleniya-chlenov-sro.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-057",
+      "title": "Анализ деятельности",
+      "url": "https://www.gilds.ru/deyatelnost-chlenov-sro/analiz-deyatelnosti.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-058",
+      "title": "Уведомление о договоре",
+      "url": "https://www.gilds.ru/uvedomit-o-novom-dogovore.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-059",
+      "title": "Уведомление об иске",
+      "url": "https://www.gilds.ru/uvedomit-ob-iske.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-060",
+      "title": "Уведомление о специалисте",
+      "url": "https://www.gilds.ru/uvedomit-o-spetsialiste.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-061",
+      "title": "Цифровая трансформация",
+      "url": "https://www.gilds.ru/tsifrovaya-transformatsiya.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-062",
+      "title": "Иски",
+      "url": "https://www.gilds.ru/iski.html",
+      "category": "news_and_feedback",
+      "kind": "section",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Сведения об источнике; не утверждённая локальная публикация."
+    },
+    {
+      "id": "PUB14-063",
+      "title": "Устав PDF",
+      "url": "https://www.gilds.ru/dokumenty/ustav/download/4665_82465aebefd3546192a7313b1175a75f.html",
+      "category": "documents",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/ustav.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-064",
+      "title": "Устав DOCX",
+      "url": "https://www.gilds.ru/dokumenty/ustav/download/4664_2047033683e250547ac71cb4605be5ce.html",
+      "category": "documents",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/ustav.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-065",
+      "title": "Положение о членстве и взносах",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-chlenstve/download/4667_d6878c858b44a15c97d20fe92f3b2a35.html",
+      "category": "membership",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-o-chlenstve.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-066",
+      "title": "Положение об Общем собрании",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-ob-obshchem-sobranii/download/4420_48f30bbd2ed0fbd114eb2244a9785c98.html",
+      "category": "governance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-ob-obshchem-sobranii.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-067",
+      "title": "Положение о Совете",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-sovete/download/4418_ecc8a338a0a9f2590f9dcddd22aec080.html",
+      "category": "governance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": "2025-04-24",
+      "reporting_period": null,
+      "version": "ОС №30 (по ранее прочитанному оригиналу)",
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-o-sovete.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-068",
+      "title": "Положение об Исполнительном органе",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-ob-ispolnitelnom-organe-assotsiatsii-sro-gs-skfo/download/3028_94bbfca97349bcc01db368007059d5a6.html",
+      "category": "governance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-ob-ispolnitelnom-organe-assotsiatsii-sro-gs-skfo.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-069",
+      "title": "Положение о Дисциплинарной комиссии",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-distsiplinarnoj-komissii/download/3025_571f370531ce22411278f79065e3e61e.html",
+      "category": "disciplinary",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-o-distsiplinarnoj-komissii.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-070",
+      "title": "Положение о Контрольном комитете",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-kontrolnom-komitete/download/3638_f7e9689ec0dd00c25ed6f8207e7ab18f.html",
+      "category": "control",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-o-kontrolnom-komitete.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-071",
+      "title": "Положение о контроле",
+      "url": "https://www.gilds.ru/dokumenty/pravila-kontrolya/download/4617_105357ce0149b0694fcd7681f4ed45e5.html",
+      "category": "control",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/pravila-kontrolya.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-072",
+      "title": "Положение о мерах дисциплинарного воздействия",
+      "url": "https://www.gilds.ru/dokumenty/mery-distsiplinarnogo-vozdejstviya/download/4458_7623ff96ac690aaa9234f8982f1ee497.html",
+      "category": "disciplinary",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/mery-distsiplinarnogo-vozdejstviya.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-073",
+      "title": "Таблица размеров штрафов",
+      "url": "https://www.gilds.ru/dokumenty/mery-distsiplinarnogo-vozdejstviya/download/4761_3129175a8b71c029ae2309ebc31e054a.html",
+      "category": "disciplinary",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/mery-distsiplinarnogo-vozdejstviya.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-074",
+      "title": "Положение о раскрытии информации",
+      "url": "https://www.gilds.ru/dokumenty/polozhenie-o-raskrytii-informatsii/download/2477_b22c7951415cb005ea196c28ba237109.html",
+      "category": "documents",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/polozhenie-o-raskrytii-informatsii.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-075",
+      "title": "Финансовый отчёт за 2025",
+      "url": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost/download/4678_858e988782f1f00a48d977af5e548a15.html",
+      "category": "finance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": "2025",
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-076",
+      "title": "Аудиторское заключение за 2025",
+      "url": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost/download/4676_f8b10142f97e110e7b86b9130e9633af.html",
+      "category": "finance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": "2025",
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-077",
+      "title": "Финансовый отчёт за 2024",
+      "url": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost/download/4413_44e8cf40338176e76232d8be48895cc0.html",
+      "category": "finance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": "2024",
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-078",
+      "title": "Аудиторское заключение за 2024",
+      "url": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost/download/4411_cdb249f7dc0b1b2cda4a5b67da243101.html",
+      "category": "finance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": "2024",
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/otchety/godovaya-bukhgalterskaya-otchetnost.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-079",
+      "title": "Протокол ОС №31",
+      "url": "https://www.gilds.ru/dokumenty/protokoly-obshchego-sobraniya/download/4687_406fba00be584bb1d153c334adb17a89.html",
+      "category": "governance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": "2026-05-20",
+      "reporting_period": null,
+      "version": "№31",
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/protokoly-obshchego-sobraniya.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-080",
+      "title": "Протокол ОС №30",
+      "url": "https://www.gilds.ru/dokumenty/protokoly-obshchego-sobraniya/download/4446_057763a355dc45c01555bd4a17536f0e.html",
+      "category": "governance",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": "2025-04-24",
+      "reporting_period": null,
+      "version": "№30",
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/protokoly-obshchego-sobraniya.html",
+        "method": "official parent-page file link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "Ссылка обнаружена в официальном родительском разделе; содержимое/редакция и наличие ПД требуют проверки перед включением в локальные файлы."
+    },
+    {
+      "id": "PUB14-081",
+      "title": "Заявление о выписке (ссылка из меню)",
+      "url": "http://gilds.ru/images/download/Zayavlenie_vipiska_SRO.doc",
+      "category": "registry",
+      "kind": "form_link",
+      "publication_date": null,
+      "document_date": null,
+      "reporting_period": null,
+      "version": null,
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/",
+        "method": "official homepage direct link",
+        "status": "verified_link_metadata_only"
+      },
+      "notes": "HTTP-ссылка из меню; использовать HTTPS только после проверки, содержимое не загружено. Выписка не равна внутренней карточке."
+    },
+    {
+      "id": "PUB14-082",
+      "title": "Регламент камеральных проверок",
+      "url": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty/download/4776_0dbf5c85f1aa8546a36766d70252c37b.html",
+      "category": "control",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": "2026-10-20",
+      "reporting_period": null,
+      "version": "Совет №411",
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty.html",
+        "method": "official parent-page file link",
+        "status": "previously_verified_document"
+      },
+      "notes": "Проверенный ранее PDF, источник Part9 draft; не перепроверена текущая редакция по байтам 24.12.2026."
+    },
+    {
+      "id": "PUB14-083",
+      "title": "Положение о системе управления рисками",
+      "url": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty/download/4707_b2c14454de5de69d029625fe2a700daa.html",
+      "category": "control",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": "2026-06-25",
+      "reporting_period": null,
+      "version": "Совет №406",
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty.html",
+        "method": "official parent-page file link",
+        "status": "previously_verified_document"
+      },
+      "notes": "Проверенный ранее PDF, источник Part9 draft; не перепроверена текущая редакция по байтам 24.12.2026."
+    },
+    {
+      "id": "PUB14-084",
+      "title": "Порядок риск-ориентированного планирования",
+      "url": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty/download/4739_5d677f77af05bb2f087162e553030131.html",
+      "category": "control",
+      "kind": "document_link",
+      "publication_date": null,
+      "document_date": "2026-08-06",
+      "reporting_period": null,
+      "version": "Совет №407",
+      "retrieved_on": "2026-12-24",
+      "provenance": {
+        "publisher": "Ассоциация СРО «Гильдия строителей СКФО»",
+        "observed_on": "https://www.gilds.ru/dokumenty/vnutrennie-dokumenty.html",
+        "method": "official parent-page file link",
+        "status": "previously_verified_document"
+      },
+      "notes": "Проверенный ранее PDF, источник Part9 draft; не перепроверена текущая редакция по байтам 24.12.2026."
+    }
+  ]
+}
