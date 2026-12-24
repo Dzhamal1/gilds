@@ -21,7 +21,7 @@ if os.getenv('GUILD_PART02')=='1':p.error('Use wizard.py --part2 for Part 2; leg
 part2_launch.configure_offline(db,part2=False)
 if a.action=='test':
  os.environ.pop('GUILD_DB',None)
- raise SystemExit(subprocess.call([sys.executable,str(TEST_ROOT/'run.py'),'unit'],cwd=PROJECT_ROOT))
+ raise SystemExit(subprocess.call([sys.executable,str(TEST_ROOT/'run.py'),'unit'],cwd=PROJECT_ROOT,timeout=900))
 if not db.name.startswith('pilot'): p.error('Use a dedicated pilot database named pilot*.sqlite3')
 try:part2_launch.validate_database(db,part2=False)
 except (RuntimeError,ValueError,OSError) as exc:p.error(str(exc))

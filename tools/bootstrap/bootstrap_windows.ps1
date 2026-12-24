@@ -37,7 +37,22 @@ function Assert-ProjectManifest([string]$Root) {
     $properties = @($manifest.files.PSObject.Properties)
     if (-not $properties.Count) { throw 'Пустой манифест поставки.' }
     $names = @($properties | ForEach-Object { $_.Name })
-    foreach ($required in @('wizard.py', 'install.py', 'source/pilot.py', 'source/layout.py', 'tests/run.py', 'tools/verify_install.py', 'tools/bootstrap/bootstrap_dependencies.json', 'tools/bootstrap/bootstrap_windows.ps1', 'START_WINDOWS.cmd')) {
+    $profileProperty = $manifest.PSObject.Properties['profile']
+    $profile = if ($null -eq $profileProperty) { 'developer' } else { $profileProperty.Value }
+    if ($profile -cnotin @('developer','worker')) { throw 'Неизвестный профиль комплекта.' }
+    $requiredFiles = @('wizard.py', 'source/layout.py', 'tools/bootstrap/bootstrap_dependencies.json', 'tools/bootstrap/bootstrap_windows.ps1', 'START_WINDOWS.cmd')
+    if ($profile -ceq 'worker') {
+        $requiredFiles += @('README.md', 'tools/worker_verify.py', 'source/config/roles.json', 'source/config/schema.json', 'source/frontend/assets.json', 'source/core/app.py', 'source/core/portal.py', 'source/core/suite.py', 'source/modules/launchers/part13_launch.py', 'data/reference13/snapshot_manifest.json')
+        foreach ($developerPath in @('tests','documents','.git','install.py','start.sh','source/pilot.py','tools/verify_install.py','tools/build_local_release.py','tools/build_worker_package.py','tools/extended_check.py','tools/part15_acceptance.py','tools/maintenance')) {
+            if (Test-Path -LiteralPath (Resolve-RelativeFile $Root $developerPath)) { throw 'Распакуйте пакет worker отдельно от комплекта разработчика.' }
+        }
+        foreach ($name in $names) {
+            if ($requiredFiles -cnotcontains $name -and $name -cnotmatch '^source/(core|modules|config|frontend)/.+\.(py|json|js|css|html|txt|woff2)$' -and $name -cnotmatch '^data/reference13/.+\.(json|pdf)$') { throw 'Некорректный состав пакета worker.' }
+        }
+    } else {
+        $requiredFiles += @('install.py', 'source/pilot.py', 'tests/run.py', 'tools/verify_install.py')
+    }
+    foreach ($required in $requiredFiles) {
         if ($names -cnotcontains $required) { throw "В манифесте отсутствует обязательный файл: $required" }
     }
     $directories = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -57,10 +72,11 @@ function Assert-ProjectManifest([string]$Root) {
             throw "Нарушена целостность: $($file.Name)"
         }
     }
-    Write-Host "Целостность поставки перед запуском: $($properties.Count) файлов OK."
+    Write-Host "Целостность поставки перед запуском: $($properties.Count) файлов OK (профиль $profile)."
+    return $profile
 }
 
-function Resolve-LaunchArguments([string[]]$Arguments = @()) {
+function Resolve-LaunchArguments([string[]]$Arguments = @(), [string]$Profile = 'developer') {
     $wizard = [Collections.Generic.List[string]]::new()
     $offline = $false
     $only = $false
@@ -80,6 +96,9 @@ function Resolve-LaunchArguments([string[]]$Arguments = @()) {
         }
     }
     if ($modes -gt 1) { throw 'Выберите только один режим (--part1 … --part13).' }
+    if ($Profile -ceq 'worker' -and ($devTools -or $legacy -or $wizard.Contains('--menu') -or ($modes -gt 0 -and -not $wizard.Contains('--part13')))) {
+        throw 'Комплект worker предназначен для --part13; режимы разработчика и --dev-tools недоступны.'
+    }
     if (-not $legacy -and $modes -eq 0 -and -not $wizard.Contains('--menu') -and -not $wizard.Contains('--help') -and -not $wizard.Contains('-h')) {
         $wizard.Insert(0, '--part13')
     }
@@ -364,8 +383,8 @@ function Ensure-PrivateNode([string]$Root, $Pin, [bool]$Offline) {
 
 function Invoke-GuildBootstrap([string]$Root, [string[]]$Arguments = @()) {
     $root = [IO.Path]::GetFullPath($Root)
-    $launch = Resolve-LaunchArguments $Arguments
-    Assert-ProjectManifest $root
+    $profile = Assert-ProjectManifest $root
+    $launch = Resolve-LaunchArguments $Arguments $profile
     # Установка и запуск не используют случайные внешние Python-пакеты из окружения.
     foreach ($name in @('PYTHONHOME','PYTHONPATH','PYTHONSTARTUP','PYTHONUSERBASE','PYTHONOPTIMIZE','PYTHONSAFEPATH','NODE_OPTIONS','NODE_PATH','NODE_V8_COVERAGE')) {
         Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
@@ -398,7 +417,7 @@ function Invoke-GuildBootstrap([string]$Root, [string[]]$Arguments = @()) {
             Write-Host "Node.js: $node (только для проверки DOM)"
         } else {
             Remove-Item -LiteralPath Env:GUILD_REQUIRE_NODE -ErrorAction SilentlyContinue
-            if (-not (Find-InstalledNode)) {
+            if ($profile -ceq 'developer' -and -not (Find-InstalledNode)) {
                 Write-Host 'Node.js 18+ не найден или не запускается: дополнительные DOM-тесты будут пропущены; для их выполнения добавьте --dev-tools --check-only.'
             }
         }

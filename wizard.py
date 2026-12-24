@@ -12,12 +12,25 @@ configure_imports()
 def stamp(): return dt.datetime.now(dt.timezone.utc).isoformat()
 def sha(p):
  with open(p,"rb") as f: return hashlib.file_digest(f,"sha256").hexdigest() if hasattr(hashlib,"file_digest") else hashlib.sha256(f.read()).hexdigest()
+def package_profile(manifest=None):
+ m=manifest if manifest is not None else json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
+ profile=m.get('profile','developer')
+ if profile not in ('developer','worker'):raise RuntimeError('Неизвестный профиль комплекта')
+ return profile
 def manifest_check():
  m=json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
+ profile=package_profile(m)
+ if profile=='worker' and 'tools/worker_verify.py' not in m['files']:raise RuntimeError('Неполный комплект worker')
  for name,digest in m["files"].items():
   p=ROOT/name
   if p.is_symlink() or not p.is_file() or ROOT not in p.resolve().parents or sha(p)!=digest:
    raise RuntimeError("Нарушена целостность: "+name)
+  if profile=='worker' and any(x.is_symlink() for x in p.parents if ROOT in x.parents):
+   raise RuntimeError("Недопустимый путь worker: "+name)
+ if profile=='worker':
+  import runpy
+  # Загружаем helper только по точному уже проверенному пути, не из site-packages.
+  runpy.run_path(str(ROOT/'tools/worker_verify.py'))['validate_worker_manifest'](m,ROOT)
  return len(m["files"])
 def prepare(work):
  work=pathlib.Path(work)
@@ -323,6 +336,34 @@ def backup(work,db):
   return p,info
  except Exception:
   p.unlink(missing_ok=True);raise
+def run_checked_stage(command, log, mode, env, timeout, label, progress_interval=15):
+ """Длинная разработческая проверка: лог живой, процесс ограничен по времени."""
+ started=time.monotonic();last=''
+ with open(log,mode,encoding='utf-8') as f:
+  proc=subprocess.Popen(command,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT)
+  try:
+   while True:
+    left=timeout-(time.monotonic()-started)
+    if left<=0:raise subprocess.TimeoutExpired(command,timeout)
+    try:
+     proc.wait(timeout=min(progress_interval,left));return proc
+    except subprocess.TimeoutExpired:
+     if time.monotonic()-started>=timeout:raise subprocess.TimeoutExpired(command,timeout)
+     # Windows может выполнять те же проверки заметно дольше. Показываем
+     # последний реально записанный тест, а не проценты без измерений.
+     try:
+      with open(log,'rb') as current:
+       current.seek(0,2);length=current.tell();current.seek(max(0,length-8192));lines=current.read().decode('utf-8',errors='replace').splitlines()
+      last=next((line.strip() for line in reversed(lines) if line.strip()),last)
+     except OSError:pass
+     print(f'Проверка: {label}, прошло {int(time.monotonic()-started)} с. '+(last[:180] if last else 'Ожидание вывода…'),flush=True)
+  except (subprocess.TimeoutExpired,KeyboardInterrupt):
+   if proc.poll() is None:
+    proc.terminate()
+    try:proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:proc.kill();proc.wait()
+   raise
+
 def check(work):
  n=manifest_check();print(f"Целостность комплекта: {n} файлов OK")
  log=work/"verification.log"
@@ -330,26 +371,39 @@ def check(work):
  for name in list(env):
   if name.startswith("GUILD_AI_") or name in ("GUILD_DB","GUILD_TOKEN","GUILD_PART02","GUILD_PART03","GUILD_PART04","GUILD_PART05","GUILD_PART06","GUILD_PART07","GUILD_PART08","GUILD_PART09","GUILD_PART10","GUILD_PART11","GUILD_PART12","GUILD_PART13"):env.pop(name,None)
  env["GUILD_PILOT_OFFLINE"]="1"
+ if package_profile()=='worker':
+  # Отдельная честная проверка runtime, не запуск тестов разработчика.
+  before=sha(ROOT/'manifest.json');(work/'verified.json').unlink(missing_ok=True)
+  env.pop('GUILD_REQUIRE_NODE',None)
+  print('Проверка облегчённого комплекта: старт временного учебного Part13',flush=True)
+  with open(log,'w',encoding='utf-8') as f:
+   result=subprocess.run([sys.executable,'-B',str(ROOT/'tools/worker_verify.py')],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
+  if result.returncode or sha(ROOT/'manifest.json')!=before:
+   diary(work,'verification-worker','FAIL','See verification.log');raise RuntimeError('Проверка комплекта worker не пройдена: см. verification.log')
+  manifest_check()
+  diary(work,'verification-worker',detail='Temporary Part13: HTTP, scope, PDF, login/logout, backup and restoration')
+  (work/'verified.json').write_text(json.dumps({'manifest':before,'profile':'worker','time':stamp()}),encoding='utf-8')
+  print('Локальный Part13, HTTP, права, вход, выход и восстановление: OK')
+  return
  print("Этап 1/3: исходные тесты и проверка установки",flush=True)
- with open(log,"w",encoding="utf-8") as f:
-  r=subprocess.run([sys.executable,str(ROOT/"tools/verify_install.py")],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=300)
+ r=run_checked_stage([sys.executable,str(ROOT/"tools/verify_install.py")],log,'w',env,1200,'исходные тесты и установка')
  if r.returncode:
   diary(work,"verification","FAIL","See verification.log");raise RuntimeError("Проверка не пройдена: см. verification.log")
  print("Этап 2/3: проверка мастера, базы и резервных копий",flush=True)
- with open(log,"a",encoding="utf-8") as f:
-  extra=subprocess.run([sys.executable,str(ROOT/"tests/run.py"),"integration"],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
+ extra=run_checked_stage([sys.executable,str(ROOT/"tests/run.py"),"integration"],log,'a',env,900,'мастер и интеграция')
  if extra.returncode:
   diary(work,"verification","FAIL","Wizard test failure; see verification.log");raise RuntimeError("Тесты мастера не пройдены: см. verification.log")
  print("Этап 3/3: расширенные испытания (несколько минут)",flush=True)
- with open(log,"a",encoding="utf-8") as f:
-  extended=subprocess.run([sys.executable,str(ROOT/"tools/extended_check.py"),str(work/"extended-results.json")],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
+ extended=run_checked_stage([sys.executable,str(ROOT/"tools/extended_check.py"),str(work/"extended-results.json")],log,'a',env,900,'расширенные испытания')
  if extended.returncode:
   diary(work,"verification","FAIL","Extended regression test failure; see verification.log");raise RuntimeError("Расширенные тесты не пройдены: см. verification.log")
  diary(work,"verification",detail="Unit, HTTP, auth, recovery, wizard and extended regression tests")
  (work/"verified.json").write_text(json.dumps({"manifest":sha(ROOT/"manifest.json"),"time":stamp()}),encoding="utf-8")
  print("Автотесты, вход, выход, расширенные испытания и восстановление: OK")
 def verified(work):
- try:return json.loads((work/"verified.json").read_text())["manifest"]==sha(ROOT/"manifest.json")
+ try:
+  result=json.loads((work/"verified.json").read_text())
+  return result["manifest"]==sha(ROOT/"manifest.json") and result.get('profile','developer')==package_profile()
  except (OSError,ValueError,KeyError):return False
 def new_account(work,db):
  app,admin,portal=bind(db)
@@ -469,6 +523,10 @@ def main():
  print("Интеллектуальная Ассоциация — 2027 / "+VERSION)
  print("Изолированный пилот. Только синтетические данные. Рабочая СЭД не затрагивается.")
  manifest_check()
+ if package_profile()=='worker':
+  if args.menu or any(getattr(args,f'part{n}') for n in range(2,13)):
+   parser.error('Комплект worker предназначен только для учебного режима частей 1–13 (--part13)')
+  args.part13=True
  from part2_launch import DB_NAME
  from part3_launch import DB_NAME as PART3_DB_NAME
  from part4_launch import DB_NAME as PART4_DB_NAME

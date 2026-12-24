@@ -6,7 +6,8 @@ with tempfile.TemporaryDirectory(prefix='guild-verify-') as tmp:
  count=copy_verified(p); print(f'Чистый каталог: {count} файлов по манифесту',flush=True)
  password=secrets.token_urlsafe(24)
  env=dict(os.environ); env.pop('GUILD_DB',None); env['PYTHONWARNINGS']='ignore::ResourceWarning'
- result=subprocess.run([sys.executable,'install.py'],cwd=p,input=password+'\n',text=True,encoding="utf-8",stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env); print(result.stdout,flush=True); result.check_returncode()
+ # Не буферизуем весь длинный прогон: текущий тест сразу попадает в verification.log.
+ result=subprocess.run([sys.executable,'install.py'],cwd=p,input=password+'\n',text=True,encoding="utf-8",stderr=subprocess.STDOUT,env=env,timeout=1100); result.check_returncode()
  db=p/'source/pilot-data/pilot.sqlite3'; assert db.is_file()
  def call(path,body=None,token=None,expected=200):
   headers={'Content-Type':'application/json'}

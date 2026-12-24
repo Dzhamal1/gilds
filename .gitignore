@@ -38,3 +38,6 @@ backups/
 LOCAL_LOGIN.txt
 *credentials*
 *secret*
+
+# Единственный публикуемый готовый дистрибутив для сотрудников.
+!/downloads/gilds-worker-windows.zip
