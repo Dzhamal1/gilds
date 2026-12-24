@@ -37,6 +37,7 @@ def init():
             existing={r['name'] for r in c.execute('PRAGMA table_info('+table+')')}
             for key,decl in cols.items():
                 if key not in existing:c.execute(f'ALTER TABLE {table} ADD COLUMN {key} {decl}')
+        if org.part4() and 'actor_role' not in {r['name'] for r in c.execute('PRAGMA table_info(co_requests)')}:c.execute('ALTER TABLE co_requests ADD COLUMN actor_role TEXT')
         # Copy old single-ref links into an independent draft relationship only once; never infer confirmation.
         for r in c.execute('SELECT id,registry,title,data,source FROM entries WHERE registry IN (4,5) AND NOT EXISTS(SELECT 1 FROM co_meta WHERE entry_id=entries.id)').fetchall():
             d=json.loads(r['data']);owner=d.get('organization')
@@ -64,9 +65,29 @@ def actor(c,u):return org.actor(c,u)
 def data(r):
     d=json.loads(r['data']);d={k:v for k,v in d.items() if k in FIELDS[r['registry']] and (v is None or type(v) in (str,int,float))};d['organization']=r['organization'];d['source']=d.get('source') or r['source'];return d
 def raw(c,id,reg):return c.execute('SELECT e.*,m.version,m.workflow,m.quality,m.organization,m.author,m.editor,m.original FROM entries e JOIN co_meta m ON m.entry_id=e.id WHERE e.id=? AND e.registry=?',(id,reg)).fetchone()
-def own(c,u,r):return r['organization'] is not None and org.in_scope(c,u,r['organization'])
+def own(c,u,r):
+    if org.part4():return org.policy().covers(c,u,r['registry'],entry_id=r['id'],org_id=r['organization'])
+    return r['organization'] is not None and org.in_scope(c,u,r['organization'])
+def may_approve(c,u,r,author=None):
+    return (not org.part4() or org.policy().can_approve(c,u,r['registry'],entry_id=r['id'],org_id=r['organization'],author=author))
+def full_scope(c,u,r):
+    # Preserve the prior restricted audience of non-owner object appointments.
+    # A dedicated object-approval grant is an explicit additional scope, never an org grant.
+    if org.part4() and r['registry']==5 and u['role']=='kau':
+        return own(c,u,r) and (bool(r['organization'] and org.policy().can_create(c,u,5,org_id=r['organization'])) or may_approve(c,u,r))
+    return own(c,u,r)
+def recipient_ok(c,r,login):
+    if not login:return False
+    if org.part4():
+        u={'login':login,'role':'kau'}
+        return org.policy().has_role(c,u) and full_scope(c,u,r)
+    a=c.execute("SELECT login,role FROM accounts WHERE login=? AND role='kau' AND active=1",(login,)).fetchone()
+    return bool(a and r['organization'] and org.in_scope(c,a,r['organization']))
+def related_allowed(c,u,reg,v):
+    if org.part4() and reg==4 and v.get('previous_contract') and not read(c,u,raw(c,v['previous_contract'],4)):fail(404,'Предыдущий договор недоступен')
 def member_submit(c,u):return bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND can_submit=1',(u['login'],)).fetchone())
 def explicit_object(c,u,id):
+    if org.part4():return org.policy().covers(c,u,5,entry_id=id)
     t=now();return bool(c.execute('SELECT 1 FROM co_object_scope WHERE login=? AND entry_id=? AND starts_at<=? AND expires_at>? AND revoked_at IS NULL',(u['login'],id,t,t)).fetchone())
 def grant_object_scope(c,login,id,starts_at=None,expires_at=None):
     if not c.execute("SELECT 1 FROM accounts WHERE login=? AND role='kau' AND active=1",(login,)).fetchone() or not raw(c,id,5):raise ValueError('Назначение объекта')
@@ -75,6 +96,14 @@ def grant_object_scope(c,login,id,starts_at=None,expires_at=None):
     c.execute('INSERT INTO co_object_scope(login,entry_id,starts_at,expires_at) VALUES(?,?,?,?)',(login,id,start,end))
 def read(c,u,r):
     if not r:return False
+    if org.part4():
+        if own(c,u,r):return True
+        if u['role'] not in {'member','kau','apu'} or r['registry']!=5 or r['workflow']!='confirmed':return False
+        # An organization appointment may cover a confirmed shared object through its confirmed contract.
+        # A registry-4 or explicit-contract grant alone must not expand the object registry.
+        for x in c.execute("SELECT m.organization FROM co_links l JOIN co_meta m ON m.entry_id=l.contract_id WHERE l.object_id=? AND l.ended IS NULL AND l.confirmed=1 AND m.workflow='confirmed'",(r['id'],)):
+            if x['organization'] and org.policy().covers(c,u,5,org_id=x['organization']):return True
+        return False
     if u['role'] in {'president','uit'}:return True
     if own(c,u,r):return True
     if r['registry']==4:return False
@@ -89,21 +118,26 @@ def row(c,u,id,reg):
     if not read(c,u,r):fail(404,'Карточка недоступна')
     return r
 def writable(c,u,r):
+    if org.part4():return u['role']=='kau' and own(c,u,r) or u['role']=='member' and own(c,u,r) and member_submit(c,u)
     if u['role']=='kau':return own(c,u,r) or r['registry']==5 and explicit_object(c,u,r['id'])
     return u['role']=='member' and own(c,u,r) and member_submit(c,u)
-def creator_orgs(c,u):
+def creator_orgs(c,u,reg=4):
     if u['role'] not in {'kau','member'} or u['role']=='member' and not member_submit(c,u):return []
-    return [dict(x) for x in c.execute('SELECT id,title FROM entries WHERE registry=1 ORDER BY id') if org.in_scope(c,u,x['id'])]
+    return [dict(x) for x in c.execute('SELECT id,title FROM entries WHERE registry=1 ORDER BY id') if (org.policy().can_create(c,u,reg,org_id=x['id']) if org.part4() else org.in_scope(c,u,x['id']))]
 def view_fields(c,u,r):
     role=u['role'];f=FIELDS[r['registry']]
     if role=='uit':return set()
     if role=='apu':return APU_FIELDS[r['registry']] if own(c,u,r) else OBJECT_COMMON&APU_FIELDS[5]
-    if r['registry']==5 and role in {'member','kau'} and not own(c,u,r):return OBJECT_COMMON
+    if r['registry']==5 and role in {'member','kau'} and not full_scope(c,u,r):return OBJECT_COMMON
     if role=='member':return f-{'responsible'}
     return f
 
 def projection(c,u,r):
     permitted=view_fields(c,u,r);d=data(r);out={k:d.get(k) for k in permitted};role=u['role']
+    if org.part4():
+        if 'organization' in out and r['organization'] and not org.in_scope(c,u,r['organization']):out.pop('organization')
+        ref=d.get('previous_contract')
+        if ref and not read(c,u,raw(c,ref,4)):out.pop('previous_contract',None)
     if r['registry']==4 and role in {'kau','member','president'}:
         for k,v in json.loads(r['original']).items():
             if k in {'price','start','end'}:out['original_'+k]=v
@@ -152,28 +186,33 @@ def participants(c,u,r):
 
 def file_allowed(c,u,r,v,member_org=None):
     if u['role']=='president':return True
-    if u['role']=='kau':return own(c,u,r)
+    if u['role']=='kau':return full_scope(c,u,r)
     return u['role']=='member' and own(c,u,r) and v=='member' and member_org==r['organization']
 def request_visible(c,u,r,q):
-    return u['role']=='president' or u['role']=='kau' and (own(c,u,r) or q['actor']==u['login'] and writable(c,u,r)) or u['role']=='member' and own(c,u,r) and q['actor']==u['login']
-def request_can_review(c,u,r,q):return u['role']=='kau' and own(c,u,r) and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version']
+    return u['role']=='president' or u['role']=='kau' and (full_scope(c,u,r) or not org.part4() and q['actor']==u['login'] and writable(c,u,r)) or u['role']=='member' and own(c,u,r) and q['actor']==u['login']
+def request_can_review(c,u,r,q):return u['role']=='kau' and full_scope(c,u,r) and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version'] and may_approve(c,u,r,q['actor'])
 def capability(c,u,r):
-    w=writable(c,u,r);role=u['role'];draft=r['workflow'] in DRAFT;owner=own(c,u,r)
-    return {'edit':w and (draft and owner or role=='kau' and r['workflow']=='confirmed'),'submit':w and owner and draft,'review':w and owner and role=='kau' and r['workflow']=='submitted' and u['login'] not in {r['author'],r['editor']},'link':w and r['registry']==4 and (draft or role=='kau' and r['workflow'] in {'submitted','confirmed'}),'request':w and owner and r['workflow']=='confirmed','upload':w and owner and (draft or role=='kau' and r['workflow']=='confirmed')}
+    w=writable(c,u,r);role=u['role'];draft=r['workflow'] in DRAFT;owner=full_scope(c,u,r)
+    return {'edit':w and (draft and owner or role=='kau' and r['workflow']=='confirmed'),'submit':w and owner and draft,'review':w and owner and role=='kau' and r['workflow']=='submitted' and u['login'] not in {r['author'],r['editor']} and may_approve(c,u,r,r['author']),'link':w and r['registry']==4 and (draft or role=='kau' and r['workflow'] in {'submitted','confirmed'}),'request':w and owner and r['workflow']=='confirmed','upload':w and owner and (draft or role=='kau' and r['workflow']=='confirmed')}
 def detail(c,u,r):
     d=projection(c,u,r);role=u['role'];reg=r['registry'];id=r['id'];files=[];requests=[];hist=[]
     for f in c.execute('SELECT id,name,size,mime,visibility,sha256,member_org FROM co_files WHERE entry_id=? ORDER BY id',(id,)):
         if file_allowed(c,u,r,f['visibility'],f['member_org']):files.append({k:f[k] for k in ('id','name','size','mime','visibility','sha256')})
     for q in c.execute('SELECT * FROM co_requests WHERE entry_id=? ORDER BY id',(id,)):
         if request_visible(c,u,r,q):
-            item={k:q[k] for k in ('id','kind','reason','state','actor','version','reviewer','review_reason','review_stamp')};item.update(changes=json.loads(q['changes']),can_review=request_can_review(c,u,r,q));requests.append(item)
+            item={k:q[k] for k in ('id','kind','reason','state','actor','version','reviewer','review_reason','review_stamp')};changes=json.loads(q['changes'])
+            if org.part4() and changes.get('previous_contract') and not read(c,u,raw(c,changes['previous_contract'],4)):changes.pop('previous_contract')
+            item.update(changes=changes,can_review=request_can_review(c,u,r,q));requests.append(item)
     # Shared object history is never revealed to a participant through the shared link.
-    if role=='president' or role in {'kau','member'} and own(c,u,r):
+    if role=='president' or role in {'kau','member'} and full_scope(c,u,r):
         permitted=view_fields(c,u,r)|{'title','workflow','quality'}
         for h in c.execute('SELECT * FROM co_history WHERE entry_id=? ORDER BY version',(id,)):
             raw_changes=json.loads(h['changes'])
             if role=='member' and reg==5 and h['actor']!=u['login'] and raw_changes.get('workflow')!={'old':'submitted','new':'returned'}:continue
             changes={k:v for k,v in raw_changes.items() if k in permitted}
+            if org.part4():
+                if 'organization' in changes and 'organization' not in d['data']:changes.pop('organization')
+                if 'previous_contract' in changes and any(x and not read(c,u,raw(c,x,4)) for x in changes['previous_contract'].values()):changes.pop('previous_contract')
             if 'file' in raw_changes:
                 info=raw_changes['file']['new']
                 if file_allowed(c,u,r,info['visibility'],info.get('member_org')):changes['file']={'old':None,'new':{k:v for k,v in info.items() if k!='member_org'}}
@@ -266,13 +305,13 @@ def save_fields(c,r,changes):
     return diff,updated
 
 def create(c,u,reg,d):
-    if u['role'] not in {'member','kau'}:fail(403,'Создание не разрешено')
+    if u['role'] not in {'member','kau'} or org.part4() and not org.policy().can_create(c,u,reg):fail(403,'Создание не разрешено')
     exact(d,{'title','data','reason'});title=clean_text(d['title'],'наименование',required=True);reason=clean_text(d['reason'],'основание',2000,True);v=normalize(reg,d['data'])
     if 'title' in v or 'responsible' in v:fail(403,'Служебное поле')
-    options=creator_orgs(c,u)
+    options=creator_orgs(c,u,reg)
     if v.get('organization') is None and u['role']=='member' and len(options)==1:v['organization']=options[0]['id']
     if v.get('organization') not in {x['id'] for x in options}:fail(404,'Организация недоступна')
-    validate(c,reg,v);
+    related_allowed(c,u,reg,v);validate(c,reg,v);
     if u['role']=='kau':v['responsible']=u['login']
     id=insert(c,reg,title,v,u['login'],reason);event(c,u,id,'create','ok');return 201,detail(c,u,raw(c,id,reg))
 
@@ -282,7 +321,7 @@ def edit(c,u,r,d):
     if not v:raise ValueError('Нет изменений')
     if v.get('title','x') is None:raise ValueError('Укажите наименование')
     if {'organization','responsible'}&set(v) or r['workflow']=='confirmed' and set(v)-ORDINARY[r['registry']]:fail(403,'Значимое изменение оформляется запросом')
-    diff,_=save_fields(c,r,v)
+    related_allowed(c,u,r['registry'],v);diff,_=save_fields(c,r,v)
     if not diff:return detail(c,u,r)
     return detail(c,u,change(c,r,u,reason,diff))
 def submit(c,u,r,d):
@@ -345,18 +384,18 @@ def propose(c,u,r,d):
     if set(v)-allowed or (kind!='archive' and not v):raise ValueError('Поля запроса')
     v=normalize(reg,v)
     if v.get('title','x') is None:raise ValueError('Наименование')
-    if kind=='responsible':
-        a=c.execute("SELECT login,role FROM accounts WHERE login=? AND role='kau' AND active=1",(v['responsible'],)).fetchone()
-        if not a or not r['organization'] or not org.in_scope(c,a,r['organization']):fail(404,'Ответственный недоступен')
-    validate(c,reg,data(r)|{k:x for k,x in v.items() if k!='title'},r['id'],True)
+    if kind=='responsible' and not recipient_ok(c,r,v.get('responsible')):fail(404,'Ответственный недоступен')
+    related_allowed(c,u,reg,v);validate(c,reg,data(r)|{k:x for k,x in v.items() if k!='title'},r['id'],True)
     allv=v|extra
     if kind=='amendment' and c.execute("SELECT 1 FROM co_requests WHERE entry_id=? AND kind='amendment' AND state IN ('pending','confirmed') AND json_extract(changes,'$.amendment_number')=?",(r['id'],extra['amendment_number'])).fetchone():fail(409,'Дубликат допсоглашения')
     if c.execute("SELECT 1 FROM co_requests WHERE entry_id=? AND kind=? AND changes=? AND state='pending'",(r['id'],kind,j(allv))).fetchone():fail(409,'Такой запрос уже ожидает рассмотрения')
-    c.execute('INSERT INTO co_requests(entry_id,version,kind,changes,reason,actor,stamp) VALUES(?,?,?,?,?,?,?)',(r['id'],r['version'],kind,j(allv),reason,u['login'],now()));return detail(c,u,r)
+    if org.part4():c.execute('INSERT INTO co_requests(entry_id,version,kind,changes,reason,actor,stamp,actor_role) VALUES(?,?,?,?,?,?,?,?)',(r['id'],r['version'],kind,j(allv),reason,u['login'],now(),u['role']))
+    else:c.execute('INSERT INTO co_requests(entry_id,version,kind,changes,reason,actor,stamp) VALUES(?,?,?,?,?,?,?)',(r['id'],r['version'],kind,j(allv),reason,u['login'],now()))
+    return detail(c,u,r)
 def review_request(c,u,r,rid,d):
     exact(d,{'version','action','reason'});version(r,d);reason=clean_text(d['reason'],'основание',2000,True);q=c.execute('SELECT * FROM co_requests WHERE id=? AND entry_id=?',(rid,r['id'])).fetchone()
     if not q:fail(404,'Запрос недоступен')
-    if u['role']!='kau' or not own(c,u,r) or q['actor']==u['login']:fail(403,'Самоподтверждение или нет полномочий')
+    if u['role']!='kau' or not full_scope(c,u,r) or q['actor']==u['login'] or not may_approve(c,u,r,q['actor']):fail(403,'Самоподтверждение или нет полномочий')
     if q['state']!='pending' or q['version']!=r['version']:fail(409,'Запрос устарел или уже рассмотрен')
     action=d['action']
     if action not in {'confirm','return','reject'}:raise ValueError('Действие')
@@ -365,7 +404,10 @@ def review_request(c,u,r,rid,d):
         v=json.loads(q['changes']);kind=q['kind'];diff={};wf=None
         # Revalidate proposer scope and current revision; only scoped existing active KAU assignments can be accepted.
         a=c.execute('SELECT login,role FROM accounts WHERE login=? AND active=1',(q['actor'],)).fetchone()
-        if not a or not writable(c,a,r):fail(403,'Полномочия автора истекли')
+        if org.part4() and a:
+            a={'login':a['login'],'role':q['actor_role'] or a['role']}
+            if not org.policy().has_role(c,a):fail(403,'Полномочия автора истекли')
+        if not a or not (capability(c,a,r)['request'] if org.part4() else writable(c,a,r)):fail(403,'Полномочия автора истекли')
         if kind=='archive':
             if r['registry']==5 and link_rows(c,r):fail(409,'Сначала завершите связи с объектом')
             if r['registry']==4:
@@ -377,10 +419,8 @@ def review_request(c,u,r,rid,d):
             wf='archived'
         else:
             if kind=='amendment':v={k:x for k,x in v.items() if k not in {'amendment_number','amendment_date','source'}}
-            if kind=='responsible':
-                responsible=c.execute("SELECT login,role FROM accounts WHERE login=? AND role='kau' AND active=1",(v['responsible'],)).fetchone()
-                if not responsible or not org.in_scope(c,responsible,r['organization']):fail(403,'Назначение недействительно')
-            diff,_=save_fields(c,r,v)
+            if kind=='responsible' and not recipient_ok(c,r,v.get('responsible')):fail(403,'Назначение недействительно')
+            related_allowed(c,u,r['registry'],v);related_allowed(c,a,r['registry'],v);diff,_=save_fields(c,r,v)
         r=change(c,r,u,reason,diff,wf,editor=False)
     c.execute('UPDATE co_requests SET state=?,reviewer=?,review_reason=?,review_stamp=? WHERE id=?',(state,u['login'],reason,now(),rid));return detail(c,u,r)
 
@@ -389,6 +429,7 @@ def upload(c,u,r,d):
     exact(d,{'version','name','mime','content_b64','visibility','reason'});version(r,d);reason=clean_text(d['reason'],'основание',2000,True);name=clean_text(d['name'],'имя файла',120,True);vis=d['visibility'];mime=d['mime'];b=d['content_b64']
     if any(ch in name for ch in '/\\:\r\n\x00') or name in ('.','..'):raise ValueError('Имя файла')
     if vis not in ('internal','member') or u['role']=='member' and vis!='member':fail(403,'Недопустимая область файла')
+    if org.part4() and r['registry']==5 and u['role']=='kau' and vis=='member' and not (r['organization'] and org.policy().can_create(c,u,5,org_id=r['organization'])):fail(403,'Нет полномочий выдачи файла члену')
     if not isinstance(b,str) or len(b)>(MAX_FILE+2)//3*4:raise ValueError('Размер файла')
     content=base64.b64decode(b,validate=True)
     if not 0<len(content)<=MAX_FILE:raise ValueError('Размер файла')
@@ -427,7 +468,7 @@ def get(c,u,path,query):
                     if x['organization']!=o and (reg==4 or not any(y['organization']==o and read(c,u,y) for l in link_rows(c,x) if (y:=raw(c,l['contract_id'],4)))):continue
                 d=projection(c,u,x)
                 if not q or q in j(d).casefold():result.append(d)
-            opts=creator_orgs(c,u);event(c,u,None,'list','ok');return 200,{'items':result,'total':len(result),'can_create':bool(opts),'organizations':opts}
+            opts=creator_orgs(c,u,reg);event(c,u,None,'list','ok');return 200,{'items':result,'total':len(result),'can_create':bool(opts),'organizations':opts}
         r=row(c,u,id,reg)
         if action is None:event(c,u,id,'detail','ok');return 200,detail(c,u,r)
         if action=='files' and n and not rv:

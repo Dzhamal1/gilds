@@ -6,10 +6,11 @@ DB_NAME='pilot-part03.sqlite3'
 MARKER=part2_launch.PART3_MARKER
 
 
-def seed(c):
+def seed(c,part4=False):
     import contracts, organization, portal
-    c.execute('CREATE TABLE part3_training(marker TEXT PRIMARY KEY NOT NULL)')
-    c.execute('INSERT INTO part3_training VALUES(?)',(MARKER,))
+    if not part4:
+        c.execute('CREATE TABLE part3_training(marker TEXT PRIMARY KEY NOT NULL)')
+        c.execute('INSERT INTO part3_training VALUES(?)',(MARKER,))
     credentials=part2_launch.seed(c,part3=True)
     def by_label(label):return next(x['login'] for x in credentials if x['label']==label)
     member_a,member_b=by_label('Член А'),by_label('Член Б')

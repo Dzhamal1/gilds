@@ -18,8 +18,11 @@ MODULES=[
  ('admin-config','Настройки УИТ','Шаблоны отчётов и диагностика'),
  ('member','Личный кабинет члена','Профиль, договоры, обращения, самоконтроль')]
 CLOSED=automation.CLOSED
+def part04_enabled():
+ return os.environ.get("GUILD_PART04")=="1"
+
 def part03_enabled():
- return os.environ.get("GUILD_PART03")=="1"
+ return os.environ.get("GUILD_PART03")=="1" or part04_enabled()
 
 def part02_enabled():
  return os.environ.get("GUILD_PART02")=="1" or part03_enabled()
@@ -32,6 +35,9 @@ def init():
  if part03_enabled():
   import contracts
   contracts.init()
+ if part04_enabled():
+  import access
+  access.init()
  with app.connect() as c:
   c.executescript('''CREATE TABLE IF NOT EXISTS suite_account_audit(id INTEGER PRIMARY KEY, actor TEXT NOT NULL, target TEXT NOT NULL, action TEXT NOT NULL, stamp TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE IF NOT EXISTS suite_import_audit(id INTEGER PRIMARY KEY, staged INTEGER NOT NULL REFERENCES staged_import(id), actor TEXT NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL, entry INTEGER REFERENCES entries(id), stamp TEXT DEFAULT CURRENT_TIMESTAMP);''')
 
@@ -184,12 +190,20 @@ PART02_ASSETS={
  '/org.css':('org.css','text/css; charset=utf-8'),
  '/org.js':('org.js','application/javascript; charset=utf-8'),
  '/contracts.css':('contracts.css','text/css; charset=utf-8'),
- '/contracts.js':('contracts.js','application/javascript; charset=utf-8')
+ '/contracts.js':('contracts.js','application/javascript; charset=utf-8'),
+ '/access_ui.css':('access_ui.css','text/css; charset=utf-8'),
+ '/access_ui.js':('access_ui.js','application/javascript; charset=utf-8')
 }
 LOGIN_FAILURES={}
 LOGIN_LOCK=threading.Lock()
 
 class Handler(admin_config.Handler):
+ def bearer(self):return self.headers.get("Authorization","").removeprefix("Bearer ")
+ def user(self,c):
+  if part04_enabled():
+   import access
+   return access.resolve(c,self.bearer())
+  return super().user(c)
  def part02_error(self,status=404):
   return self.send(status,{'error':'Раздел недоступен в части 2' if status==404 else 'Нет доступа'})
  def part02_dispatch(self,method):
@@ -200,6 +214,12 @@ class Handler(admin_config.Handler):
    path=app.ROOT/name
    if not path.is_file():return self.part02_error()
    return self.send(200,path.read_bytes(),mime)
+  if part04_enabled() and method=='POST' and p=='/api/logout' and self.path==p:
+   import access
+   with app.connect() as c:
+    if not access.identity(c,self.bearer()):return self.send(401,{'error':'Войдите в систему'})
+   with portal.LOCK:portal.SESSIONS.pop(self.bearer(),None)
+   return self.send(200,{'ok':True})
   if method=='POST' and p in {'/api/login','/api/logout'} and self.path==p:
    if p=='/api/login':
     address=self.client_address[0]; now=time.monotonic()
@@ -209,16 +229,32 @@ class Handler(admin_config.Handler):
      if len(failures)>=8:return self.send(429,{'error':'Слишком много попыток. Повторите через минуту.'})
     self._part02_login_address=address
    return portal.Handler.do_POST(self)
+  is_access=part04_enabled() and p.startswith('/api/access/')
   is_org=p=='/api/organizations' or p.startswith('/api/organizations/')
   is_contract=part03_enabled() and any(p==prefix or p.startswith(prefix+'/') for prefix in ('/api/contracts','/api/objects'))
   is_dash=method=='GET' and p=='/api/suite/dashboard'
   is_password=method=='POST' and p=='/api/suite/password'
-  if not (is_org or is_contract or is_dash or is_password):return self.part02_error()
+  if not (is_access or is_org or is_contract or is_dash or is_password):return self.part02_error()
   try:
    with app.connect() as c:
+    # Part4 identity may log expiry; establish the mutation transaction before
+    # resolving the role so authorization, expiry and write are one unit.
+    if part04_enabled():
+     if method=='POST':c.execute('BEGIN IMMEDIATE')
+     import access
+     identity=access.identity(c,self.bearer())
+     if not identity:return self.send(401,{'error':'Войдите в систему'})
+     if is_access and p=='/api/access/me' and method=='GET':
+      view=access.my_view(c,identity['login'],identity.get('role'))
+      return self.send(200,{**view,**identity})
+     if is_access and p=='/api/access/switch' and method=='POST':
+      d=self.body()
+      if not isinstance(d,dict) or set(d)!={'role'} or not isinstance(d['role'],str):return self.send(400,{'error':'Укажите роль'})
+      return self.send(200,access.switch(c,self.bearer(),d['role']))
     u=self.user(c)
-    if not u:return self.send(401,{'error':'Войдите в систему'})
-    if is_contract:
+    if not u:return self.send(403 if part04_enabled() else 401,{'error':'Выберите действующую роль' if part04_enabled() else 'Войдите в систему'})
+    if is_access:target_module=access
+    elif is_contract:
      import contracts as target_module
     else:target_module=organization
     if is_dash:
@@ -233,11 +269,17 @@ class Handler(admin_config.Handler):
        cr=contracts.get(c,u,path,{})
        if cr is not None and cr[0]==200:
         listing=cr[1];out['counts'].append({'registry':reg,'name':name,'count':listing['total'],'open':sum(x.get('workflow')!='archived' for x in listing['items'])})
+      if part04_enabled():
+       out['part04']=True
+       view=access.my_view(c,u['login'],u['role'])
+       out['access_roles']=access.roles_for(c,u['login'])
+       out['access_notices']=view.get('notices',[])
       result=(200,out)
      else:result=(200,out)
     elif method=='GET':result=target_module.get(c,u,p,parse_qs(url.query))
     else:
-     d=self.body();c.execute('BEGIN IMMEDIATE')
+     d=self.body()
+     if not part04_enabled():c.execute('BEGIN IMMEDIATE')
      result=(200,change_password(c,u,d)) if is_password else target_module.post(c,u,p,d)
    if result is None:return self.part02_error()
    if len(result)==4:
@@ -245,6 +287,7 @@ class Handler(admin_config.Handler):
     self._attachment_filename=quote(str(filename),safe='')
     return self.send(status,data,mime)
    return self.send(result[0],result[1])
+  except organization.Reject as exc:return self.send(exc.status,{'error':exc.message})
   except PermissionError:return self.part02_error(403)
   except (ValueError,TypeError,KeyError,AttributeError,sqlite3.Error):
    return self.send(400,{'error':'Некорректные данные или недоступная операция'})

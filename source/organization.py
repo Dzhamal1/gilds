@@ -1,5 +1,5 @@
 """Part 2 synthetic organization profile. No external I/O or legacy grants."""
-import base64, binascii, datetime, hashlib, json, re, sqlite3
+import base64, binascii, datetime, hashlib, json, os, re, sqlite3
 import app, portal
 
 BASE='/api/organizations'
@@ -19,6 +19,10 @@ class Reject(Exception):
     def __init__(self,status,message): self.status,self.message=status,message
 
 def fail(status,message): raise Reject(status,message)
+def part4():return os.environ.get('GUILD_PART04')=='1'
+def policy():
+    import access
+    return access
 def now(): return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='microseconds')
 def stamp(s):
     t=datetime.datetime.fromisoformat(s.replace('Z','+00:00'))
@@ -38,6 +42,10 @@ def init():
         CREATE TABLE IF NOT EXISTS org_requests(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL REFERENCES entries(id),version INTEGER NOT NULL,kind TEXT NOT NULL,text TEXT NOT NULL,actor TEXT NOT NULL,stamp TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending');
         CREATE TABLE IF NOT EXISTS org_events(id INTEGER PRIMARY KEY,actor TEXT,role TEXT,stamp TEXT NOT NULL,entry_id INTEGER,action TEXT NOT NULL,result TEXT NOT NULL);
         ''')
+        if part4():
+            cols={r['name'] for r in c.execute('PRAGMA table_info(org_requests)')}
+            for k in ('changes','reason','evidence','actor_role','reviewer','review_role','review_reason','review_stamp'):
+                if k not in cols:c.execute(f'ALTER TABLE org_requests ADD COLUMN {k} TEXT')
         c.execute('INSERT OR IGNORE INTO org_meta(entry_id) SELECT id FROM entries WHERE registry=1')
 
 def grant_scope(c,login,entry_id,starts_at=None,expires_at=None):
@@ -58,12 +66,16 @@ def revoke_scope(c,login,entry_id):
 def event(c,u,id,action,result):
     if u is not None:c.execute('INSERT INTO org_events(actor,role,stamp,entry_id,action,result) VALUES(?,?,?,?,?,?)',(u['login'],u['role'],now(),id,action,result))
 def actor(c,u):
+    if part4():return policy().actor(c,u)
     if u is None:fail(401,'Войдите в систему')
     a=c.execute('SELECT login,role FROM accounts WHERE login=? AND active=1',(u['login'],)).fetchone()
     if not a or a['role']!=u['role'] or a['role'] not in ROLES:fail(403,'Нет полномочий')
     return a
 
 def in_scope(c,u,id):
+    if part4():
+        if u['role']=='member' and (not c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=?',(u['login'],id)).fetchone() or c.execute("SELECT 1 FROM entries WHERE registry=3 AND json_extract(data,'$.organization')=?",(id,)).fetchone()):return False
+        return policy().covers(c,u,1,entry_id=id)
     if u['role'] not in SCOPED:return u['role'] in {'president','uit'}
     if u['role']=='member':
         if not c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=?',(u['login'],id)).fetchone():return False
@@ -173,8 +185,22 @@ def projection(c,u,r):
     return {'id':r['id'],'title':r['title'] if role!='uit' else f'Карточка №{r["id"]}','version':r['version'],'status':r['status'] if role!='member' else out.get('member_status') or 'не подтверждено','quality':quality(d),'archived':bool(r['archived']),'data':out}
 
 def file_allowed(role,visibility):return role in {'apu','president'} or role=='member' and visibility=='member'
+def request_kinds(role):
+    return sorted(PENDING) if role=='apu' else ['levels'] if role=='kau' else ['correction'] if role=='member' else []
+def can_request(c,u,r):
+    if r['archived'] or not request_kinds(u['role']):return False
+    return u['role']!='member' or bool(c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=? AND can_submit=1',(u['login'],r['id'])).fetchone())
+def can_review(c,u,r,q):
+    return part4() and u['role']=='apu' and not r['archived'] and q['actor']!=u['login'] and q['state']=='pending' and q['version']==r['version'] and policy().covers(c,u,1,entry_id=r['id'],approve=True)
+def project_request(c,u,r,q):
+    role=u['role'];mine=q['actor']==u['login'] and (not q['actor_role'] or q['actor_role']==role)
+    if not (role in {'apu','president'} or role in {'member','kau'} and mine):return None
+    out={k:q[k] for k in ('id','version','kind','text','actor','stamp','state','reason','evidence','actor_role','reviewer','review_reason','review_stamp')}
+    changes=json.loads(q['changes']) if q['changes'] is not None else None
+    if changes is not None and role not in {'apu','president'}:changes={k:v for k,v in changes.items() if k in fields(role) or k=='title'}
+    out.update(changes=changes,can_review=can_review(c,u,r,q));return out
 def detail(c,u,r):
-    d=projection(c,u,r);role=u['role'];id=r['id'];history=[];files=[];requests=[]; allowed=set(d['data'])|({'title'} if role!='uit' else set())
+    d=projection(c,u,r);role=u['role'];id=r['id'];history=[];files=[];requests=[]; allowed=set(d['data'])|({'title','archived'} if part4() and role!='uit' else {'title'} if role!='uit' else set())
     # Members receive no internal history reasons or employee details; metadata-only roles never see content.
     if role!='uit':
         for h in c.execute('SELECT * FROM org_history WHERE entry_id=? ORDER BY version',(id,)):
@@ -184,11 +210,17 @@ def detail(c,u,r):
             if changes:history.append({'version':h['version'],'actor':h['actor'] if role in {'apu','president'} else 'Сотрудник','stamp':h['stamp'],'reason':h['reason'] if role in {'apu','president'} else '', 'changes':changes})
     for f in c.execute('SELECT id,name,size,mime,sha256,visibility FROM org_files WHERE entry_id=? ORDER BY id',(id,)):
         if file_allowed(role,f['visibility']):files.append(dict(f))
-    for q in c.execute('SELECT id,version,kind,text,actor,stamp,state FROM org_requests WHERE entry_id=? ORDER BY id',(id,)):
-        if role=='apu' or q['actor']==u['login'] or role=='president':
+    for q in c.execute(('SELECT *' if part4() else 'SELECT id,version,kind,text,actor,stamp,state')+' FROM org_requests WHERE entry_id=? ORDER BY id',(id,)):
+        if part4():
+            item=project_request(c,u,r,q)
+            if item is not None:requests.append(item)
+        elif role=='apu' or q['actor']==u['login'] or role=='president':
             requests.append(dict(q) if role in {'apu','president'} or q['actor']==u['login'] else {k:q[k] for k in ('id','version','kind','stamp','state')})
     edit=role=='apu' and not r['archived']
-    d.update(capabilities={'edit':edit,'upload':edit,'request':role in SCOPED and not r['archived'] and (role!='member' or bool(c.execute('SELECT can_submit FROM member_accounts WHERE login=?',(u['login'],)).fetchone()[0]))},history=history,files=files,requests=requests)
+    request=can_request(c,u,r) if part4() else role in SCOPED and not r['archived'] and (role!='member' or bool(c.execute('SELECT can_submit FROM member_accounts WHERE login=?',(u['login'],)).fetchone()[0]))
+    caps={'edit':edit,'upload':edit,'request':request}
+    if part4():caps['request_kinds']=request_kinds(role) if request else []
+    d.update(capabilities=caps,history=history,files=files,requests=requests)
     return d
 
 def version_check(r,d):
@@ -202,6 +234,9 @@ def bump(c,r,u,reason,changes):
 
 def match_path(path):
     if path==BASE:return ()
+    if part4():
+        m=re.fullmatch(re.escape(BASE)+r'/([1-9][0-9]{0,17})/requests/([1-9][0-9]{0,17})/review',path)
+        if m:return int(m.group(1)),'review_request',int(m.group(2))
     m=re.fullmatch(re.escape(BASE)+r'/([1-9][0-9]{0,17})(?:/(edit|files|request)(?:/([1-9][0-9]{0,17}))?)?',path)
     if not m:return None
     a,b,c=m.groups();return int(a),b,int(c) if c else None
@@ -221,7 +256,7 @@ def get(c,u,path,query):
                 if in_scope(c,u,r['id']):
                     item=projection(c,u,r)
                     if not q or q in j(item).casefold():ans.append(item)
-            event(c,u,None,'list','ok');return 200,{'items':ans,'total':len(ans),'can_create':u['role']=='apu'}
+            event(c,u,None,'list','ok');return 200,{'items':ans,'total':len(ans),'can_create':policy().can_create(c,u,1) if part4() else u['role']=='apu'}
         id,action,file_id=route;r=row(c,u,id)
         if action is None:
             result=detail(c,u,r);event(c,u,id,'detail','ok');return 200,result
@@ -247,12 +282,15 @@ def add_nrs(c,id,items):
 def exact(d,required):
     if not isinstance(d,dict) or set(d)!=set(required):raise ValueError('Неверные поля запроса')
 def create(c,u,d):
-    if u['role']!='apu':fail(403,'Создание карточки не разрешено')
+    if u['role']!='apu' or part4() and not policy().can_create(c,u,1):fail(403,'Создание карточки не разрешено')
     exact(d,{'title','data','reason'});title=clean_text(d['title'],'наименование',required=True);reason=clean_text(d['reason'],'основание',2000,True)
     data=normalize(d['data'])
     if set(data)&PROTECTED:fail(403,'Защищённые сведения требуют отдельного подтверждения')
     identity(data);nrs=data.pop('nrs',[]) or [];data.update(quality='непроверено',acquired_at=datetime.date.today().isoformat(),responsible=u['login'])
-    rid=insert(c,title,data,u['login'],reason,{'nrs':{'old':[], 'new':nrs}} if nrs else None);grant_scope(c,u['login'],rid);add_nrs(c,rid,nrs);event(c,u,rid,'create','ok')
+    rid=insert(c,title,data,u['login'],reason,{'nrs':{'old':[], 'new':nrs}} if nrs else None)
+    if part4():policy().grant_created(c,u,rid)
+    else:grant_scope(c,u['login'],rid)
+    add_nrs(c,rid,nrs);event(c,u,rid,'create','ok')
     return 201,detail(c,u,row(c,u,rid))
 
 def edit(c,u,r,d):
@@ -291,6 +329,7 @@ def upload(c,u,r,d):
     c.execute('INSERT INTO org_files(entry_id,version,name,mime,size,sha256,visibility,content,actor,stamp,reason) VALUES(?,?,?,?,?,?,?,?,?,?,?)',(id,r['version']+1,name,mime,len(content),digest,vis,content,u['login'],now(),reason));bump(c,r,u,reason,{'file':{'old':None,'new':{'name':name,'visibility':vis,'size':len(content),'mime':mime}}});event(c,u,id,'upload','ok');return 200,detail(c,u,row(c,u,id))
 
 def request(c,u,r,d):
+    if part4():return request04(c,u,r,d)
     exact(d,{'version','kind','text'});version_check(r,d);kind=d['kind'];text=clean_text(d['text'],'запрос',2000,True);role=u['role']
     if not isinstance(kind,str) or kind not in PENDING:raise ValueError('Вид запроса')
     if not (role=='apu' or role=='member' and kind=='correction' or role=='kau' and kind=='levels'):fail(403,'Запрос не разрешён')
@@ -298,6 +337,76 @@ def request(c,u,r,d):
     if role=='member' and not c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=? AND can_submit=1',(u['login'],id)).fetchone():fail(403,'Подача обращений не разрешена')
     if c.execute('SELECT 1 FROM org_requests WHERE entry_id=? AND version=? AND actor=? AND kind=? AND text=? AND state=\'pending\'',(id,r['version'],u['login'],kind,text)).fetchone():fail(409,'Запрос уже зарегистрирован')
     c.execute('INSERT INTO org_requests(entry_id,version,kind,text,actor,stamp) VALUES(?,?,?,?,?,?)',(id,r['version'],kind,text,u['login'],now()));event(c,u,id,'request','pending');return 200,detail(c,u,r)
+
+# Part 4: a structured, versioned proposal is not an edit until independent approval.
+ORG_REQUEST_FIELDS={
+    'status':{'member_status','member_since','member_decision'},
+    'levels':{'level_vv','level_odo'},
+    'responsible':{'responsible'},
+    'archive':set(),
+    'correction':ORDINARY|IDENTITY|{'title','quality','verified_at'},
+}
+def valid_responsible(c,id,login):
+    if not login:return False
+    u={'login':login,'role':'apu'}
+    return policy().has_role(c,u) and policy().covers(c,u,1,entry_id=id)
+def normalize_request(c,r,kind,changes):
+    if not isinstance(changes,dict) or set(changes)-ORG_REQUEST_FIELDS[kind] or kind!='archive' and not changes:raise ValueError('Недопустимые поля запроса')
+    v=normalize({k:x for k,x in changes.items() if k!='title'})
+    if 'title' in changes:v['title']=clean_text(changes['title'],'наименование',required=True)
+    if kind=='status' and not v.get('member_status'):raise ValueError('Укажите статус членства')
+    if kind=='levels' and any(x is None for x in v.values()):raise ValueError('Укажите уровень ответственности')
+    if kind=='responsible' and not valid_responsible(c,r['id'],v.get('responsible')):fail(404,'Ответственный недоступен')
+    merged=json.loads(r['data'])|{k:x for k,x in v.items() if k!='title'}
+    if kind=='correction' and (set(v)&(IDENTITY|{'source','external_id'})):
+        identity(merged);duplicate(c,merged,r['id'])
+    return v
+
+def request04(c,u,r,d):
+    if not isinstance(d,dict):raise ValueError('Неверные поля запроса')
+    if not can_request(c,u,r):fail(403,'Запрос не разрешён')
+    version_check(r,d);kind=d.get('kind');role=u['role'];id=r['id']
+    if not isinstance(kind,str) or kind not in request_kinds(role):fail(403,'Запрос не разрешён')
+    if set(d)=={'version','kind','text'}:
+        if kind!='correction':raise ValueError('Значимое изменение оформляется с указанными полями и основанием')
+        text=clean_text(d['text'],'запрос',2000,True);v=None;reason=None;evidence=None
+    else:
+        exact(d,{'version','kind','changes','reason','evidence'})
+        if role=='member':fail(403,'Член направляет текстовый запрос на уточнение')
+        reason=clean_text(d['reason'],'основание',2000,True);evidence=clean_text(d['evidence'],'учебный источник/доказательство',2000,True)
+        v=j(normalize_request(c,r,kind,d['changes']));text=reason
+    if c.execute("SELECT 1 FROM org_requests WHERE entry_id=? AND version=? AND actor=? AND kind=? AND text=? AND changes IS ? AND state='pending'",(id,r['version'],u['login'],kind,text,v)).fetchone():fail(409,'Запрос уже зарегистрирован')
+    c.execute('INSERT INTO org_requests(entry_id,version,kind,text,actor,stamp,changes,reason,evidence,actor_role) VALUES(?,?,?,?,?,?,?,?,?,?)',(id,r['version'],kind,text,u['login'],now(),v,reason,evidence,role));event(c,u,id,'request','pending');return 200,detail(c,u,r)
+
+def review_request04(c,u,r,qid,d):
+    exact(d,{'version','action','reason'});version_check(r,d);reason=clean_text(d['reason'],'основание решения',2000,True);action=d['action']
+    if action not in {'confirm','return','reject'}:raise ValueError('Действие')
+    q=c.execute('SELECT * FROM org_requests WHERE id=? AND entry_id=?',(qid,r['id'])).fetchone()
+    if not q:fail(404,'Запрос недоступен')
+    if u['role']!='apu' or q['actor']==u['login'] or not policy().covers(c,u,1,entry_id=r['id'],approve=True):fail(403,'Самоподтверждение или нет полномочий')
+    if q['state']!='pending' or q['version']!=r['version']:fail(409,'Запрос устарел или уже рассмотрен')
+    state={'confirm':'confirmed','return':'returned','reject':'rejected'}[action]
+    if action=='confirm':
+        if q['changes'] is None:
+            # Text-only migrated/legacy correction is acknowledged, never interpreted as an instruction.
+            state='acknowledged'
+        else:
+            if not q['actor_role'] or not q['evidence']:fail(409,'Нет зафиксированного основания запроса')
+            author={'login':q['actor'],'role':q['actor_role']}
+            if not policy().has_role(c,author) or not in_scope(c,author,r['id']) or q['kind'] not in request_kinds(author['role']) or not can_request(c,author,r):fail(403,'Полномочия автора истекли')
+            v=normalize_request(c,r,q['kind'],json.loads(q['changes']));data=json.loads(r['data']);title=r['title']
+            if q['kind']=='archive':
+                # Preserve all connected data; no cascade or archival with an active contract.
+                if c.execute("SELECT 1 FROM entries e LEFT JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=4 AND (m.organization=? OR json_extract(e.data,'$.organization')=?) AND COALESCE(m.workflow,'draft')<>'archived'",(r['id'],r['id'])).fetchone():fail(409,'Сначала завершите связанные договоры')
+                c.execute('INSERT OR IGNORE INTO org_meta(entry_id) VALUES(?)',(r['id'],));c.execute('UPDATE org_meta SET archived=1 WHERE entry_id=?',(r['id'],));diff={'archived':{'old':False,'new':True}}
+            else:
+                new_title=v.pop('title',title);diff={k:{'old':data.get(k),'new':x} for k,x in v.items() if data.get(k)!=x}
+                if new_title!=title:diff['title']={'old':title,'new':new_title}
+                if not diff:fail(409,'Изменения отсутствуют')
+                data.update(v);c.execute('UPDATE entries SET title=?,source=?,data=? WHERE id=?',(new_title,data.get('source') or r['source'],j(data),r['id']))
+            bump(c,r,u,reason,diff)
+    c.execute('UPDATE org_requests SET state=?,reviewer=?,review_role=?,review_reason=?,review_stamp=? WHERE id=?',(state,u['login'],u['role'],reason,now(),qid));event(c,u,r['id'],'review_request',state)
+    return 200,detail(c,u,row(c,u,r['id']))
 
 def post(c,u,path,d):
     route=match_path(path)
@@ -308,8 +417,10 @@ def post(c,u,path,d):
         if route==():result=create(c,u,d)
         else:
             id,action,file=route;r=row(c,u,id)
-            if file or action not in {'edit','files','request'}:fail(404,'Не найдено')
-            result={'edit':edit,'files':upload,'request':request}[action](c,u,r,d)
+            if action=='review_request' and file and part4():result=review_request04(c,u,r,file,d)
+            else:
+                if file or action not in {'edit','files','request'}:fail(404,'Не найдено')
+                result={'edit':edit,'files':upload,'request':request}[action](c,u,r,d)
         c.execute('RELEASE org_change');return result
     except (Reject,ValueError,TypeError,sqlite3.IntegrityError,OverflowError) as e:
         c.execute('ROLLBACK TO org_change');c.execute('RELEASE org_change');status=e.status if isinstance(e,Reject) else 400;event(c,u,id,'change',str(status));return status,{'error':e.message if isinstance(e,Reject) else str(e) if isinstance(e,ValueError) else 'Некорректные данные'}
