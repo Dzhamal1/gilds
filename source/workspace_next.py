@@ -6,7 +6,9 @@ def p11():return os.environ.get('GUILD_PART11')=='1'
 def control_only(c,u):
  return p9() and c.execute("SELECT 1 FROM sqlite_master WHERE name='control9_narrow_accounts' AND type='table'").fetchone() is not None and c.execute('SELECT 1 FROM control9_narrow_accounts WHERE login=?',(u['login'],)).fetchone() is not None
 def finance_only(c,u):return p11() and u['role'] in FINANCE
-def narrow(c,u):return control_only(c,u) or finance_only(c,u)
+def narrow(c,u):
+ import next12_integration
+ return control_only(c,u) or finance_only(c,u) or next12_integration.narrow(c,u)
 def append(c,u,out,at):
  role=u['role']
  def reg(section,title,count=None):
@@ -17,7 +19,7 @@ def append(c,u,out,at):
   f={x['function'] for x in schedule.mandates(c,u)}
   if role=='president' or f or role=='member':
    permitted=set()
-   if role=='president' or f&{'direction4','chair','committee','council','secretary'}:permitted.add('plans')
+   if role=='president' or f&{'direction4','chair','committee','council','secretary','council_reader'}:permitted.add('plans')
    if role=='president' or f&{'direction4','chair','inspector','kau_lead'}:permitted.add('profiles')
    if role=='president' or f&{'direction4','chair','committee','inspector'}:permitted.add('checklists')
    if role=='president' or f&{'direction4','chair','secretary','committee','inspector','kau_lead','gd'} or role=='member':permitted.add('inspections')
@@ -53,3 +55,7 @@ def append(c,u,out,at):
   if role=='member':reg('finance11-member','Мои взносы')
   if role in {'applicant','member','apu'}:reg('finance11-case','Финансовое основание дела')
   out['notes'].append('Финансы: только факты из проверенных учебных источников. Неизвестный охват не означает нулевой остаток.')
+
+ # New scoped modules have their own authority and query contracts.
+ import next12_integration
+ next12_integration.append(c,u,out)

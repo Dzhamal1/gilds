@@ -181,6 +181,7 @@ def seed_from_legacy(c):
 def roles_for(c,login):
     if not active_account(c,login):return []
     result={r['role'] for r in appointment_rows(c,login) if r['role'] in ROLES}
+    base_roots=result&ROOT
     if part7():result.update(membership_policy().extra_roles(c,login))
     if os.environ.get('GUILD_PART09')=='1':
         import control9_schedule
@@ -190,7 +191,10 @@ def roles_for(c,login):
         a=active_account(c,login)
         if a['role'] in ledger.FINANCE and ledger.scope_accounts(c,{'login':login,'role':a['role']}):result.add(a['role'])
 
-    return sorted(result)
+    if os.environ.get("GUILD_PART10")=="1" or os.environ.get("GUILD_PART12")=="1":
+        import next12_integration as newer
+        result.update(newer.extra_roles(c,login))
+    return sorted((result-ROOT)|base_roots)
 def has_role(c,u):
     if not u:return False
     return u['role'] in roles_for(c,u['login'])
@@ -336,6 +340,9 @@ def projection(c,login,role,admin=False):
         if os.environ.get('GUILD_PART09')=='1':
             if authority_r.table_exists(c,'control9_mandates'):protected.update(r[0] for r in c.execute('SELECT DISTINCT login FROM control9_mandates WHERE revoked_at IS NULL AND end>?',(now(),)))
             if authority_r.table_exists(c,'control9_narrow_accounts'):protected.update(r[0] for r in c.execute('SELECT login FROM control9_narrow_accounts'))
+        if os.environ.get('GUILD_PART10')=='1' or os.environ.get('GUILD_PART12')=='1':
+            import next12_integration as newer
+            protected.update(newer.protected_logins(c))
         for account_row in accounts:
             account_row['credential_protected']=account_row['role'] not in ORDINARY or part7() and account_row['role']=='member' or account_row['login'] in protected
         scope_options=[{'kind':REG_TARGET[x['registry']],'id':x['id'],'label':REG_NAMES[x['registry']]+' №'+str(x['id'])} for x in c.execute('SELECT id,registry FROM entries WHERE registry IN (1,4,5) ORDER BY registry,id')]
@@ -456,6 +463,9 @@ def credential_protected(c,a):
     if os.environ.get('GUILD_PART09')=='1':
         if authority_r.table_exists(c,'control9_narrow_accounts') and c.execute('SELECT 1 FROM control9_narrow_accounts WHERE login=?',(a['login'],)).fetchone():return True
         if authority_r.table_exists(c,'control9_mandates') and c.execute('SELECT 1 FROM control9_mandates WHERE login=? AND revoked_at IS NULL AND end>? LIMIT 1',(a['login'],now())).fetchone():return True
+    if os.environ.get('GUILD_PART10')=='1' or os.environ.get('GUILD_PART12')=='1':
+        import next12_integration as newer
+        if a['login'] in newer.protected_logins(c):return True
     if not authority_r.enabled() or not authority_r.table_exists(c,'authority_appointments_r'):return False
     return bool(c.execute('SELECT 1 FROM authority_appointments_r WHERE login=? AND revoked_at IS NULL AND end>? LIMIT 1',(a['login'],now())).fetchone())
 def account_action(c,u,d):

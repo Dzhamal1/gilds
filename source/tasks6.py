@@ -134,6 +134,9 @@ def get_task(c,u,id):
 def can_work(c,u,t,scope=None):
     return t['state']!='closed' and participant(u,t) and (scope.candidate(u,t['doc_id'],t['technical']) if scope else candidate(c,u,t['doc_id'],t['technical']))
 def caps(c,u,t,scope=None):
+    if os.environ.get('GUILD_PART12')=='1':
+        import governance12_execution as g12
+        if not g12.generic_task_action_allowed(c,u,t,None):return []
     if not can_work(c,u,t,scope):return []
     a=[];pending=t['pending_transfer'];creator=same(u,t['initiator']);executor=same(u,t['executor'])
     if pending:
@@ -218,7 +221,11 @@ def candidates(c,u,id):
 def create(c,u,d):
     exact(d,{'doc_id','executor','coexecutors','controller','deadline','description','reason'})
     if u['role'] not in WORKERS:fail(403,'Нет полномочий выдачи поручения')
-    id=access.ident(d['doc_id']);doc=doc_context(c,u,id)
+    id=access.ident(d['doc_id'])
+    if os.environ.get('GUILD_PART12')=='1':
+        import governance12_execution as g12
+        if g12.is_anchor(c,id):fail(403,'Поручение из решения оформляется через реестр исполнения')
+    doc=doc_context(c,u,id)
     if not doc:fail(404,'Документ не найден')
     if not issue_allowed(c,doc,u):fail(403,'Документ или роль не допускает выдачу поручения')
     ex=actor_value(d['executor']);ctl=actor_value(d['controller']);co=d['coexecutors']
@@ -238,6 +245,9 @@ def create(c,u,d):
 def act(c,u,t,d):
     if not isinstance(d,dict):raise ValueError('Запрос')
     action=d.get('action')
+    if os.environ.get('GUILD_PART12')=='1':
+        import governance12_execution as g12
+        if not g12.generic_task_action_allowed(c,u,t,action):fail(403,'Поручение из решения исполняется через реестр исполнения')
     if not isinstance(action,str):raise ValueError('Действие')
     extra={'report':{'report','proof'} if t.get('regulated') else {'report','evidence'},'transfer':{'to'}}.get(action,set())
     if action not in {'accept','start','report','return','close','transfer','accept_transfer','decline_transfer','cancel_transfer'}:raise ValueError('Неизвестное действие')

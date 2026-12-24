@@ -15,25 +15,27 @@ DB_NAME = 'pilot-part02.sqlite3'
 
 
 PART9_MARKER = 'gilds-part09-synthetic-v1'
+PART10_MARKER = 'gilds-part10-synthetic-v1'
+PART12_MARKER = 'gilds-part12-synthetic-v1'
 PART11_MARKER = 'gilds-part11-synthetic-v1'
-_MODE_MARKERS={2:MARKER,3:PART3_MARKER,4:PART4_MARKER,5:PART5_MARKER,6:PART6_MARKER,7:PART7_MARKER,8:PART8_MARKER,9:PART9_MARKER,11:PART11_MARKER}
+_MODE_MARKERS={2:MARKER,3:PART3_MARKER,4:PART4_MARKER,5:PART5_MARKER,6:PART6_MARKER,7:PART7_MARKER,8:PART8_MARKER,9:PART9_MARKER,10:PART10_MARKER,11:PART11_MARKER,12:PART12_MARKER}
 
-def mode_number(part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False):
-    return max((n for n,selected in zip(_MODE_MARKERS,(part2,part3,part4,part5,part6,part7,part8,part9,part11)) if selected), default=0)
+def mode_number(part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False,part10=False,part12=False):
+    return max((n for n,selected in zip(_MODE_MARKERS,(part2,part3,part4,part5,part6,part7,part8,part9,part10,part11,part12)) if selected), default=0)
 
-def configure_offline(db,part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False):
+def configure_offline(db,part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False,part10=False,part12=False):
     os.environ['GUILD_DB']=str(db);os.environ['GUILD_PILOT_OFFLINE']='1'
     for key in list(os.environ):
         if key.startswith('GUILD_AI_') or key=='GUILD_TOKEN':os.environ.pop(key,None)
-    selected=mode_number(part2,part3,part4,part5,part6,part7,part8,part9,part11)
-    for n in range(2,12):
+    selected=mode_number(part2,part3,part4,part5,part6,part7,part8,part9,part11,part10,part12)
+    for n in range(2,13):
         key=f'GUILD_PART{n:02}'
-        if n in _MODE_MARKERS and n<=selected:os.environ[key]='1'
+        if n in _MODE_MARKERS and n<=selected and not (n==10 and selected==11):os.environ[key]='1'
         else:os.environ.pop(key,None)
 
-def validate_database(db,part2=False,initializing=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False):
+def validate_database(db,part2=False,initializing=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False,part10=False,part12=False):
     """Exclusive fixed marker; even an old-mode restore cannot open future parts."""
-    selected=mode_number(part2,part3,part4,part5,part6,part7,part8,part9,part11)
+    selected=mode_number(part2,part3,part4,part5,part6,part7,part8,part9,part11,part10,part12)
     db=pathlib.Path(db)
     if db.is_symlink():raise RuntimeError('Запрещено использовать базу по символической ссылке')
     if not db.exists():

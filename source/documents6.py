@@ -200,6 +200,10 @@ def can_archive(c,r):
 
 def capabilities(c,u,r,scope=None):
     out={x:False for x in sorted(ACTIONS|{'upload','export'})};role=u['role'];p=r['participants'];s=r['state'];creator=same(u,r['creator']);registrar=same(u,p.get('registrar'));executor=same(u,p.get('executor'));worker=executor or any(same(u,a) for a in p.get('coexecutors',[]));controller=same(u,p.get('controller'));approver=same(u,p.get('approver'));reviewers=p.get('reviewers',[]);reviewer=r['review_index']<len(reviewers) and same(u,reviewers[r['review_index']]);
+    if os.environ.get('GUILD_PART12')=='1':
+        import governance12_execution as g12
+        if g12.is_anchor(c,r['id']):
+            out['export']=role!='uit';return out
     if role=='uit':
         if technical(r) and creator and s=='new':out['register']=True
         return out
@@ -716,6 +720,9 @@ def post(c,u,path,d):
         elif len(rt)!=3:fail(404,'Не найдено')
         else:
             id,a,n=rt;r=row(c,u,id)
+            if os.environ.get('GUILD_PART12')=='1':
+                import governance12_execution as g12
+                if g12.is_anchor(c,id):fail(403,'Основание решения неизменно; используйте реестр исполнения')
             if n or a not in {'action','files'}:fail(404,'Не найдено')
             result=(200,(perform if a=='action' else attach)(c,u,r,d))
         c.execute('RELEASE doc6_change');return result

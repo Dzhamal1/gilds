@@ -158,6 +158,14 @@ def finance11_marker(c,r,record=None):
     if paid<r['decision']['received_date'] or paid>today():return None
     if not record and (not r['deadline'] or paid>r['deadline']):return None
     return marker,safe
+def verified_governance_origin(c,r,record):
+    origin=record.get('governance_origin')
+    if not origin:return None
+    import next12_integration as newer,governance12_record as registry
+    row=newer.profile_application(c,origin['decision_id'])
+    if not row or row['module']!='membership7' or row['source_id']!=r['id'] or row['source_version']!=origin['source_version'] or row['source_sha256']!=origin['source_sha256']:fail(409,'Связь с исходным решением не подтверждена')
+    return registry.execution_snapshot(c,origin['decision_id'],1,origin['sha256'])
+
 def verify_apply(c,r):
     validate_signed_level_change(c,r)
     if r['kind']=='exit':
@@ -175,10 +183,16 @@ def verify_apply(c,r):
     decision=r['decision'];verify_stored_proof(c,r,decision['evidence_id'],decision['sha256'])
     if set(decision.get('signatures',{}))!={'president','council_secretary'}:fail(409,'Нет двух подписантов протокола')
     for p in decision['signatures'].values():verify_stored_proof(c,r,p['id'],p['sha256'])
+    if os.environ.get('GUILD_PART12')=='1' and decision.get('governance_origin'):
+        actual=verified_governance_origin(c,r,decision)
+        if actual['protocol_sha256']!=decision['sha256'] or actual['chair_attestation']['evidence_sha256']!=decision['signatures']['president']['sha256'] or actual['secretary_attestation']['evidence_sha256']!=decision['signatures']['council_secretary']['sha256']:fail(409,'Доказательства не совпадают с удостоверенной внешней записью')
     if decision.get('extension'):
         ext=decision['extension'];verify_stored_proof(c,r,ext['proof']['id'],ext['proof']['sha256'])
         if set(ext['signatures'])!={'president','council_secretary'}:fail(409,'Продление не удостоверено')
         for p in ext['signatures'].values():verify_stored_proof(c,r,p['id'],p['sha256'])
+        if os.environ.get('GUILD_PART12')=='1' and ext.get('governance_origin'):
+            actual=verified_governance_origin(c,r,ext)
+            if actual['protocol_sha256']!=ext['proof']['sha256'] or actual['chair_attestation']['evidence_sha256']!=ext['signatures']['president']['sha256'] or actual['secretary_attestation']['evidence_sha256']!=ext['signatures']['council_secretary']['sha256']:fail(409,'Доказательства продления не совпадают с внешней записью')
 
 def snapshot(r):return {k:r.get(k) for k in ('title','inn','ogrn','subject_type','representative','levels','kind','state','requirements','checks','payments','decision','deadline','org_id','template_version','previous_case_id','copied_fields')}
 def public_snapshot(r):
@@ -495,6 +509,28 @@ def valid_payments(c,u,r,values):
 def perform(c,u,r,d):
     if not isinstance(d,dict):raise ValueError('Данные действия')
     action=d.get('action');required={'action','version','reason'};extras={'revise':{'changes'},'requirement':{'requirement_id','status','file_id'},'check':{'result','evidence_id'},'kk_confirm':{'result','evidence_id'},'finance_confirm':{'payments'},'council_decide':{'outcome','decision_number','registry_number','evidence_id','meeting','payment_requirements'},'council_sign':{'evidence_id'},'council_certify':{'evidence_id'},'notify':{'received_date'},'payment_extend':{'new_deadline','evidence_id','meeting'},'payment_expire':{'evidence_id'},'register':{'deadline','received_date','legal_date','legal_basis','evidence_id'},'assign':{'login','role','start','end'},'return':{'deadline'}}
+    bound=None
+    if os.environ.get('GUILD_PART12')=='1' and action in {'council_decide','payment_extend'}:
+        # Legacy form cannot originate a new Council decision in cumulative mode.
+        # Only the already-recorded exact external decision can populate the profile.
+        exact(d,required|{'governance_decision_id','evidence_id'})
+        check_version(u,r,d)
+        if u['role']!='council' or not can(c,u,r,action):fail(403,'Нет полномочий исполнения решения')
+        if not action_stage(r,u,action):fail(409,'Действие не соответствует текущему этапу')
+        import next12_integration as newer
+        kind='membership_payment_extension' if action=='payment_extend' else 'membership_'+r['kind']
+        result,source=newer.verified_profile(c,u,d['governance_decision_id'],kind,'membership7',r['id'],r['version'])
+        payload=result.get('source_payload')
+        if not isinstance(payload,dict) or not isinstance(result.get('meeting'),dict):fail(409,'Нет подтверждённых реквизитов внешнего решения')
+        proof=evidence(c,u,r,d['evidence_id'],own=True)
+        if proof['sha256']!=result.get('protocol_sha256'):fail(409,'Файл дела не совпадает с зарегистрированным протоколом')
+        base={k:d[k] for k in ('action','version','reason','evidence_id')}
+        if action=='payment_extend':
+            if payload.get('outcome')!='approve':fail(409,'Совет не утвердил продление срока оплаты')
+            d=base|{'meeting':result['meeting'],'new_deadline':payload.get('new_deadline')}
+        else:
+            d=base|{'meeting':result['meeting'],'outcome':payload.get('outcome'),'decision_number':payload.get('decision_number'),'registry_number':payload.get('registry_number'),'payment_requirements':payload.get('payment_requirements')}
+        bound=(result,source)
     if finance11_enabled():extras['finance_confirm']={'marker_id'}
     for a in CORRECTION_STEPS:extras[a]={'evidence_id'} if a!='correction_prepare' else set()
     extras['correction_certificate']|={'paid_levels','payment_amounts','certificate_number'}
@@ -632,16 +668,18 @@ def perform(c,u,r,d):
         if outcome=='approve' and r['checks'].get('kk_confirm',{}).get('result')!='pass':fail(409,'Нет положительного заключения')
         number=text(d.get('decision_number'),'номер решения');reg=text(d.get('registry_number'),'реестровый номер',100,False) or None
         if outcome=='approve' and r['kind'] in {'accept','reapply'} and not reg:raise ValueError('Реестровый номер')
-        proof=evidence(c,u,r,d.get('evidence_id'),own=True);meeting=meeting_record(d.get('meeting'))
+        proof=evidence(c,u,r,d.get('evidence_id'),own=True);meeting=bound[0]['meeting'] if bound else meeting_record(d.get('meeting'))
+        held=date(bound[0]['held_on']) if bound else today()
         chair={'login':meeting['chair_login'],'role':'president'}
-        if not can(c,chair,r,'council_sign') or chair['login'] in {u['login'],r['created_by'],r['applicant_login']}:fail(403,'Нет действующей компетенции независимого председательствующего')
-        if outcome=='approve' and r['kind'] in {'accept','reapply'} and r['deadline'] and r['deadline']<today():fail(409,'Истёк срок проверки; требуется документированное рассмотрение просрочки')
+        if (not bound and not can(c,chair,r,'council_sign')) or chair['login'] in {u['login'],r['created_by'],r['applicant_login']}:fail(403,'Нет действующей компетенции независимого председательствующего')
+        if outcome=='approve' and r['kind'] in {'accept','reapply'} and r['deadline'] and r['deadline']<held:fail(409,'Истёк срок проверки; требуется документированное рассмотрение просрочки')
         basis=level_payment_basis(c,r) if outcome=='approve' and r['kind']=='level_change' else None
         requirements=payment_requirements(r,d.get('payment_requirements'),basis) if outcome=='approve' else {}
-        decision={'outcome':outcome,'effective_date':None,'decision_date':today(),'decision_number':number,'registry_number':reg,'reason':reason,'evidence_id':proof['id'],'sha256':proof['sha256'],'actor':u['login'],'stamp':now(),'meeting':meeting,'payment_requirements':requirements,'payment_methodology':'synthetic-delta-v1' if basis else 'synthetic-v1','signatures':{}}
+        decision={'outcome':outcome,'effective_date':None,'decision_date':held,'decision_number':number,'registry_number':reg,'reason':reason,'evidence_id':proof['id'],'sha256':proof['sha256'],'actor':u['login'],'stamp':now(),'meeting':meeting,'payment_requirements':requirements,'payment_methodology':'synthetic-delta-v1' if basis else 'synthetic-v1','signatures':{}}
         if basis:decision['level_basis']=basis
         upd.update(state='council_recorded',decision=decision,actors=actors);public=False
     elif action=='council_reopen':
+        if os.environ.get('GUILD_PART12')=='1' and (r['decision'].get('governance_origin') or r['decision'].get('pending_extension',{}).get('governance_origin')):fail(409,'Удостоверенное внешнее решение не отменяется локальной правкой')
         if s in {'payment_extension_recorded','payment_extension_signed'}:
             upd.update(state='notified',decision={k:v for k,v in r['decision'].items() if k!='pending_extension'})
         else:upd.update(state='kk_confirmed',decision=None)
@@ -651,9 +689,11 @@ def perform(c,u,r,d):
         if r['kind']=='level_change' and decision.get('outcome')=='approve':validate_signed_level_change(c,r)
         if s in {'payment_extension_recorded','payment_extension_signed'}:
             ext=decision['pending_extension'];signatures=ext['signatures']
-            if action=='council_sign' and u['login']!=ext['meeting']['chair_login']:fail(403,'Подписывает председательствующий')
+            actual=verified_governance_origin(c,r,ext) if os.environ.get('GUILD_PART12')=='1' else None
+            if action=='council_sign' and not actual and u['login']!=ext['meeting']['chair_login']:fail(403,'Подписывает председательствующий')
             if u['login'] in {ext['actor'],*[v['login'] for v in signatures.values()]}:fail(403,'Нужен независимый подписант')
             proof=evidence(c,u,r,d.get('evidence_id'),own=True)
+            if actual and proof['sha256']!=actual['chair_attestation' if action=='council_sign' else 'secretary_attestation']['evidence_sha256']:fail(409,'Нужна точная копия удостоверения из единого реестра')
             ext=ext|{'signatures':signatures|{u['role']:proof|{'login':u['login'],'nonlegal':True}}}
             if action=='council_certify':
                 updated={k:v for k,v in decision.items() if k!='pending_extension'}|{'extension':ext}
@@ -662,12 +702,15 @@ def perform(c,u,r,d):
             upd.update(state='payment_extension_signed',decision=decision|{'pending_extension':ext},actors=actors)
             return detail(c,u,bump(c,u,r,action,reason,upd,{},public=False))
         signatures=decision['signatures']
-        if action=='council_sign' and u['login']!=decision['meeting']['chair_login']:fail(403,'Подписывает председательствующий')
+        actual=verified_governance_origin(c,r,decision) if os.environ.get('GUILD_PART12')=='1' else None
+        if action=='council_sign' and not actual and u['login']!=decision['meeting']['chair_login']:fail(403,'Подписывает председательствующий')
         if u['login'] in {decision['actor'],r['created_by'],r['applicant_login'],* [x['login'] for x in signatures.values()]}:fail(403,'Нужен независимый подписант')
         proof=evidence(c,u,r,d.get('evidence_id'),own=True)
+        if actual and proof['sha256']!=actual['chair_attestation' if action=='council_sign' else 'secretary_attestation']['evidence_sha256']:fail(409,'Нужна точная копия удостоверения из единого реестра')
         decision=decision|{'signatures':signatures|{u['role']:proof|{'login':u['login'],'nonlegal':True}}}
         if action=='council_certify' and decision['outcome']=='approve' and r['kind']=='exclusion':
-            decision=decision|{'effective_date':today(),'actor':u['login']}
+            decision=decision|{'effective_date':date(actual['source_payload']['effective_date']) if actual else today(),'actor':u['login']}
+            if actual:decision['legal_basis']=text(actual['source_payload']['effective_basis'],'основание даты',2000)
             policy().register_decision(c,u,r,decision)
         upd.update(state='council_signed' if action=='council_sign' else 'council_decided',decision=decision,actors=actors);public=False
     elif action=='notify':
@@ -682,9 +725,9 @@ def perform(c,u,r,d):
     elif action=='payment_extend':
         decision=r['decision']
         if decision.get('extension') or decision.get('pending_extension'):fail(409,'Продление уже оформлено')
-        new=date(d.get('new_deadline'));meeting=meeting_record(d.get('meeting'))
+        new=date(d.get('new_deadline'));meeting=bound[0]['meeting'] if bound else meeting_record(d.get('meeting'))
         chair={'login':meeting['chair_login'],'role':'president'}
-        if not can(c,chair,r,'council_sign') or chair['login']==u['login']:fail(403,'Нет действующего председательствующего')
+        if (not bound and not can(c,chair,r,'council_sign')) or chair['login']==u['login']:fail(403,'Нет действующего председательствующего')
         if not r['deadline'] or new<=r['deadline'] or new>(datetime.date.fromisoformat(r['deadline'])+datetime.timedelta(days=30)).isoformat():fail(409,'Превышен предельный срок')
         proof=evidence(c,u,r,d.get('evidence_id'),own=True)
         upd.update(state='payment_extension_recorded',decision=decision|{'pending_extension':{'new_deadline':new,'meeting':meeting,'proof':proof,'reason':reason,'stamp':now(),'actor':u['login'],'signatures':{}}});public=False
@@ -699,8 +742,15 @@ def perform(c,u,r,d):
         if not decision or decision['outcome']!='approve' or not r['notified_at'] or not decision.get('effective_date'):fail(409,'Не выполнены условия реестрового действия')
         if decision['effective_date']>today():fail(409,'Дата вступления решения в силу ещё не наступила')
         verify_apply(c,r);org_id=ident(policy().apply_membership(c,u,r,decision));upd.update(state='applied',org_id=org_id,applied_at=now(),actors=actors);details={'org_id':org_id,'effective_date':decision['effective_date']}
+    if bound:
+        origin={'decision_id':bound[0]['id'],'sha256':bound[0]['sha256'],'source_version':bound[1]['version'],'source_sha256':bound[1]['sha256']}
+        if action=='payment_extend':upd['decision']['pending_extension']['governance_origin']=origin
+        else:upd['decision']['governance_origin']=origin
+        details['governance_origin']=origin
     if action in {'register','check','kk_confirm','finance_confirm','council_decide','notify','apply'}:details['receipt']={'login':u['login'],'role':u['role'],'stamp':now(),'received_state':s}
-    return detail(c,u,bump(c,u,r,action,reason,upd,details,public))
+    updated=bump(c,u,r,action,reason,upd,details,public)
+    if bound:newer.record_application(c,u,*bound)
+    return detail(c,u,updated)
 
 def parse_list(query):
     if not isinstance(query,dict) or set(query)-{'state','kind','q','filter','cursor','limit'}:raise ValueError('Некорректный фильтр')

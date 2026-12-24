@@ -1,0 +1,18 @@
+/* D workspace additions only: reuse the existing flat tables and navigation. */
+.flow-record{min-width:0;max-width:100%}
+.flow-record .c9-tab-body{min-width:0;display:grid;gap:12px}
+.flow-record .registry-table-scroll{max-width:100%;overflow:auto}
+.flow-record .c9-form-grid{align-items:start}
+.flow-record .c9-form input,.flow-record .c9-form textarea,.flow-record .c9-form select{min-width:0;max-width:100%}
+.flow-record .c9-actionbar{display:flex;flex-wrap:wrap;gap:8px}
+.flow-record .c9-heading h2{overflow-wrap:anywhere}
+.flow-record .c9-tab-body td{overflow-wrap:anywhere}
+@media(max-width:640px){.flow-record .c9-form-grid{grid-template-columns:1fr}.flow-record .c9-filters{flex-wrap:wrap}.flow-record .c9-heading{flex-wrap:wrap}}
+@media print{.flow-record .c9-actionbar,.flow-record .c9-filters,.flow-record .c9-pager{display:none!important}}
+.gov12-dashboard .gov12-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;border-block:1px solid var(--line,#dbe2ea);padding:16px 0}
+.gov12-metric{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.gov12-metric strong{font-size:clamp(20px,3vw,30px);font-variant-numeric:tabular-nums}
+.gov12-graph{color:var(--accent,#2374ad);max-width:100%;margin-block:12px}
+.gov12-graph svg{width:100%;height:auto;max-height:300px;display:block}
+.gov12-print-extract{display:none}
+@media print{body>*{display:none!important}.gov12-print-extract{display:block!important;position:static;color:#111;background:#fff}.gov12-print-extract .registry-table-scroll{overflow:visible!important}}

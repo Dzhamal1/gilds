@@ -47,10 +47,18 @@ class NotificationTests(unittest.TestCase):
   self.assertEqual(call('k',url)[0],404)
   self.assertEqual(call('a',url+'/register',{'version':1,'reason':'register'})[0],200)
   self.assertEqual(call('a',url+'/verify',{'version':2,'reason':'check'})[0],409)
+  self.assertIsNone(call('a',url)[1]['complete_received'])
   self.assertEqual(call('m',url+'/evidence',{'version':2,'reason':'additional','evidence':[ev|{'kind':'nrs'}]})[0],200)
   self.assertEqual(call('a',url+'/verify',{'version':3,'reason':'check'})[0],200)
   self.assertEqual(call('b',url+'/evidence',{'version':4,'reason':'bad','evidence':[ev]})[0],404)
 
+ def test_claim_receipt_friday_one_workday_vs_seven_calendar(self):
+  import notifications_r as n
+  n.init()
+  payload={'organization':self.a,'kind':'claim_1','contract_id':self.contract,'event_date':'2026-12-18','source_key':'claim-receipt-Friday','reason':'Учебное получение претензии к члену, не исходящее взыскание','details':{'court':'Учебный суд','case_number':'TRAIN-CLAIM-1','amount':'100.00','basis':'Учебная фиксация получения документов; один рабочий день','hearing':None},'evidence':[{'kind':'claim','name':'proof.txt','content_b64':'YWJj'}]}
+  with app.connect() as c:
+   a,r=n.post(c,self.actors['m'],n.BASE,payload);self.assertEqual(a,201,r);self.assertEqual(r['due'],'2026-12-21');self.assertEqual(r['event_date'],'2026-12-18')
+   a,r=n.post(c,self.actors['m'],n.BASE,payload|{'kind':'claim_7','source_key':'claim-trigger-seven','details':payload['details']|{'basis':'Иное документированное основание: семь календарных дней'}});self.assertEqual(a,201,r);self.assertEqual(r['due'],'2026-12-25')
  def test_scope_and_list_batching(self):
   import notifications_r as n
   n.init()

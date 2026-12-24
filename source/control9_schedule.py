@@ -5,7 +5,7 @@ import base64,binascii,calendar,datetime as dt,hashlib,json,os,re,sqlite3
 import app,access,documents6 as doc,membership7_access as mem
 from organization import Reject,fail,now,j
 BASE='/api/control9/schedule'
-FUNCTIONS={'direction4':'kau','kau_lead':'kau','chair':'cc','secretary':'cc','inspector':'cc','committee':'cc','council':'council','gd':'director'}
+FUNCTIONS={'direction4':'kau','kau_lead':'kau','chair':'cc','secretary':'cc','inspector':'cc','committee':'cc','council':'council','council_reader':'council_secretary','gd':'director'}
 PROCEDURES={'camera','on_site'}
 POLICY={'id':'S2-v1','source':'Регламент №411 от 20.10.2026, п.3.3–3.4','interval_years':{1:3,2:3,3:2,4:2,5:1,6:1},'local_only':True,'calendar':'Учебный календарь Пн–Пт без производственных праздников; отдельные источники/коллизии сохраняются'}
 ACTS={'act_read','act_create','act_revise','act_kau_review','act_chair','act_delivery','act_object','act_committee_vote','act_committee_review','act_recheck','act_close','act_handoff','finding_act_snapshot'}
@@ -277,18 +277,31 @@ def plan_action(c,u,r,d):
   validate_placed(c,r)
   return bump(c,u,'plans',r,a,reason,{'state':'consolidated'})
  if a=='vote':
+  if os.environ.get('GUILD_PART12')=='1':fail(403,'Голосование Совета вне системы; зарегистрируйте решение')
   doc.exact(d,common|{'vote'})
   if not function(c,u,'council'):fail(403,'Только назначенный участник Совета')
   if r['state']!='consolidated':fail(409,'План не сведен')
   vote(c,u,'plans',r,d['vote'],reason);return bump(c,u,'plans',r,a,reason)
  if a=='approve':
-  doc.exact(d,common|{'protocol'})
+  linked=os.environ.get('GUILD_PART12')=='1';bound=None
+  doc.exact(d,common|({'governance_decision_id'} if linked else {'protocol'}))
   if not function(c,u,'council'):fail(403,'Совет фиксирует учебное коллегиальное решение')
-  if r['state']!='consolidated' or len(valid_votes(c,'plans',r['id'],'council'))<2 or any(x['vote']=='reject' for x in votes(c,'plans',r['id'])):fail(409,'Нет двух независимых учебных подтверждений; официальный кворум не моделируется')
+  if r['state']!='consolidated':fail(409,'План не сведен')
+  if linked:
+   import next12_integration as newer
+   result,source=newer.verified_profile(c,u,d['governance_decision_id'],'control_plan','control9',r['id'],r['version'])
+   payload=result.get('source_payload',{})
+   if payload.get('outcome')!='approve':fail(409,'Нет утвержденного решения по точному плану')
+   protocol=text(payload.get('protocol') or result['number']);bound=(result,source)
+  else:
+   if len(valid_votes(c,'plans',r['id'],'council'))<2 or any(x['vote']=='reject' for x in votes(c,'plans',r['id'])):fail(409,'Нет двух независимых учебных подтверждений; официальный кворум не моделируется')
+   protocol=text(d['protocol'])
   validate_placed(c,r)
   rows=plan_rows(c,r['id']);first=min((x['start'] for x in rows if x['start']),default=None)
   if first and date(first[:10])<plus_month(dt.datetime.fromisoformat(now()).date()):fail(409,'Учебный план нельзя утверждать менее чем за календарный месяц до первой проверки (S1 п.4.6)')
-  return bump(c,u,'plans',r,a,reason,{'state':'approved','protocol':text(d['protocol']),'approved_sha':digest(rows)})
+  updated=bump(c,u,'plans',r,a,reason,{'state':'approved','protocol':protocol,'approved_sha':digest(rows)},details={'governance_decision_id':bound[0]['id']} if bound else None)
+  if bound:newer.record_application(c,u,*bound)
+  return updated
  if a=='resolve_row':
   doc.exact(d,common|{'row_id','disposition'});x=plan_row(c,r,d['row_id'])
   if r['state']!='draft' or not function(c,u,'chair'):fail(403,'Только председатель фиксирует нерешённую строку')
@@ -366,7 +379,9 @@ def shift(c,u,r,d,reason):
   if (date(x['start'][:10])-dt.datetime.fromisoformat(now()).date()).days<15:fail(409,'Срок изменения плановой даты менее 15 календарных дней (S1 п.4.9)')
   if slot_check(c,r,x,x['inspector'],st,en)[3]:fail(409,'Перенос превышает доступную ёмкость')
   id=c.execute("INSERT INTO control9_shifts(plan_id,row_id,old_start,old_end,new_start,new_end,creator,state,reason,stamp) VALUES(?,?,?,?,?,?,?,'pending',?,?)",(r['id'],x['id'],x['start'],x['end'],st,en,j(u),reason,now())).lastrowid;return bump(c,u,'plans',r,a,reason,details={'shift_id':id})
- doc.exact(d,common|{'shift_id'}|({'vote'} if a=='reschedule_vote' else {'protocol'}));q=c.execute("SELECT * FROM control9_shifts WHERE id=? AND plan_id=? AND state='pending'",(ident(d['shift_id']),r['id'])).fetchone()
+ linked=os.environ.get('GUILD_PART12')=='1';bound=None
+ if linked and a=='reschedule_vote':fail(403,'Голосование Совета вне системы; зарегистрируйте решение')
+ doc.exact(d,common|{'shift_id'}|({'vote'} if a=='reschedule_vote' else set() if linked else {'protocol'}),{'governance_decision_id','protocol'} if linked else set());q=c.execute("SELECT * FROM control9_shifts WHERE id=? AND plan_id=? AND state='pending'",(ident(d['shift_id']),r['id'])).fetchone()
  if not q:fail(404,'Перенос недоступен')
  if a=='reschedule_vote':
   if not function(c,u,'council'):fail(403,'Совет')
@@ -374,14 +389,24 @@ def shift(c,u,r,d,reason):
  next_year=q['new_start'][:4]!=q['old_start'][:4]
  if next_year:
   if not function(c,u,'council'):fail(403,'Перенос за год — Совет')
-  if len(valid_votes(c,'shift',q['id'],'council'))<2 or any(x['vote']=='reject' for x in votes(c,'shift',q['id'])):fail(409,'Нет коллегиального учебного решения')
+  if linked:
+   if set(d)!=common|{'shift_id','governance_decision_id'}:fail(400,'Укажите точное удостоверенное решение Совета')
+   import next12_integration as newer
+   result,source=newer.verified_profile(c,u,d['governance_decision_id'],'control_plan_next_year','control9',r['id'],r['version'])
+   payload=result.get('source_payload',{})
+   if payload.get('outcome')!='approve' or payload.get('shift_id')!=q['id'] or payload.get('new_start')!=q['new_start'] or payload.get('new_end')!=q['new_end']:fail(409,'Решение не соответствует точному переносу')
+   d=d|{'protocol':text(payload.get('protocol') or result['number'])};bound=(result,source)
+  elif len(valid_votes(c,'shift',q['id'],'council'))<2 or any(x['vote']=='reject' for x in votes(c,'shift',q['id'])):fail(409,'Нет коллегиального учебного решения')
  elif not function(c,u,'chair'):fail(403,'Перенос внутри года — председатель')
  x=effective_row(c,plan_row(c,r,q['row_id']))
  if (x['start'],x['end'])!=(q['old_start'],q['old_end']) or (date(x['start'][:10])-dt.datetime.fromisoformat(now()).date()).days<15:fail(409,'Исходный интервал изменился или срок переноса истёк')
  if slot_check(c,r,x,x['inspector'],q['new_start'],q['new_end'])[3]:fail(409,'Перенос превышает доступную ёмкость')
  if c.execute('SELECT 1 FROM control9_inspections WHERE row_id=?',(x['id'],)).fetchone():fail(409,'Есть мероприятие; нужен отдельный перенос с уведомлением')
  # Original approved row and hash never overwritten. The latest approved shift is projected on creation.
- c.execute("UPDATE control9_shifts SET state='approved',approver=?,protocol=? WHERE id=?",(j(u),text(d['protocol']),q['id']));return bump(c,u,'plans',r,a,reason)
+ c.execute("UPDATE control9_shifts SET state='approved',approver=?,protocol=? WHERE id=?",(j(u),text(d['protocol']),q['id']))
+ updated=bump(c,u,'plans',r,a,reason,details={'governance_decision_id':bound[0]['id']} if bound else None)
+ if bound:newer.record_application(c,u,*bound)
+ return updated
 
 def inspection_create(c,u,d):
  doc.exact(d,{'reason'},{'plan_id','row_id','org_id','procedure','start','end','basis','parent_id'});reason=text(d['reason'])
@@ -535,7 +560,7 @@ def visible(c,u,kind,r):
  if kind=='profiles':
   if function(c,u,'direction4',r['organization']) or function(c,u,'chair',r['organization']) and clear(c,u['login'],r['organization']):return True
   return any(group_function(c,u,rr) in {'inspector','kau_lead'} for i in c.execute('SELECT DISTINCT i.id FROM control9_inspections i JOIN control9_group g ON i.id=g.inspection_id WHERE i.organization=? AND g.login=? AND g.role=?',(r['organization'],u['login'],u['role'])) if (rr:=row(c,'inspections',i[0])))
- if kind=='plans':return any(function(c,u,x) for x in ('direction4','chair','council'))
+ if kind=='plans':return any(function(c,u,x) for x in ('direction4','chair','council')) or os.environ.get('GUILD_PART12')=='1' and function(c,u,'council_reader')
  if kind=='checklists' and any(function(c,u,x) for x in ('direction4','chair','committee')):return True
  if kind=='checklists' and r['state']=='approved':
   return any(group_function(c,u,rr)=='inspector' for i in c.execute('SELECT i.id FROM control9_inspections i JOIN control9_group g ON i.id=g.inspection_id WHERE i.procedure=? AND g.login=? AND g.role=?',(r['procedure'],u['login'],u['role'])) if (rr:=row(c,'inspections',i[0])))
@@ -546,6 +571,8 @@ def detail(c,u,kind,r):
  if kind=='plans':
   r['rows']=plan_rows(c,r['id']);r['policy']=POLICY;r['votes']=votes(c,'plans',r['id']);r['shifts']=[dict(x) for x in c.execute('SELECT * FROM control9_shifts WHERE plan_id=? ORDER BY id',(r['id'],))];r['load_exceptions']=[dict(x) for x in c.execute('SELECT * FROM control9_load_exceptions WHERE plan_id=? ORDER BY id',(r['id'],))];r.pop('snapshot',None)
   r['capabilities']={'consolidate':function(c,u,'chair') and r['state']=='draft','vote':function(c,u,'council') and r['state']=='consolidated','approve':function(c,u,'council') and r['state']=='consolidated','place_row':function(c,u,'direction4') and r['state']=='draft','resolve_row':function(c,u,'chair') and r['state']=='draft','load_confirm':function(c,u,'chair') and r['state']=='draft','load_return':function(c,u,'chair') and r['state']=='draft','reschedule_propose':function(c,u,'chair') and r['state']=='approved','reschedule_vote':function(c,u,'council') and r['state']=='approved','reschedule_approve':any(function(c,u,x) for x in ('chair','council')) and r['state']=='approved'}
+  if os.environ.get('GUILD_PART12')=='1':
+   r['capabilities']['vote']=False;r['capabilities']['reschedule_vote']=False;r['governance_required']=True
  elif kind=='checklists':
   r['items']=json.loads(r['items']);r['votes']=votes(c,'checklists',r['id']);r['capabilities']={'vote':r['state']=='draft' and any(function(c,u,x) for x in ('committee','chair')),'approve':r['state']=='draft' and function(c,u,'chair')}
  elif kind=='inspections':
@@ -590,7 +617,7 @@ def get(c,u,path,q):
    if kind=='inspections':
     # Member list includes only addressed delivered notices, not merely their separate act access.
     scope,params=inspection_scope_sql(c,u,{'read'} if u['role']=='member' else {'read','act_read'});where.append('r.id IN (SELECT id FROM ('+scope+'))')
-   elif kind=='plans':where.append('1' if process({'direction4','chair','council'}) else '0')
+   elif kind=='plans':where.append('1' if process({'direction4','chair','council'}|({'council_reader'} if os.environ.get('GUILD_PART12')=='1' else set())) else '0')
    elif kind=='checklists':
     if not process({'direction4','chair','committee'}):
      scope,params=inspection_scope_sql(c,u,set(),{'inspector'});where.append("r.state='approved' AND r.procedure IN (SELECT procedure FROM ("+scope+'))')
