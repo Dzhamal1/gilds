@@ -18,6 +18,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:PYTHONDONTWRITEBYTECODE = '1'
+          $env:PYTHONUTF8 = '1'
+          $env:PYTHONIOENCODING = 'utf-8'
           $sourceExpected = 'dcc6a609a7ed939c9d977c22bdb6d7cf2a12cbd74ff09c2772358f7b319d77b0'
           if ((Get-FileHash -LiteralPath manifest.json -Algorithm SHA256).Hash -ine $sourceExpected) { throw 'Source manifest does not match verified candidate' }
           $zip = Join-Path $env:RUNNER_TEMP 'gilds-worker-windows.zip'
