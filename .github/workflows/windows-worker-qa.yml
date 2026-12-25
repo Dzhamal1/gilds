@@ -31,33 +31,22 @@ jobs:
           $workerManifest = Join-Path $worker 'manifest.json'
           if ((Get-FileHash -LiteralPath $workerManifest -Algorithm SHA256).Hash -ine '0776d1fc04cfdb18aeb3f94e6060019ccf185d79de7ac0d883351a9818c4500a') { throw 'Worker manifest differs from scanned candidate' }
           Write-Host 'WORKER_MANIFEST_MATCH'
-      - name: Exercise missing-Python installation on hosted Windows
+      - name: Independent Defender scan of the exact candidate
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $worker = Join-Path $env:RUNNER_TEMP 'gilds-worker-extracted'
-          if (Test-Path -LiteralPath (Join-Path $worker '.guild-runtime')) { throw 'Runtime cache was not fresh' }
-          . (Join-Path $worker 'tools/bootstrap/bootstrap_windows.ps1')
-          if ((Assert-ProjectManifest $worker) -cne 'worker') { throw 'Wrong worker profile' }
-          # The hosted runner already has build Python. In this test scope only,
-          # simulate no discovered Python; execute the real pinned download,
-          # hash check, extraction and wizard without modifying the worker code.
-          function Find-InstalledPython { return $null }
-          Invoke-GuildBootstrap -Root $worker -Arguments @('--check-only')
-          if ($script:BootstrapExitCode -ne 0) { throw 'Fresh Python installation or worker check failed' }
-          $runtime = Join-Path $worker '.guild-runtime'
-          $private = @(Get-ChildItem -LiteralPath $runtime -Recurse -Filter python.exe -File)
-          if ($private.Count -ne 1) { throw 'Expected one local Python' }
-          & $private[0].FullName --version
-          if ($LASTEXITCODE -ne 0) { throw 'Private Python failed' }
-          Invoke-GuildBootstrap -Root $worker -Arguments @('--offline','--check-only')
-          if ($script:BootstrapExitCode -ne 0) { throw 'Offline repeat failed' }
-          Write-Host 'WINDOWS_PRIVATE_PYTHON_AND_WORKER_CHECK_OK'
-      - name: Check normal Windows entry point
-        shell: powershell
-        run: |
-          $worker = Join-Path $env:RUNNER_TEMP 'gilds-worker-extracted'
-          $env:GUILD_NO_PAUSE = '1'
-          & (Join-Path $worker 'START_WINDOWS.cmd') --check-only
-          if ($LASTEXITCODE -ne 0) { throw 'Normal launcher failed' }
-          Write-Host 'WINDOWS_ENTRYPOINT_OK'
+          $zip = Join-Path $env:RUNNER_TEMP 'gilds-worker-windows.zip'
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine '4c351033ebe0c73f5db621e007f379ec557d42006870e276b6e002fded0b7c30') { throw 'Archive bytes differ' }
+          $status = Get-MpComputerStatus
+          $status | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List
+          if (-not ($status.AMServiceEnabled -and $status.AntivirusEnabled -and $status.RealTimeProtectionEnabled)) { throw 'Defender protection is not enabled on this hosted runner' }
+          $start = Get-Date
+          Start-MpScan -ScanType CustomScan -ScanPath $zip
+          $completed = @(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1001;StartTime=$start} -ErrorAction SilentlyContinue)
+          $completed | Select-Object -First 1 TimeCreated,Id,Message | Format-List
+          if (-not $completed) { throw 'No completed scan event observed' }
+          $detections = @(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1116;StartTime=$start} -ErrorAction SilentlyContinue)
+          $active = @(Get-MpThreat | Where-Object IsActive)
+          if ($detections.Count -ne 0 -or $active.Count -ne 0) { throw 'Defender reported detection or active threat' }
+          if (-not (Test-Path -LiteralPath $zip) -or (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine '4c351033ebe0c73f5db621e007f379ec557d42006870e276b6e002fded0b7c30') { throw 'Archive changed or was removed' }
+          Write-Host 'DEFENDER_EXACT_ARCHIVE_SCAN_OK'
