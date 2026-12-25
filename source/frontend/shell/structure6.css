@@ -161,6 +161,7 @@
   font-weight:500;
   pointer-events:none
 }
+.part05 .structure6-frame [data-can-open=true] .structure6-subtitle,
 .part05 .structure6-frame [data-current=true] .structure6-subtitle {
   fill:#2468c9;
   font-weight:650

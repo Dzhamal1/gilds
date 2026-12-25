@@ -5,6 +5,7 @@ import shutil, sqlite3, subprocess, sys, threading, time, urllib.request, webbro
 ROOT=pathlib.Path(__file__).resolve().parent
 VERSION="7.0 — Единый комплекс / кандидат на приёмку"
 SOURCE=ROOT/"source"
+ACTIVE_WORK=None
 os.umask(0o077)
 sys.path.insert(0,str(SOURCE))
 from layout import configure_imports
@@ -461,6 +462,10 @@ def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,
  with app.connect() as c:c.execute("UPDATE integration_switch SET enabled=0 WHERE id=1")
  from http.server import ThreadingHTTPServer as server
  httpd=server(("127.0.0.1",port),admin.Handler)
+ if part13:
+  import training_picker
+  try:training_picker.enable(httpd,db)
+  except Exception:httpd.server_close();raise
  url=f"http://127.0.0.1:{httpd.server_port}"
  stop=threading.Event()
  def maintenance():
@@ -487,7 +492,7 @@ def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,
    if r.status!=200:raise RuntimeError("Портал не отвечает")
   diary(work,"start",detail=url)
   print("Учебная система: "+url,flush=True)
-  print("Часть 13: локальный обмен, помощники, мониторинг и справочные данные. Используйте индивидуальный учебный логин." if part13 else "Часть 12: учебный полный комплекс. Используйте индивидуальный учебный логин." if part12 else "Часть 10: дисциплинарное производство и юридические дела. Используйте индивидуальный учебный логин." if part10 else "Часть 11: учебные финансовые реестры. Используйте индивидуальный учебный логин." if part11 else "Часть 9: КК и камеральный контроль. Используйте индивидуальный учебный логин." if part9 else "Часть 8: КАУ, портфель договоров, риски и учебный импорт. Используйте индивидуальный учебный логин." if part8 else "Часть 7: членство и кабинет члена. Используйте индивидуальный учебный логин." if part7 else "Часть 6: документы, поручения и уведомления. Используйте индивидуальный учебный логин." if part6 else "Часть 5: единая рабочая панель. Используйте индивидуальный учебный логин." if part5 else "Часть 4: назначения и доступы. Используйте индивидуальный учебный логин." if part4 else "Часть 3: карточки организации, договоры и объекты. Используйте индивидуальный учебный логин." if part3 else "Часть 2: карточки организации. Используйте индивидуальный учебный логин." if part2 else "Вход: pilot-uit.")
+  print("Часть 13: выберите учебную персону и роль в браузере. Пароли не требуются." if part13 else "Часть 12: учебный полный комплекс. Используйте индивидуальный учебный логин." if part12 else "Часть 10: дисциплинарное производство и юридические дела. Используйте индивидуальный учебный логин." if part10 else "Часть 11: учебные финансовые реестры. Используйте индивидуальный учебный логин." if part11 else "Часть 9: КК и камеральный контроль. Используйте индивидуальный учебный логин." if part9 else "Часть 8: КАУ, портфель договоров, риски и учебный импорт. Используйте индивидуальный учебный логин." if part8 else "Часть 7: членство и кабинет члена. Используйте индивидуальный учебный логин." if part7 else "Часть 6: документы, поручения и уведомления. Используйте индивидуальный учебный логин." if part6 else "Часть 5: единая рабочая панель. Используйте индивидуальный учебный логин." if part5 else "Часть 4: назначения и доступы. Используйте индивидуальный учебный логин." if part4 else "Часть 3: карточки организации, договоры и объекты. Используйте индивидуальный учебный логин." if part3 else "Часть 2: карточки организации. Используйте индивидуальный учебный логин." if part2 else "Вход: pilot-uit.")
   print("Закройте сеанс клавишами Ctrl+C. Резервные копии каждый час при работающем мастере.")
   if open_browser:
    try:webbrowser.open(url)
@@ -499,7 +504,32 @@ def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,
   stop.set();httpd.shutdown();httpd.server_close();thread.join(timeout=10);worker.join(timeout=10)
   if auto:auto.join(timeout=10)
   diary(work,"stop")
+def part13_work(root,maintenance=False,demo_profile=False):
+ """Старый учебный файл не содержит проверенного списка персон; не переносим его."""
+ import part2_launch,training_picker
+ original=pathlib.Path(root)/'pilot-work-part13'
+ demo=pathlib.Path(root)/'pilot-work-part13-demo'
+ if original.is_symlink() or demo.is_symlink():
+  raise RuntimeError('Каталог учебного выбора не должен быть ссылкой')
+ db=original/'pilot-part13.sqlite3'
+ if maintenance and not demo_profile:
+  if demo.exists():print('Команда обслуживания относится к pilot-work-part13; для отдельного стенда добавьте --demo-profile.')
+  return original
+ if not demo_profile:
+  if not db.exists() and not db.is_symlink():return original
+  part2_launch.validate_database(db,part13=True)
+  if training_picker.database_ready(db):return original
+ new_db=demo/'pilot-part13.sqlite3'
+ if new_db.exists() or new_db.is_symlink():
+  part2_launch.validate_database(new_db,part13=True)
+  if not training_picker.database_ready(new_db):raise RuntimeError('Отдельный учебный стенд не содержит проверенного списка персон; файлы сохранены')
+ if maintenance and not new_db.exists():raise RuntimeError('Отдельный учебный стенд ещё не создан')
+ print('Прежняя учебная база сохранена. Выбор ролей использует отдельный стенд pilot-work-part13-demo.')
+ return demo
+
 def main():
+ global ACTIVE_WORK
+ ACTIVE_WORK=None
  if sys.version_info<(3,10):raise RuntimeError("Требуется Python 3.10+")
  parser=argparse.ArgumentParser(description=VERSION)
  parser.add_argument("--check-only",action="store_true");parser.add_argument("--prepare-only",action="store_true")
@@ -518,6 +548,7 @@ def main():
  mode.add_argument("--part4",action="store_true",help="Отдельный синтетический стенд назначений и доступов (часть 4)")
  mode.add_argument("--part3",action="store_true",help="Отдельный синтетический стенд договоров и объектов (часть 3)")
  parser.add_argument("--reset-password",metavar="LOGIN",help="Только для части 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 или 13: сменить пароль учебного аккаунта на остановленном стенде")
+ parser.add_argument("--demo-profile",action="store_true",help="Явно выбрать отдельный учебный стенд pilot-work-part13-demo; только для части 13")
  parser.add_argument("--restore-check",action="store_true",help="Только для части 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 или 13: создать и проверить отдельную восстановленную копию")
  args=parser.parse_args()
  print("Интеллектуальная Ассоциация — 2027 / "+VERSION)
@@ -527,6 +558,7 @@ def main():
   if args.menu or any(getattr(args,f'part{n}') for n in range(2,13)):
    parser.error('Комплект worker предназначен только для учебного режима частей 1–13 (--part13)')
   args.part13=True
+ if args.demo_profile and not args.part13:parser.error("--demo-profile доступен только в части 13")
  from part2_launch import DB_NAME
  from part3_launch import DB_NAME as PART3_DB_NAME
  from part4_launch import DB_NAME as PART4_DB_NAME
@@ -534,7 +566,8 @@ def main():
  from part6_launch import DB_NAME as PART6_DB_NAME
  from part7_launch import DB_NAME as PART7_DB_NAME
  from part8_launch import DB_NAME as PART8_DB_NAME
- work=prepare(ROOT/("pilot-work-part13" if args.part13 else "pilot-work-part12" if args.part12 else "pilot-work-part10" if args.part10 else "pilot-work-part11" if args.part11 else "pilot-work-part09" if args.part9 else "pilot-work-part08" if args.part8 else "pilot-work-part07" if args.part7 else "pilot-work-part06" if args.part6 else "pilot-work-part05" if args.part5 else "pilot-work-part04" if args.part4 else "pilot-work-part03" if args.part3 else "pilot-work-part02" if args.part2 else "pilot-work"));db=work/("pilot-part13.sqlite3" if args.part13 else "pilot-part12.sqlite3" if args.part12 else "pilot-part10.sqlite3" if args.part10 else "pilot-part11.sqlite3" if args.part11 else "pilot-part09.sqlite3" if args.part9 else PART8_DB_NAME if args.part8 else PART7_DB_NAME if args.part7 else PART6_DB_NAME if args.part6 else PART5_DB_NAME if args.part5 else PART4_DB_NAME if args.part4 else PART3_DB_NAME if args.part3 else DB_NAME if args.part2 else "pilot.sqlite3")
+ work=prepare(part13_work(ROOT,maintenance=args.check_only or args.restore_check or args.reset_password is not None,demo_profile=args.demo_profile) if args.part13 else ROOT/("pilot-work-part12" if args.part12 else "pilot-work-part10" if args.part10 else "pilot-work-part11" if args.part11 else "pilot-work-part09" if args.part9 else "pilot-work-part08" if args.part8 else "pilot-work-part07" if args.part7 else "pilot-work-part06" if args.part6 else "pilot-work-part05" if args.part5 else "pilot-work-part04" if args.part4 else "pilot-work-part03" if args.part3 else "pilot-work-part02" if args.part2 else "pilot-work"));db=work/("pilot-part13.sqlite3" if args.part13 else "pilot-part12.sqlite3" if args.part12 else "pilot-part10.sqlite3" if args.part10 else "pilot-part11.sqlite3" if args.part11 else "pilot-part09.sqlite3" if args.part9 else PART8_DB_NAME if args.part8 else PART7_DB_NAME if args.part7 else PART6_DB_NAME if args.part6 else PART5_DB_NAME if args.part5 else PART4_DB_NAME if args.part4 else PART3_DB_NAME if args.part3 else DB_NAME if args.part2 else "pilot.sqlite3")
+ ACTIVE_WORK=work
  if (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8 or args.part9 or args.part11 or args.part10 or args.part12 or args.part13) and args.menu:parser.error("Для части 2/3/4/5/6/7/8/9/10/11/12/13 используйте выбранный режим без прежнего меню; учётные записи создаются отдельно при первом запуске")
  if args.restore_check:
   if not (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8 or args.part9 or args.part11 or args.part10 or args.part12 or args.part13) or args.check_only or args.prepare_only or args.reset_password is not None:parser.error("Восстановление: --part2, --part3, --part4, --part5, --part6, --part7, --part8, --part9, --part10, --part11, --part12 или --part13 --restore-check без других действий")
@@ -550,8 +583,10 @@ def main():
   if not verified(work):check(work)
   if args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8 or args.part9 or args.part11 or args.part10 or args.part12 or args.part13:
    if not db.exists():
-    db,creds=(init_part13 if args.part13 else init_part12 if args.part12 else init_part10 if args.part10 else init_part11 if args.part11 else init_part9 if args.part9 else init_part8 if args.part8 else init_part7 if args.part7 else init_part6 if args.part6 else init_part5 if args.part5 else init_part4 if args.part4 else init_part3 if args.part3 else init_part2)(work);show_part2_credentials(creds);del creds
-   else:list_part2_logins(db,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6,part7=args.part7,part8=args.part8,part9=args.part9,part11=args.part11,part10=args.part10,part12=args.part12,part13=args.part13)
+    db,creds=(init_part13 if args.part13 else init_part12 if args.part12 else init_part10 if args.part10 else init_part11 if args.part11 else init_part9 if args.part9 else init_part8 if args.part8 else init_part7 if args.part7 else init_part6 if args.part6 else init_part5 if args.part5 else init_part4 if args.part4 else init_part3 if args.part3 else init_part2)(work)
+    if not args.part13:show_part2_credentials(creds)
+    del creds
+   elif not args.part13:list_part2_logins(db,part3=args.part3,part4=args.part4,part5=args.part5,part6=args.part6,part7=args.part7,part8=args.part8,part9=args.part9,part11=args.part11,part10=args.part10,part12=args.part12,part13=args.part13)
   elif not db.exists():init(work,passphrase())
   else:bind(db)
   print("Диагностика БД:",health(db))
@@ -578,6 +613,7 @@ if __name__=="__main__":
  except Exception as e:
   print("Остановлено:",e,file=sys.stderr)
   log=ROOT/("pilot-work-part13" if "--part13" in sys.argv else "pilot-work-part12" if "--part12" in sys.argv else "pilot-work-part10" if "--part10" in sys.argv else "pilot-work-part11" if "--part11" in sys.argv else "pilot-work-part09" if "--part9" in sys.argv else "pilot-work-part08" if "--part8" in sys.argv else "pilot-work-part07" if "--part7" in sys.argv else "pilot-work-part06" if "--part6" in sys.argv else "pilot-work-part05" if "--part5" in sys.argv else "pilot-work-part04" if "--part4" in sys.argv else "pilot-work-part03" if "--part3" in sys.argv else "pilot-work-part02" if "--part2" in sys.argv else "pilot-work")/"verification.log"
+  if ACTIVE_WORK is not None:log=ACTIVE_WORK/"verification.log"
   if log.is_file():
    print("Последние строки протокола:",file=sys.stderr)
    print("\n".join(log.read_text(encoding="utf-8",errors="replace").splitlines()[-15:]),file=sys.stderr)

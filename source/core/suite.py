@@ -224,10 +224,15 @@ class Handler(admin_config.Handler):
   import organization
   url=urlparse(self.path); p=url.path
   enabled=current_modes()
+  import training_picker
+  if p==training_picker.PATH:return training_picker.dispatch(self,method)
   if method=='GET' and p in PART02_ASSETS:
    asset=core_assets.local_asset(p,enabled)
    if asset is None:return self.part02_error()
    content,mime=asset
+   if p=='/' and training_picker.enabled(self) and training_picker.same_origin(self,method,page=True):
+    content=content.replace(b'<body data-mode="part05"',b'<body data-training-picker="true" data-mode="part05"',1)
+    content=content.replace(b'<form id="loginForm"',b'<form hidden id="loginForm"',1).replace(b'<form id="trainingPickerForm" hidden',b'<form id="trainingPickerForm"',1)
    return self.send(200,content,mime)
   if part04_enabled() and method=='POST' and p=='/api/logout' and self.path==p:
    import access

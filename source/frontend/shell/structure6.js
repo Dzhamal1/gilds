@@ -8,62 +8,111 @@
     return a;
   };
   const nodes = Object.freeze({
-    assembly: {
-      title: 'Общее собрание членов Ассоциации',
-      detail: 'Компетенция и решения в соответствии с Уставом',
-      role: 'member',
-      future: true
-    },
-    president: {
-      title: 'Президент',
-      detail: 'Председатель Совета; представление кандидата ГД, стратегия и контроль',
-      role: 'president',
-      section: 'action6'
-    },
-    council: {title: 'Совет', detail: 'Коллегиальные решения; заместитель председателя; секретариат', future: true},
-    gd: {title: 'Генеральный директор', detail: 'Исполнительный орган', future: true},
-    pControl: {
-      title: 'Управленческий контроль',
-      detail: 'Поручения Президента; сводки Совета, КК, ДК и ГД; вопросы на решение'
-    },
-    kk: {title: 'Контрольный комитет (КК)', detail: 'Самостоятельное принятие решений', future: true},
-    dk: {title: 'ДК', detail: 'Самостоятельное принятие решений', future: true},
-    committees: {title: 'Комитеты', detail: 'Направления Совета', future: true},
-    technical: {title: 'Технический комитет', detail: 'Методическая и техническая экспертиза', future: true},
-    inspection: {title: 'Общественная инспекция', detail: 'В рамках утверждённой компетенции', future: true},
-    deputies: {
-      title: 'Первый заместитель ГД и заместители',
-      detail: 'Руководители АПУ и КАУ, иные службы по структуре',
-      future: true
-    },
-    apu: {
-      title: 'АПУ',
-      detail: 'Административно-правовое управление; начальник — заместитель ГД',
-      role: 'apu',
-      section: 'organizations'
-    },
-    kau: {
-      title: 'КАУ',
-      detail: 'Контрольно-аналитическое управление; начальник — заместитель ГД, руководители проектов',
-      role: 'kau',
-      section: 'contracts'
-    },
-    uit: {
-      title: 'ОИТО (УИТ)',
-      detail: 'Отдел информационно-технического обеспечения; технические реестровые действия',
-      role: 'uit',
-      section: 'access'
-    },
-    accounts: {title: 'Бухгалтерия', detail: 'Отдел бухгалтерского учёта и финансового анализа', future: true},
-    legal: {title: 'Юридический отдел', detail: 'Правовая экспертиза', future: true},
-    admin: {title: 'АХО', detail: 'Административно-хозяйственная работа', future: true},
-    secretariat: {title: 'Секретариаты', detail: 'Документооборот и организационное сопровождение', future: true},
-    sed: {
-      title: 'Единая СЭД',
-      detail: 'Карточки, поручения, акты и решения, права доступа, журнал и подтверждение исполнения',
-      section: 'documents6'
-    }
+    assembly: {title: 'Общее собрание членов Ассоциации', detail: 'Компетенция и решения в соответствии с Уставом'},
+    president: {title: 'Президент', detail: 'Председатель Совета; представление кандидата ГД, стратегия и контроль'},
+    council: {title: 'Совет', detail: 'Коллегиальные решения; заместитель председателя; секретариат'},
+    gd: {title: 'Генеральный директор', detail: 'Исполнительный орган'},
+    pControl: {title: 'Управленческий контроль', detail: 'Поручения Президента; сводки Совета, КК, ДК и ГД; вопросы на решение'},
+    kk: {title: 'Контрольный комитет (КК)', detail: 'Самостоятельное принятие решений'},
+    dk: {title: 'ДК', detail: 'Самостоятельное принятие решений'},
+    committees: {title: 'Комитеты', detail: 'Направления Совета'},
+    technical: {title: 'Технический комитет', detail: 'Методическая и техническая экспертиза'},
+    inspection: {title: 'Общественная инспекция', detail: 'В рамках утверждённой компетенции'},
+    deputies: {title: 'Первый заместитель ГД и заместители', detail: 'Руководители АПУ и КАУ, иные службы по структуре'},
+    apu: {title: 'АПУ', detail: 'Административно-правовое управление; начальник — заместитель ГД'},
+    kau: {title: 'КАУ', detail: 'Контрольно-аналитическое управление; начальник — заместитель ГД, руководители проектов'},
+    uit: {title: 'ОИТО (УИТ)', detail: 'Отдел информационно-технического обеспечения; технические реестровые действия'},
+    accounts: {title: 'Бухгалтерия', detail: 'Отдел бухгалтерского учёта и финансового анализа'},
+    legal: {title: 'Юридический отдел', detail: 'Правовая экспертиза'},
+    admin: {title: 'АХО', detail: 'Административно-хозяйственная работа'},
+    secretariat: {title: 'Секретариаты', detail: 'Документооборот и организационное сопровождение'},
+    sed: {title: 'Единая СЭД', detail: 'Карточки, поручения, акты и решения, права доступа, журнал и подтверждение исполнения'}
   });
+  // Состояние учебного модуля зависит от включённых частей, а не от прав
+  // текущей роли. Part11 не подразумевает Part10. Ни один маршрут не выдаёт права.
+  const link = (section, roles) => ({section, roles});
+  const stage = (part, status, detail, ...routes) => ({part, status, detail, routes});
+  const shared = (sections, roles) => sections.map(section => link(section, roles));
+  const councilRoles = ['president', 'council', 'council_secretary', 'deputy_council', 'director', 'uit'];
+  const assemblyRoles = ['president', 'assembly_secretary', 'assembly_commission', 'member', 'director', 'uit'];
+  const directorRoles = ['president', 'director', 'first_deputy', 'exec_secretary'];
+  const committeeRoles = ['president', 'committee_chair', 'committee_expert'];
+  const secretaries = ['president', 'council_secretary', 'assembly_secretary', 'exec_secretary'];
+  const organs = ['governance12-meetings', 'governance12-records', 'governance12-decisions', 'governance12-calendar'];
+  // Порядок: профильный раздел наиболее новой включённой части, затем
+  // действительно относящийся к органу прежний раздел. Совмещённые реестры
+  // открывают только разрешённую сервером область, без имитации отдельного кабинета.
+  const features = {
+    assembly: [stage('part12', 'implemented', 'Повестка, материалы, фиксация принятого решения и протокола.', ...shared(organs, assemblyRoles))],
+    president: [
+      stage('part12', 'implemented', 'Документально оформленные распоряжения и контроль исполнения.', link('governance12-orders', ['president', 'council_secretary'])),
+      stage('part06', 'implemented', 'Учебные поручения и панель действий.', link('action6', ['president']), link('tasks6', ['president']))
+    ],
+    council: [
+      stage('part12', 'implemented', 'Заседания и решения в пределах документированных полномочий.', ...shared(organs, councilRoles)),
+      stage('part07', 'partial', 'Решения по делам членства; общий контур Совета — позже.', link('membership7', ['president', 'council', 'council_secretary', 'deputy_council']))
+    ],
+    gd: [
+      stage('part12', 'implemented', 'Документы исполнительного органа и контроль поручений.', ...shared(['governance12-orders', 'governance12-execution', 'governance12-mandates'], directorRoles)),
+      stage('part07', 'partial', 'Доступные учебные действия в делах членства.', link('membership7', ['president', 'director']))
+    ],
+    pControl: [
+      // Предпочтителен сводный отчёт, а не мониторинг отдельного направления.
+      stage('part12', 'implemented', 'Сводный отчёт и исполнение решений.', ...shared(['governance12-reports', 'governance12-execution'], ['president', 'director', 'first_deputy'])),
+      stage('part06', 'partial', 'Учебный контроль поручений.', link('action6', ['president']), link('tasks6', ['president']))
+    ],
+    kk: [
+      stage('part09', 'implemented', 'График, проверка, чек-листы, несоответствия, акты и запросы документов.',
+        ...shared(['control9-inspections', 'control9-plans', 'control9-acts', 'control9-findings', 'control9-checklists', 'control9-profiles', 'control9-member-requests'])),
+      stage('part07', 'partial', 'Заключение КК по делам членства; профильный контур контроля — позже.', link('membership7', ['president', 'cc']))
+    ],
+    dk: [stage('part10', 'implemented', 'Дисциплинарные дела, пакеты доказательств и принятые решения.', link('discipline10-cases'))],
+    committees: [stage('part12', 'implemented', 'Учебные заявки, рекомендации и отчёты комитетов. Совмещённый реестр показывает лишь разрешённые службы.', ...shared(['governance12-services', 'governance12-services-overview'], committeeRoles))],
+    technical: [stage('part12', 'implemented', 'Учебные рекомендации технического комитета. В совмещённом реестре отображаются только назначенные комитеты.', ...shared(['governance12-services', 'governance12-services-overview'], committeeRoles))],
+    inspection: [stage('part12', 'partial', 'Учебные рекомендации комитета общественного контроля закупок; не отдельная внешняя инспекция и не акт КК. Совмещённый реестр ограничен назначениями.', ...shared(['governance12-services', 'governance12-services-overview'], committeeRoles))],
+    deputies: [
+      stage('part12', 'implemented', 'Документарная сверка первого заместителя ГД и сводки исполнительного органа.', ...shared(['governance12-reports', 'governance12-orders', 'governance12-execution'], directorRoles)),
+      stage('part06', 'partial', 'Учебные направления АПУ и КАУ.', link('organizations', ['apu']), link('contracts', ['kau']))
+    ],
+    apu: [
+      stage('part07', 'implemented', 'Организации и дела членства.', link('organizations'), link('membership7', ['apu', 'president'])),
+      stage('part06', 'implemented', 'Карточки организаций.', link('organizations'))
+    ],
+    kau: [
+      stage('part08', 'implemented', 'Портфель, объекты, риски и сигналы.', ...shared(['portfolio8-contracts', 'portfolio8-objects', 'portfolio8-parties', 'risks8', 'signals8'])),
+      stage('part06', 'implemented', 'Договоры и объекты.', link('contracts'), link('objects'))
+    ],
+    uit: [
+      stage('part13', 'implemented', 'Технические назначения и локальный обмен.', ...shared(['access', 'exchange13-sources', 'exchange13-runs'], ['uit', 'president'])),
+      stage('part06', 'implemented', 'Сотрудники и доступы.', link('access', ['uit', 'president']))
+    ],
+    accounts: [
+      stage('part11', 'implemented', 'Финансовый обзор, фонды, движения, сверка, взносы и исторические займы.',
+        ...shared(['finance11-overview', 'finance11-obligations', 'finance11-vv', 'finance11-odo', 'finance11-movements', 'finance11-review', 'finance11-reconciliations', 'finance11-imports', 'finance11-acts', 'finance11-loans', 'finance11-security', 'finance11-member', 'finance11-case'])),
+      stage('part07', 'partial', 'Финансовая сверка дела членства; самостоятельный контур финансов — позже.', link('membership7', ['accountant', 'president']))
+    ],
+    legal: [stage('part10', 'implemented', 'Юридические дела, действия и пакеты финансовых оснований.', ...shared(['legal10-cases', 'legal10-actions', 'legal10-finance-packets']))],
+    admin: [stage('part12', 'implemented', 'Учебные хозяйственные заявки, назначения, отчёты и нагрузка; без внешних закупок.', ...shared(['governance12-services', 'governance12-services-overview'], ['president', 'aho_worker', 'aho_supervisor']))],
+    secretariat: [
+      stage('part12', 'implemented', 'Повестки, регистрация протоколов и документы исполнительного органа в назначенной сфере.',
+        ...shared(['governance12-agendas', 'governance12-records', 'governance12-meetings'], ['president', 'assembly_secretary', 'council_secretary']),
+        link('governance12-orders', secretaries)),
+      stage('part06', 'partial', 'Документооборот и учебные поручения.', link('documents6', secretaries))
+    ],
+    sed: [
+      stage('part13', 'implemented', 'Локальные документы, поручения и обмен; рабочая СЭД не затрагивается.', link('documents6'), link('tasks6'), link('exchange13-sources'), link('exchange13-runs')),
+      stage('part06', 'implemented', 'Учебные документы, поручения и уведомления.', link('documents6'), link('tasks6'), link('notifications6'))
+    ]
+  };
+  const direction = {
+    assembly: ['assembly', 'member', 'assembly_commission'], president: ['president'],
+    council: ['council', 'deputy_council'], gd: ['director'], kk: ['cc'], dk: ['dk', 'dk_participant'],
+    committees: ['committee_expert', 'committee_chair'], deputies: ['first_deputy', 'agent_supervisor', 'guild_agent'],
+    apu: ['apu'], kau: ['kau'], uit: ['uit'], accounts: ['accountant', 'finance_operator', 'finance_deputy', 'finance_chief'],
+    legal: ['legal_counsel', 'legal_lead', 'legal_representative'], admin: ['aho_worker', 'aho_supervisor'],
+    secretariat: ['council_secretary', 'assembly_secretary', 'exec_secretary']
+  };
+  const statusText = {implemented: 'Реализовано', partial: 'Частично', future: 'В разработке'};
   // Граф из приложения ТЗ; позиции и маршруты хранятся в координатах схемы, не экрана.
   const W = 1440, H = 884;
   const boxes = {
@@ -145,24 +194,30 @@
     return e;
   };
   let diagramCounter = 0;
-  function render(root, {role, allowedSections, navigate}) {
-    const allowed = allowedSections instanceof Set ? allowedSections: new Set(allowedSections || []);
-    const baseNodes = nodes, membershipRoles = {kk: 'cc', accounts: 'accountant', council: 'council'};
+  function render(root, {role, mode = {part06: true}, allowedSections, navigate, isActive = () => true, canNavigate = () => true}) {
+    const allowed = new Set(allowedSections || []);
+    const activeStages = key => (features[key] || []).filter(stage => mode[stage.part] === true);
     const visibleNode = key => {
-      const n = baseNodes[key];
-      return allowed.has('membership7') && membershipRoles[key] ? {
-        ...n,
-        role: membershipRoles[key],
-        section: 'membership7',
-        future: false,
-        detail: n.detail + ' · Учебная компетенция ограничена делами членства; полный модуль позднее.'
-      }: n;
+      const n = nodes[key], first = activeStages(key)[0];
+      return {...n, status: first?.status || 'future', detail: n.detail + (first ? ' · ' + first.detail : '')};
     };
-    const can = key => {
-      const n = visibleNode(key);
-      return !!n.section && allowed.has(n.section) && (key === 'sed' || role === 'president' || role === n.role) && typeof navigate === 'function';
+    const current = Object.keys(nodes).find(k => direction[k]?.includes(role)) || 'assembly';
+    const isCurrent = key => direction[key]?.includes(role) === true;
+    const target = key => {
+      if (!isActive() || typeof navigate !== 'function') return null;
+      const candidates = activeStages(key).flatMap(stage => stage.routes);
+      return candidates.find(x => allowed.has(x.section) && (!x.roles || x.roles.includes(role)) && canNavigate(x.section))?.section || null;
     };
-    const current = Object.keys(nodes).find(k => visibleNode(k).role === role) || 'assembly';
+    const open = key => {
+      if (!root.isConnected || selected !== key) return;
+      const section = target(key);
+      if (section) navigate(section, undefined, undefined, 'all');
+    };
+    const activate = key => {
+      if (!isActive() || !root.isConnected) return;
+      select(key);
+      open(key);
+    };
     let selected = current, scale = 1, cx = W / 2, cy = H / 2;
     const block = h('details', null, 'w5-panel structure6');
     block.open = true;
@@ -229,7 +284,7 @@
       svg = S('svg', {
         'data-structure-diagram': 'true',
         role: 'group',
-        'aria-label': 'Организационная структура. Выберите узел для сведений и разрешённого перехода.',
+        'aria-label': 'Организационная структура. Нажмите на доступный узел для перехода или на закрытый для сведений.',
         'preserveAspectRatio': 'xMidYMid meet',
         tabindex: '0'
       });
@@ -268,24 +323,26 @@
         'data-node': key,
         tabindex: '0',
         role: 'button',
-        'aria-label': n.title + (n.future ? ', функции в разработке': '') + (n.role === role ? ', ваше направление': '')
+        'data-status': n.status,
+        'data-can-open': String(!!target(key)),
+        'aria-label': n.title + ', ' + statusText[n.status] + (target(key) ? ', открыть доступный раздел' : ', переход недоступен') + (isCurrent(key) ? ', ваше направление': '')
       });
-      if (n.role === role) g.setAttribute('data-current', 'true');
+      if (isCurrent(key)) g.setAttribute('data-current', 'true');
       g.append(S('rect', {x, y, width: w, height, rx: 9, class: 'structure6-box'}));
       const lines = labels[key] || [n.title];
-      const baseline = y + height / 2 - (lines.length - 1) * 11 - (n.future || n.role === role ? 8: 0);
-      for (let i = 0; i < lines.length; i++) g.append(S('text', {x: x + w / 2, y: baseline + 6 + i * 22, 'text-anchor': 'middle', class: 'structure6-label'}, lines[i]));
-      if (n.future || n.role === role) g.append(S(
+      const baseline = y + height / 2 - (lines.length - 1) * 10 - 8;
+      for (let i = 0; i < lines.length; i++) g.append(S('text', {x: x + w / 2, y: baseline + 6 + i * 20, 'text-anchor': 'middle', class: 'structure6-label'}, lines[i]));
+      g.append(S(
         'text',
         {x: x + w / 2, y: y + height - 10, 'text-anchor': 'middle', class: 'structure6-subtitle'},
-        n.role === role ? (n.future ? 'Ваше направление · в разработке': 'Ваше направление'): 'В разработке'
+        n.status === 'future' ? 'В разработке' : (n.status === 'partial' ? 'Частично' : 'Готово') + (target(key) ? ' · открыть' : ' · закрыто')
       ));
-      g.addEventListener('click', () => select(key));
+      g.addEventListener('click', () => activate(key));
       g.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
-          select(key);
+          activate(key);
         }
       });
       g.addEventListener('focus', () => {
@@ -316,15 +373,18 @@
       }
       const n = visibleNode(key);
       detail.replaceChildren(h('strong', n.title), h('p', n.detail));
-      if (n.role === role) detail.append(h('p', 'Ваше направление', 'structure6-status'));
-      if (n.future) detail.append(h('p', 'Функции в разработке. Переход не предусмотрен.', 'structure6-future'));
-      if (can(key)) {
+      if (isCurrent(key)) detail.append(h('p', 'Ваше направление', 'structure6-status'));
+      const label = n.status === 'implemented' ? 'Реализовано в учебном режиме.' : n.status === 'partial' ? 'Частично реализовано в учебном режиме.' : 'В разработке в выбранной версии.';
+      detail.append(h('p', label, 'structure6-status'));
+      if (target(key)) {
         const b = h('button', 'Открыть доступный раздел', 'structure6-open');
         b.type = 'button';
         b.setAttribute('data-structure-action', 'open');
-        b.addEventListener('click', () => navigate(n.section, undefined, undefined, 'all'));
+        b.addEventListener('click', () => {
+          if (b.isConnected) open(key);
+        });
         detail.append(b);
-      } else if (!n.future) detail.append(h('p', 'Переход из текущей роли не доступен.', 'structure6-future'));
+      } else detail.append(h('p', 'Переход из текущей роли недоступен.', 'structure6-future'));
     }
     svg.addEventListener('keydown', e => {
       if (e.target && e.target !== svg) return;

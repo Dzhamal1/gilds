@@ -110,6 +110,17 @@
    <p id="loginError" class="error" role="alert"></p><p id="loginStatus" class="w5-sr-only" role="status" aria-live="polite"></p>
    <small>Без подключения к действующей СЭД. Только учебные данные.</small>
   </form>
+  <form id="trainingPickerForm" hidden method="post" action="/api/training-role-picker">
+   <h2>Выберите учебную роль</h2>
+   <p class="muted">Откройте рабочее пространство нужного сотрудника, чтобы проверить его возможности. Пароли не требуются.</p>
+   <label for="trainingChoice">Учебная персона и роль
+    <select id="trainingChoice" required aria-describedby="trainingError"></select>
+   </label>
+   <button id="trainingSubmit" type="submit" class="primary wide" disabled>Открыть рабочее пространство</button>
+   <p id="trainingError" class="error" role="alert"></p>
+   <p id="trainingStatus" class="w5-sr-only" role="status" aria-live="polite"></p>
+   <small>Только локальная учебная база. Каждая роль работает в своих полномочиях.</small>
+  </form>
  </div>
 </main>
 <div id="workspace" class="workspace" hidden>

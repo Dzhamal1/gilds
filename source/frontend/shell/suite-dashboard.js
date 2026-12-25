@@ -53,7 +53,12 @@ function mountDashboardExtras(page, data, navigate, args = {}) {
     p8.append(l8);
     box.append(p8);
   }
-  Structure6.render(structure, {role: dash.role_id, allowedSections: part5Sections, navigate});
+  Structure6.render(structure, {
+    role: dash.role_id, mode: dash,
+    allowedSections: [...part5Sections].filter(isPart5MenuRoute),
+    navigate, isActive: args.isActive,
+    canNavigate: id => args.isActive?.() !== false && isPart5MenuRoute(id)
+  });
   page.insertBefore(box, chart.nextElementSibling);
   page.append(structure);
   if (dash?.part13 && data.reference13 && window.Reference13UI) {

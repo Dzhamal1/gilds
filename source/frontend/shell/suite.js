@@ -10,6 +10,9 @@ let token = '',
   toastTimer,
   frame = null;
 let loginPending = false, sidebarCollapsed = false;
+const trainingMode = document.body.dataset.trainingPicker === 'true';
+const trainingPath = '/api/training-role-picker';
+let trainingPending = false, trainingDisplayLabel = '';
 let part5Sections = new Set(),
   part5ViewState = {},
   part5Trail = [],
@@ -82,15 +85,20 @@ function notify(txt, bad = false) {
 // Токен хранится только в памяти. Ответ старого сеанса нельзя применять к новому.
 async function api(path, body) {
   const requestToken = token;
+  const headers = {'Content-Type': 'application/json'};
+  if (path === trainingPath) {
+    headers['X-Guild-Training'] = '1';
+    if (requestToken) headers.Authorization = 'Bearer ' + requestToken;
+  } else headers.Authorization = 'Bearer ' + requestToken;
   const res = await fetch(path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: {Authorization: 'Bearer ' + requestToken, 'Content-Type': 'application/json'},
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store'
   });
   const d = await res.json();
   // При смене роли может вернуться новый токен уже после выхода; changeRole должен его отозвать.
-  const tokenOperation = ['/api/login', '/api/logout', '/api/access/switch'].includes(path);
+  const tokenOperation = ['/api/login', '/api/logout', '/api/access/switch', trainingPath].includes(path);
   if (!tokenOperation && token !== requestToken) throw Error('Сеанс завершён');
   if (!res.ok) {
     if (res.status === 401 && path !== '/api/login' && token === requestToken) endSession();
@@ -139,7 +147,7 @@ function part5Chrome(enabled) {
   if (enabled) {
     $('activeRoleHeader').textContent = dash?.role || '';
     $('profileSummary').setAttribute('aria-label', 'Профиль и рабочая роль: ' + (dash?.role || ''));
-    $('profileAccount').textContent = dash?.login || '';
+    $('profileAccount').textContent = trainingMode ? trainingDisplayLabel : (dash?.login || '');
   } else {
     $('activeRoleHeader').textContent = '';
     $('profileSummary').removeAttribute?.('aria-label');
@@ -171,6 +179,7 @@ function closeDialog() {
 
 function clearProtectedDisplay() {
   dash = null;
+  trainingDisplayLabel = '';
   schemas = [];
   activeReg = null;
   offset = 0;
@@ -200,7 +209,8 @@ function endSession() {
   $('password').value = '';
   $('loginError').textContent = '';
   setPasswordVisible(false);
-  $('login').focus();
+  if (trainingMode) refreshTrainingLogin();
+  else $('login').focus();
 }
 
 function dialog(title, content) {
@@ -245,7 +255,7 @@ function setPasswordVisible(visible) {
 $('loginPasswordToggle').onclick = () => setPasswordVisible($('password').type === 'password');
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
-  if (loginPending) return;
+  if (trainingMode || loginPending) return;
   loginPending = true;
   $('loginError').textContent = '';
   const submit = $('loginSubmit');
@@ -370,6 +380,7 @@ $('workspaceSearch').onsubmit = e => {
   if (dash?.part05) show('search', {query: $('workspaceQuery').value.trim()}).catch (x => notify(x.message, true));
 };
 $('passwordButton').onclick = () => {
+  if (trainingMode) return;
   closeProfile(true);
   let p = el('div'), old = input('password'), n = input('password'), n2 = input('password');
   old.autocomplete = 'current-password';
@@ -404,6 +415,9 @@ async function changeRole(role) {
   if (!guardDirty(false)) return;
   const oldToken = token;
   const result = await api('/api/access/switch', {role});
+  return completeRoleChange(result, oldToken);
+}
+async function completeRoleChange(result, oldToken) {
   if (token !== oldToken) {
     if (result?.token && result.token !== token) await revokeToken(result.token);
     return;
@@ -414,13 +428,16 @@ async function changeRole(role) {
   token = roleToken;
   // Старый доступ уже прекращён на сервере; не показываем его экран даже на время загрузки.
   clearProtectedDisplay();
+  trainingDisplayLabel = trainingMode ? (result.label || '') : '';
   $('content').append(el('p', 'Загрузка полномочий выбранной роли…', 'help'));
   try {
     const current = await api('/api/suite/dashboard');
     if (token !== roleToken) return;
     dash = current;
     $('roleLabel').textContent = dash.role;
-    $('userLabel').textContent = dash.login;
+    $('userLabel').textContent = trainingMode ? trainingDisplayLabel : dash.login;
+    $('loginScreen').hidden = true;
+    $('workspace').hidden = false;
     $('roleSwitchButton').hidden = !dash.part04;
     part5Chrome(!!dash.part05);
     if (dash.part05) {
@@ -434,7 +451,7 @@ async function changeRole(role) {
   } catch (error) {
     if (token === roleToken) {
       endSession();
-      $('loginError').textContent = 'Не удалось загрузить полномочия выбранной роли. Войдите заново.';
+      $(trainingMode ? 'trainingError' : 'loginError').textContent = 'Не удалось загрузить полномочия выбранной роли. Войдите заново.';
       await revokeToken(roleToken);
       throw error;
     }
@@ -442,6 +459,7 @@ async function changeRole(role) {
   }
 }
 $('roleSwitchButton').onclick = async() => {
+  if (trainingMode) return openTrainingSwitch();
   closeProfile(true);
   const requestToken = token;
   try {
@@ -472,6 +490,111 @@ $('roleSwitchButton').onclick = async() => {
     notify(e.message, true)
   }
 };
+
+// Сервер включает этот интерфейс только в проверенном учебном запуске.
+// Список содержит непрозрачные ID исходных персон, а не пароли или логины.
+function fillTrainingChoices(control, choices) {
+  control.replaceChildren();
+  const placeholder = el('option', 'Выберите сотрудника');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  control.append(placeholder);
+  const groups = new Map();
+  for (const choice of choices) {
+    if (!groups.has(choice.group)) {
+      const group = el('optgroup');
+      group.label = choice.group;
+      groups.set(choice.group, group);
+      control.append(group);
+    }
+    const option = el('option', choice.label);
+    option.value = choice.id;
+    groups.get(choice.group).append(option);
+  }
+  control.value = '';
+}
+
+async function refreshTrainingLogin() {
+  const requestToken = token;
+  const choice = $('trainingChoice'), submit = $('trainingSubmit');
+  submit.disabled = true;
+  fillTrainingChoices(choice, []);
+  $('trainingError').textContent = '';
+  $('trainingStatus').textContent = 'Загрузка учебных персон';
+  try {
+    const data = await api(trainingPath);
+    if (token !== requestToken || token) return;
+    const choices = Array.isArray(data.choices) ? data.choices : [];
+    fillTrainingChoices(choice, choices);
+    if (!choices.length) $('trainingError').textContent = 'Нет доступных учебных ролей.';
+    else choice.focus();
+  } catch (e) {
+    if (token === requestToken && !token) $('trainingError').textContent = e.message;
+  } finally {
+    if (token === requestToken && !token) $('trainingStatus').textContent = '';
+  }
+}
+async function changeTrainingRole(id) {
+  if (!trainingMode || !id || trainingPending || !guardDirty(false)) return;
+  const oldToken = token;
+  trainingPending = true;
+  try {
+    const result = await api(trainingPath, {id});
+    await completeRoleChange(result, oldToken);
+  } finally {
+    trainingPending = false;
+  }
+}
+async function openTrainingSwitch() {
+  closeProfile(true);
+  if (!token || trainingPending) return;
+  const requestToken = token;
+  try {
+    const data = await api(trainingPath);
+    if (token !== requestToken) return;
+    const body = el('div'), selection = el('select');
+    fillTrainingChoices(selection, Array.isArray(data.choices) ? data.choices : []);
+    const save = button('Переключить', async () => {
+      if (token !== requestToken || !$('dialog').open || save.isConnected === false) return;
+      save.disabled = true;
+      try { await changeTrainingRole(selection.value); }
+      catch (e) { if (token === requestToken) notify(e.message, true); }
+      finally { save.disabled = !selection.value; }
+    }, 'primary');
+    save.disabled = true;
+    selection.onchange = () => { save.disabled = !selection.value || trainingPending; };
+    append(body, el('p', 'Войдите как другой учебный сотрудник. Прежний сеанс будет завершён.', 'help'),
+      label('Учебная персона и роль', selection), save);
+    dialog('Сменить роль', body);
+    selection.focus();
+  } catch (e) {
+    if (token === requestToken) notify(e.message, true);
+  }
+}
+if (trainingMode) {
+  $('loginForm').hidden = true;
+  $('trainingPickerForm').hidden = false;
+  $('passwordButton').hidden = true;
+  $('roleSwitchButton').textContent = 'Сменить роль';
+  $('trainingChoice').onchange = () => {
+    $('trainingSubmit').disabled = !$('trainingChoice').value || trainingPending;
+  };
+  $('trainingPickerForm').onsubmit = async e => {
+    e.preventDefault();
+    if (trainingPending || !$('trainingChoice').value) return;
+    const submit = $('trainingSubmit');
+    submit.disabled = true;
+    $('trainingError').textContent = '';
+    $('trainingStatus').textContent = 'Открываем рабочее пространство';
+    try { await changeTrainingRole($('trainingChoice').value); }
+    catch (error) { if (!token) $('trainingError').textContent = error.message; }
+    finally {
+      submit.disabled = !$('trainingChoice').value;
+      $('trainingStatus').textContent = '';
+    }
+  };
+  refreshTrainingLogin();
+}
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow || !token) return;
   if (e.data?.type === 'guild-module-ready') frame.contentWindow.postMessage({type: 'guild-session', token}, location.origin); else if (e.data?.type === 'guild-navigate' && dash.modules.some(m => m.id === e.data.module)) show('module:' + e.data.module).catch (e => notify(e.message, true))

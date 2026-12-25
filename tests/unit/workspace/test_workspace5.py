@@ -88,6 +88,17 @@ class Workspace5Tests(unittest.TestCase):
         with app.connect() as c:
             c.execute('PRAGMA query_only=ON')
             for path,q in [('dashboard',{}),('search',{'q':['Учебная']}),(f'organization/{self.a}',{})]:self.assertEqual(w.get(c,{'login':'pres','role':'president'},'/api/workspace5/'+path,q)[0],200)
+    def test_control_notes_match_enabled_part(self):
+        from unittest.mock import patch
+        with app.connect() as c:
+            user={'login':'pres','role':'president'}
+            with patch.dict(os.environ,{'GUILD_PART08':'1','GUILD_PART09':'0'}):
+                notes=w._base_dashboard(c,user)['notes']
+                self.assertTrue(any('Несоответствия КК — следующая часть' in n for n in notes))
+            with patch.dict(os.environ,{'GUILD_PART08':'1','GUILD_PART09':'1'}):
+                notes=w._base_dashboard(c,user)['notes']
+                self.assertFalse(any('Несоответствия КК — следующая часть' in n for n in notes))
+                self.assertTrue(any('Несоответствия КК доступны' in n for n in notes))
     def test_unknown_facts_are_not_zero_or_missing_documents(self):
         d=self.result('m2',f'organization/{self.b}');self.assertEqual(d['missing_fields'],[]);self.assertNotIn('Нарушение',json.dumps(d,ensure_ascii=False));self.assertEqual(d['facts']['nrs'],[])
         self.assertTrue(any('документ' in n.lower() for n in d['notes']))

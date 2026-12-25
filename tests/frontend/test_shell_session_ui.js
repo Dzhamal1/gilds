@@ -59,14 +59,14 @@ class Node {
 const html = fs.readFileSync(assetPath('suite.html'), 'utf8');
 const shellScripts = [...html.matchAll(/<script\b[^>]*\bsrc="\/(suite(?:-[a-z]+)?\.js)"/g)].map(m => m[1]);
 assert.ok(shellScripts.includes('suite.js'));
-function setup() {
+function setup(training = false) {
   const nodes = new Map();
   const node = id => {
     if (!nodes.has(id)) {const n = new Node('div', id); n.root = true; nodes.set(id, n);}
     return nodes.get(id);
   };
   const requests = [];
-  const document = {getElementById: node, createElement: tag => new Node(tag), body: {dataset: {mode: 'part05'}, classList: {toggle() {}}}, addEventListener() {}};
+  const document = {getElementById: node, createElement: tag => new Node(tag), body: {dataset: {mode: 'part05', ...(training ? {trainingPicker:'true'} : {})}, classList: {toggle() {}}}, addEventListener() {}};
   const context = vm.createContext({document, window: {addEventListener() {}, matchMedia: () => ({matches: false})}, localStorage: {}, Node, Option: function(text, value) {this.textContent = text; this.value = value;}, fetch: (path, options) => new Promise(resolve => requests.push({path, options, resolve})), setTimeout: () => 1, clearTimeout() {}, console, Workspace5: {usesLightChrome: (enabled, mode) => enabled || mode === 'part05', icon: () => new Node('svg'), savedViewKey: async () => null}});
   for (const name of shellScripts) vm.runInContext(fs.readFileSync(assetPath(name), 'utf8'), context, {filename: name});
   const run = script => vm.runInContext(script, context);
@@ -81,6 +81,61 @@ function setup() {
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const oldDash = "dash={part05:true,part04:true,role_id:'apu',role:'АПУ',login:'old'};token='old-token'";
 const tests = {
+  async 'training picker enters and changes persona without exposing password or old menu'() {
+    const {node, run, respond, requests} = setup(true);
+    const data = {choices:[{id:'p',label:'Президент',role:'president',group:'Руководство'},{id:'a',label:'АПУ А',role:'apu',group:'АПУ'}]};
+    assert.equal(node('loginForm').hidden, true);
+    assert.equal(node('trainingPickerForm').hidden, false);
+    respond('/api/training-role-picker', data); await tick();
+    assert.match(node('trainingChoice').textContent, /Президент/);
+    assert.match(node('trainingChoice').textContent, /АПУ А/);
+    node('trainingChoice').value = 'p';
+    run("show=async()=>{};buildNav=()=>{}");
+    const first = node('trainingPickerForm').onsubmit({preventDefault(){}});
+    const second = node('trainingPickerForm').onsubmit({preventDefault(){}});
+    assert.equal(requests.filter(r=>r.path==='/api/training-role-picker' && r.options.method==='POST').length,1);
+    const post = requests.find(r=>r.path==='/api/training-role-picker' && r.options.method==='POST');
+    assert.equal(post.options.headers['X-Guild-Training'],'1');
+    assert.equal(post.options.headers.Authorization,undefined);
+    assert.deepEqual(JSON.parse(post.options.body),{id:'p'});
+    respond('/api/training-role-picker',{token:'pres',role:'president',label:'Президент'}); await tick();
+    respond('/api/suite/dashboard',{part05:true,part04:true,role_id:'president',role:'Президент',login:'private-login'}); await first; await second;
+    assert.equal(node('workspace').hidden,false);
+    assert.equal(node('passwordButton').hidden,true);
+    assert.equal(node('roleSwitchButton').textContent,'Сменить роль');
+    assert.equal(node('userLabel').textContent,'Президент');
+    run("dirtyCheck=()=>false");
+    await run("changeTrainingRole('a')");
+    assert.equal(requests.filter(r=>r.path==='/api/training-role-picker' && r.options.method==='POST').length,1,'dirty guard must prevent switch');
+    run("dirtyCheck=null");
+    const opening = node('roleSwitchButton').onclick();
+    respond('/api/training-role-picker',data); await opening;
+    assert.match(node('dialogContent').textContent,/АПУ А/);
+    const switching=run("changeTrainingRole('a')");
+    respond('/api/training-role-picker',{token:'apu',role:'apu',label:'АПУ А'});await tick();
+    assert.equal(node('nav').children.length,0);
+    assert.equal(node('dialogContent').textContent,'');
+    assert.equal(node('roleLabel').textContent,'');
+    respond('/api/suite/dashboard',{part05:true,part04:true,role_id:'apu',role:'АПУ',login:'private-apu'});await switching;
+    assert.equal(run('token'),'apu');
+    assert.equal(node('userLabel').textContent,'АПУ А');
+    assert.equal(requests.filter(r=>r.path==='/api/login').length,0);
+  },
+  async 'late training switch cannot attach a token after session has ended'() {
+    const {node,run,respond,requests} = setup(true);
+    respond('/api/training-role-picker',{choices:[]});await tick();
+    run(oldDash);
+    const pending=run("changeTrainingRole('a')");
+    run("endSession();token='new-session'");
+    respond('/api/training-role-picker',{token:'old-switch',role:'apu',label:'АПУ А'});
+    await tick();
+    const logout=requests.find(r=>r.path==='/api/logout');
+    assert.equal(logout.options.headers.Authorization,'Bearer old-switch');
+    respond('/api/logout',{ok:true});
+    await pending;
+    assert.equal(run('token'),'new-session');
+    assert.equal(node('dialogContent').textContent,'');
+  },
   'logout clears protected dialog, navigation and notification content'() {
     const {node, run} = setup();
     run(oldDash + ";activeReg={name:'private registry'};query='private search';offset=100;section='organizations';dialog('Карточка',el('p','private attachment'));notify('private message');endSession()" );

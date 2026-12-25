@@ -107,7 +107,13 @@ def dashboard(c,u,full_actions=False):
 def _base_dashboard(c,u,all_rows=None,at=None):
     at=today() if at is None else at;role=u['role'];all_rows=get_all(c,u) if all_rows is None else all_rows
     registries=[];metrics=[];charts=[]
-    notes=['Текущий срез разрешённых данных, без вымышленной динамики.', 'Риски КАУ доступны только в рамках полномочий. Несоответствия КК — следующая часть.' if os.environ.get('GUILD_PART08')=='1' else 'Риски и несоответствия: в следующей части; оценка рисков не рассчитана.']
+    notes=['Текущий срез разрешённых данных, без вымышленной динамики.']
+    if os.environ.get('GUILD_PART09')=='1':
+        notes.append('Риски КАУ доступны только в рамках полномочий. Несоответствия КК доступны в пределах назначенной функции.')
+    elif os.environ.get('GUILD_PART08')=='1':
+        notes.append('Риски КАУ доступны только в рамках полномочий. Несоответствия КК — следующая часть.')
+    else:
+        notes.append('Риски и несоответствия: в следующей части; оценка рисков не рассчитана.')
     for section,rows in all_rows.items():
         if section_available(c,u,section,rows):registries.append({'section':section,'title':TITLES[section],'count':len(rows)})
     available={x['section'] for x in registries}
