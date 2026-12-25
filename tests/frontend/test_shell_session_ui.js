@@ -65,9 +65,9 @@ function setup(training = false) {
     if (!nodes.has(id)) {const n = new Node('div', id); n.root = true; nodes.set(id, n);}
     return nodes.get(id);
   };
-  const requests = [];
+  const requests = [], timers = new Map(); let timerId=0;
   const document = {getElementById: node, createElement: tag => new Node(tag), body: {dataset: {mode: 'part05', ...(training ? {trainingPicker:'true'} : {})}, classList: {toggle() {}}}, addEventListener() {}};
-  const context = vm.createContext({document, window: {addEventListener() {}, matchMedia: () => ({matches: false})}, localStorage: {}, Node, Option: function(text, value) {this.textContent = text; this.value = value;}, fetch: (path, options) => new Promise(resolve => requests.push({path, options, resolve})), setTimeout: () => 1, clearTimeout() {}, console, Workspace5: {usesLightChrome: (enabled, mode) => enabled || mode === 'part05', icon: () => new Node('svg'), savedViewKey: async () => null}});
+  const context = vm.createContext({document, window: {addEventListener() {}, matchMedia: () => ({matches: false})}, localStorage: {}, Node, Option: function(text, value) {this.textContent = text; this.value = value;}, fetch: (path, options) => new Promise(resolve => requests.push({path, options, resolve})), setTimeout: (callback,delay)=>{const id=++timerId;timers.set(id,{callback,delay});return id;}, clearTimeout(id){timers.delete(id);}, console, Workspace5: {usesLightChrome: (enabled, mode) => enabled || mode === 'part05', icon: () => new Node('svg'), savedViewKey: async () => null}});
   for (const name of shellScripts) vm.runInContext(fs.readFileSync(assetPath(name), 'utf8'), context, {filename: name});
   const run = script => vm.runInContext(script, context);
   const respond = (path, data, status = 200) => {
@@ -76,7 +76,7 @@ function setup(training = false) {
     request.done = true;
     request.resolve({status, ok: status < 400, json: async () => data});
   };
-  return {node, run, respond, requests};
+  return {node, run, respond, requests, timers};
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const oldDash = "dash={part05:true,part04:true,role_id:'apu',role:'АПУ',login:'old'};token='old-token'";
@@ -135,6 +135,29 @@ const tests = {
     await pending;
     assert.equal(run('token'),'new-session');
     assert.equal(node('dialogContent').textContent,'');
+  },
+  async 'due notification counter polls without duplicate requests or stale persona results'() {
+    const {node,run,respond,requests,timers}=setup();
+    run(oldDash+";dash.part06=true;part5Chrome(true)");
+    const due=()=>[...timers.entries()].find(([id,t])=>t.delay===60000);
+    assert.ok(due(),'periodic refresh must be armed only in active workspace');
+    const [timer,task]=due();timers.delete(timer);const pending=task.callback();
+    assert.equal(requests.filter(r=>r.path==='/api/notifications6').length,1);
+    assert.equal(due(),undefined,'no overlapping refresh');
+    respond('/api/notifications6',{unread:4});await pending;
+    assert.equal(node('part6Unread').textContent,'4');assert.ok(due());
+    const [id,t]=due();timers.delete(id);const old=t.callback();
+    run("endSession();token='new-session'");
+    respond('/api/notifications6',{unread:99});await old;
+    assert.equal(node('part6Unread').textContent,'0');assert.equal(due(),undefined);
+    assert.equal(requests.filter(r=>r.path==='/api/notifications6').length,2);
+  },
+  'generic dialog is labelled'() {
+    const {node,run}=setup();
+    run(oldDash+";dialog('Сменить роль',el('p','Выбор'))");
+    assert.equal(node('dialog').attributes['aria-labelledby'],'dialogTitle');
+    assert.equal(node('dialogContent').children[0].children[0].id,'dialogTitle');
+    run('closeDialog()');assert.equal(node('dialogContent').textContent,'');
   },
   'logout clears protected dialog, navigation and notification content'() {
     const {node, run} = setup();

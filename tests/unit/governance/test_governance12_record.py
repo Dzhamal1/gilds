@@ -23,6 +23,13 @@ class RecordTests(unittest.TestCase):
   return x,proofs
  def payload(self,x,p):
   return {'meeting_id':x['id'],'meeting_version':x['version'],'protocol_number':'P-1','held_on':TODAY.isoformat(),'chair_login':'chair','secretary_login':'sec','chair_mandate_id':self.seats[0],'protocol_evidence_id':p['protocol'],'materials_evidence_id':p['materials'],'notice_evidence_id':p['notice'],'pre_materials_evidence_id':p['pre_materials'],'roster_evidence_id':p['roster'],'attendance':[{'mandate_id':i} for i in self.seats[:5]],'questions':[{'agenda_id':1,'yes':3,'no':2,'abstain':0,'invalid':0,'not_voted':0,'recused':[],'chair_vote':None,'outcome':'approved','points':[{'kind':'information','title':'Учебный итог','body':'Факт','requires_execution':False}]}],'reason':'Документарный учёт'}
+ def test_scoped_record_participants(self):
+  x,_=self.meeting();path=g.BASE+'/meetings/'+str(x['id'])+'/candidates'
+  status,rows=g.get(self.c,self.u('sec'),path,{})
+  self.assertEqual(status,200)
+  self.assertEqual({(p['login'],p['function']) for p in rows['items']},{('sec','secretary'),('chair','chair')})
+  self.assertEqual(g.get(self.c,self.u('outsider'),path,{})[0],404)
+  self.assertIn(g.get(self.c,self.u('tech'),path,{})[0],{403,404})
  def test_aggregate_and_two_attestations(self):
   x,p=self.meeting();d=self.payload(x,p);q=r.create_record(self.c,self.u('sec'),d)
   self.assertEqual(q['state'],'pending_chair')

@@ -26,6 +26,19 @@ class ScheduleTests(unittest.TestCase):
  def profile(self,org_id=None):return self.call('kau','/profiles',{'org_id':org_id or self.a,'category':6,'methodology':'S2-v1','source':'Учебно подтверждённая категория','source_version':'1','last_inspection':'2020-01-01','duration_minutes':120,'reason':'Учебно'},201)
  def plan(self):return self.call('kau','/plans',{'year':self.year,'procedure':'camera','reason':'Учебный проект'},201)
  def action(self,who,kind,x,a,status=200,**kw):return self.call(who,f'/{kind}/{x["id"]}/action',{'action':a,'version':x['version'],'reason':'Учебно',**kw},status)
+ def test_scoped_form_candidates(self):
+  self.profile();p=self.plan();slot=next(r for r in p['rows'] if r['org_id']==self.a)
+  route=f'/plans/{p["id"]}/candidates'
+  result=self.call('kau',route,query={'row_id':[str(slot['id'])], 'limit':['20']})
+  self.assertEqual([x['login'] for x in result['items']],['inspector'])
+  self.assertEqual(set(result['items'][0]),{'login','name','function'})
+  self.call('chair',route,status=404,query={'row_id':[str(slot['id'])]})
+  i=self.call('chair','/inspections',{'org_id':self.a,'procedure':'camera','start':self.start,'end':self.end,'basis':'Учебная внеплановая','reason':'Учебно'},201)
+  route=f'/inspections/{i["id"]}/candidates'
+  got=self.call('chair',route,query={'kind':['group']})
+  self.assertEqual({x['login'] for x in got['items']},{'inspector','chair','secretary','lead','committee'})
+  self.assertNotIn('other',{x['login'] for x in got['items']})
+  self.call('c1',route,status=404,query={'kind':['group']})
  def test_full_coverage_deterministic_unknown_conflict_and_no_permission(self):
   self.profile();p=self.plan();self.assertEqual({r['org_id'] for r in p['rows']},{self.a,self.b});self.assertEqual(next(r for r in p['rows'] if r['org_id']==self.b)['coverage'],'unknown');self.assertEqual(next(r for r in p['rows'] if r['org_id']==self.a)['inspector'],'inspector');same=self.call('kau','/plans',{'year':self.year,'procedure':'camera','reason':'Повтор'},200);self.assertEqual(same['id'],p['id']);self.action('pres','plans',p,'consolidate',403)
  def test_independent_plan_and_checklist_approval(self):

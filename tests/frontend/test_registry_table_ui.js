@@ -44,5 +44,25 @@ global.window={};global.document={createElement:t=>new Node(t)};require(assetPat
  const orgOpts={part5:true,part4:true,role:'apu',login:'test-org',viewState:{},api:async path=>path.includes('?')?{items:listRows,total:listRows.length}:listRows.find(x=>path.endsWith('/'+x.id))};
  const orgMount=new Node('main');await window.OrganizationUI.render(orgMount,orgOpts);await button(orgMount,'Наименование').fire();await button(orgMount,'Далее').fire();await button(orgMount,'Запись 26').fire();await delay();await button(orgMount,'К списку').fire();await delay();assert.match(orgMount.textContent,/26–50 из 60/);assert.equal(names(orgMount)[0],'Запись 26');
  const drill=new Node('main');await window.OrganizationUI.render(drill,{...orgOpts,initialFilter:'unverified'});assert.match(drill.textContent,/1–25 из 60/);
+ // Server paging: the fixture returns only one page, accurate count and metadata.
+ const remoteRows=Array.from({length:60},(_,i)=>({id:i+1,title:'Remote '+String(i+1).padStart(2,'0'),data:{inn:'REMOTE'+(i+1)},quality:'непроверено',status:'Новый',archived:false,capabilities:{},history:[],requests:[],files:[]}));
+ let requests=[];
+ const remote=new Node('main'), remoteOpts={part5:true,role:'apu',login:'remote',viewState:{},api:async path=>{
+   if(!path.includes('?')) return remoteRows.find(x=>path.endsWith('/'+x.id));
+   const u=new URL(path,'http://127.0.0.1'); const args=u.searchParams; requests.push(Object.fromEntries(args));
+   const limit=Number(args.get('limit')),offset=Number(args.get('offset'))||0;
+   let sorted=[...remoteRows];
+   if(args.get('order')==='desc') sorted.reverse();
+   if(args.get('q'))sorted=sorted.filter(x=>x.title.includes(args.get('q')));
+   return {items:sorted.slice(offset,offset+limit),limit,offset,total:sorted.length,sort:args.get('sort'),order:args.get('order'),next_offset:offset+limit<sorted.length?offset+limit:null};
+ }};
+ await window.OrganizationUI.render(remote,remoteOpts);
+ assert.equal(requests[0].limit,'25');assert.match(remote.textContent,/1–25 из 60/);
+ await button(remote,'Далее').fire();await delay();
+ assert.equal(requests.at(-1).offset,'25');assert.match(remote.textContent,/26–50 из 60/);assert.equal(names(remote).length,25);
+ await button(remote,'Наименование').fire();await delay();
+ assert.equal(requests.at(-1).sort,'title');assert.equal(requests.at(-1).offset,'0');assert.match(remote.textContent,/1–25 из 60/);
+ await button(remote,'Далее').fire();await delay();const chosen=names(remote)[0];await button(remote,chosen).fire();await delay();await button(remote,'К списку').fire();await delay();
+ assert.equal(requests.at(-1).offset,'25');assert.match(remote.textContent,/26–50 из 60/);
  console.log('Registry table DOM tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

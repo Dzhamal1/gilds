@@ -147,6 +147,7 @@
         if (spec.listExtra) await spec.listExtra(state(), root, d, head);
         if (!active(n)) return;
         root.append(spec.listView ? spec.listView(items, x => open(x.id), d): table(items, spec.columns, spec.title, x => open(x.id), d.total, {view: tableView, selection: [listPage, filters]}), pager);
+        o.onNavigate?.(undefined, '');
         t.focus();
       } catch (e) {
         if (active(n)) failure(e, () => list());

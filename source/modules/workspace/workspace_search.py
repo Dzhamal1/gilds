@@ -111,7 +111,7 @@ def _result(section,row,label,fields,deep,q):
             item['filter']='ref:'+rid
     return item
 
-def extended_search(c,u,q,visible,read=None):
+def extended_search(c,u,q,visible,read=None,failed=None):
     """Ограниченные результаты, число найденных, неполный охват и реестры."""
     q=q.strip().casefold()
     if not q:return [],0,False,[]
@@ -133,10 +133,17 @@ def extended_search(c,u,q,visible,read=None):
             if paging in {'cursor','after'} and cursor is not None:params[paging]=[str(cursor)]
             response=read(mod,path,params)
             if not response or response[0]!=200 or not isinstance(response[1],dict):
-                if cursor is not None or offset:partial=True
+                # Отказ до первой страницы может быть штатным отсутствием
+                # полномочий. Ошибку доступного реестра нельзя считать нулём.
+                if cursor is not None or offset or not response or response[0] not in {403,404}:
+                    partial=True
+                    if failed is not None:failed.append(section)
                 break
-            data=response[1];rows=data.get('items',[])
-            if not isinstance(rows,list):break
+            data=response[1];rows=data.get('items')
+            if not isinstance(rows,list):
+                partial=True
+                if failed is not None:failed.append(section)
+                break
             if section not in covered:covered.append(section)
             if paging=='all' and len(rows)>PAGE_SIZE*PAGE_LIMIT:
                 rows=rows[:PAGE_SIZE*PAGE_LIMIT];partial=True

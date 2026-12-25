@@ -319,18 +319,20 @@ def match_path(path):
     if not m:return None
     a,b,c=m.groups();return int(a),b,int(c) if c else None
 
-def list_projected(c,u,include_create=False):
+def list_projected(c,u,include_create=False,fast_page=None):
     """Authorized organization row/projection pairs, batched facts, one read snapshot."""
     c.execute('SAVEPOINT org_list_read')
     try:
         rows=c.execute('SELECT e.*,COALESCE(m.version,1) version,COALESCE(m.archived,0) archived FROM entries e LEFT JOIN org_meta m ON m.entry_id=e.id WHERE e.registry=1 ORDER BY e.id DESC').fetchall()
         scope=policy().ReadScope(c,u) if part4() else None
         allowed=[r for r in rows if (scope.covers_organization(r['id']) if scope else in_scope(c,u,r['id']))]
+        if fast_page is not None:
+            allowed,total=fast_page.raw(allowed)
         f=facts_batch(c,[r['id'] for r in allowed],u['role'])
         memberships=policy().membership_policy().membership_projection_map(c,[r['id'] for r in allowed]) if policy().part7() and u['role']!='uit' else None
         result=[(r,projection(c,u,r,f,memberships)) for r in allowed]
         can_create=(scope.can_create(1) if scope else u['role']=='apu') if include_create and not policy().part7() else False
-        return result,can_create
+        return (result,can_create,total) if fast_page is not None else (result,can_create)
     finally:c.execute('RELEASE org_list_read')
 
 def get(c,u,path,query):
@@ -342,9 +344,20 @@ def get(c,u,path,query):
         if route==():
             q=query.get('q',['']);q=q[0] if isinstance(q,list) and q else q
             q=clean_text(q,'поиск',500).casefold()
-            pairs,can_create=list_projected(c,u,include_create=True)
-            ans=[d for _,d in pairs if not q or q in j(d).casefold()]
-            event(c,u,None,'list','ok');return 200,{'items':ans,'total':len(ans),'can_create':can_create}
+            from registry_paging import parse
+            page=parse(query,'organizations')
+            if page is not None and page.fast(q):
+                pairs,can_create,total=list_projected(c,u,include_create=True,fast_page=page)
+                ans=[d for _,d in pairs]
+            else:
+                pairs,can_create=list_projected(c,u,include_create=True)
+                ans=[d for _,d in pairs if not q or q in j(d).casefold()]
+                if page is not None:ans,total=page.projected(ans)
+                else:total=len(ans)
+            event(c,u,None,'list','ok')
+            out={'items':ans,'total':total,'can_create':can_create}
+            if page is not None:out.update(page.meta(total))
+            return 200,out
         id,action,file_id=route;r=row(c,u,id)
         if action is None:
             result=detail(c,u,r);event(c,u,id,'detail','ok');return 200,result

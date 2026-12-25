@@ -597,8 +597,10 @@
         results.replaceChildren(h('p', 'Доступные результаты: ' + (d.total_exact === false ? 'не менее ' : '') + figure(d.total) + (d.partial ? ' (выборка ограничена, показано ' + figure(items.length) + ')': ''), 'w5-result-count'));
         if (d.partial) results.append(msg(d.total_exact === true ? 'Показаны первые совпадения. Уточните запрос или откройте реестр.' : 'Проверена ограниченная выборка. Для полного просмотра откройте нужный реестр.'));
         if (Array.isArray(d.sections) && d.sections.length) results.append(h('p', 'Проверены: ' + d.sections.filter(x => sections.has(x)).map(x => sectionNames[x]).join(', '), 'w5-muted'));
+        const failed = Array.isArray(d.failed_sections) ? d.failed_sections.filter(x => sections.has(x)).map(x => sectionNames[x]) : [];
+        if (failed.length) results.append(msg('Не удалось проверить полностью: ' + failed.join(', ')), button('Повторить поиск', () => run(q), 'secondary'));
         if (!items.length) {
-          results.append(msg('Нет доступных совпадений'));
+          results.append(msg(d.total_exact === false ? 'Нет совпадений в проверенной выборке; полный результат неизвестен.' : 'Нет доступных совпадений'));
           return;
         }
         for (const section of new Set([

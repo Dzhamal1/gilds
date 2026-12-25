@@ -1,7 +1,7 @@
 """One-start offline training launcher, built on Guild 6.0 Admin Build.
 No production data, no external connectors, bind only to loopback."""
 import argparse, contextlib, datetime as dt, getpass, hashlib, json, os, pathlib, secrets
-import shutil, sqlite3, subprocess, sys, threading, time, urllib.request, webbrowser, tempfile
+import shutil, sqlite3, subprocess, sys, threading, time, urllib.request, webbrowser, tempfile, re
 ROOT=pathlib.Path(__file__).resolve().parent
 VERSION="7.0 — Единый комплекс / кандидат на приёмку"
 SOURCE=ROOT/"source"
@@ -15,6 +15,7 @@ def sha(p):
  with open(p,"rb") as f: return hashlib.file_digest(f,"sha256").hexdigest() if hasattr(hashlib,"file_digest") else hashlib.sha256(f.read()).hexdigest()
 def package_profile(manifest=None):
  m=manifest if manifest is not None else json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
+ if not isinstance(m,dict) or not isinstance(m.get('files'),dict):raise RuntimeError('Некорректный манифест комплекта')
  profile=m.get('profile','developer')
  if profile not in ('developer','worker'):raise RuntimeError('Неизвестный профиль комплекта')
  return profile
@@ -54,6 +55,9 @@ def lock(work):
 def bind(db,part2=False,_initializing=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False,part10=False,part12=False,part13=False):
  import part2_launch
  part2_launch.validate_database(db,part2,initializing=_initializing,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8,part9=part9,part11=part11,part10=part10,part12=part12,part13=part13)
+ if part13 and pathlib.Path(db).exists():
+  import storage_profile
+  storage_profile.declared_version(db)
  part2_launch.configure_offline(db,part2,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8,part9=part9,part11=part11,part10=part10,part12=part12,part13=part13)
  import app, suite as admin_config, portal
  app.DB=pathlib.Path(db)
@@ -333,10 +337,125 @@ def backup(work,db):
  try:
   with contextlib.closing(sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True,timeout=10)) as src, contextlib.closing(sqlite3.connect(p,timeout=10)) as dst:src.backup(dst)
   info=health(p)
-  diary(work,"backup",detail=p.name)
+  diary(work,"backup",detail={"name":p.name,"sha256":sha(p)})
   return p,info
  except Exception:
   p.unlink(missing_ok=True);raise
+_BACKUP_NAME=re.compile(r'pilot-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.sqlite3')
+_RECOVERY_NAME=re.compile(r'restored-[0-9a-f]{16}')
+def _recorded_backups(work):
+ """Только завершённые копии этого профиля, без чтения содержимого БД."""
+ journal=work/'journal.jsonl'
+ if not journal.exists():return {}
+ if journal.is_symlink() or not journal.is_file():raise RuntimeError('Недопустимый журнал копий')
+ names={}
+ with journal.open(encoding='utf-8') as f:
+  for line in f:
+   try:event=json.loads(line)
+   except ValueError:continue # оборванная запись не является подтверждением
+   if not isinstance(event,dict) or event.get('result')!='OK':continue
+   detail=event.get('detail')
+   if event.get('event')!='backup':continue
+   if isinstance(detail,str) and _BACKUP_NAME.fullmatch(detail):
+    names.setdefault(detail,None) # старые записи E3 без контрольной суммы
+   elif isinstance(detail,dict):
+    name,digest=detail.get('name'),detail.get('sha256')
+    if isinstance(name,str) and _BACKUP_NAME.fullmatch(name) and isinstance(digest,str) and re.fullmatch(r'[0-9a-f]{64}',digest):
+     names[name]=digest
+ return names
+def backup_inventory(work):
+ work=pathlib.Path(work);folder=work/'backups'
+ if work.is_symlink() or folder.is_symlink():raise RuntimeError('Каталог копий не должен быть ссылкой')
+ recorded=_recorded_backups(work)
+ items=[];total=0
+ if folder.exists():
+  if not folder.is_dir():raise RuntimeError('Некорректный каталог копий')
+  for p in sorted(folder.iterdir(),key=lambda x:x.name,reverse=True):
+   if p.is_file() and not p.is_symlink() and _BACKUP_NAME.fullmatch(p.name):
+    size=p.stat().st_size;total+=size
+    if p.name in recorded:
+     items.append({'name':p.name,'bytes':size,'sha256_recorded':recorded[p.name] is not None})
+ return {'count':len(items),'bytes':total,'free_bytes':shutil.disk_usage(work).free,
+         'items':items,'retention':'Копии не удаляются автоматически; срок хранения определяет УИТ.'}
+def print_backup_inventory(work):
+ info=backup_inventory(work)
+ print(f"Копий в журнале: {info['count']}; занято копиями: {info['bytes']//1048576} МБ; свободно: {info['free_bytes']//1048576} МБ.")
+ for item in info['items']:
+  print(item['name'],f"{item['bytes']} байт", 'SHA-256 записан' if item['sha256_recorded'] else 'старый журнал без SHA-256')
+ print(info['retention'])
+def _selected_backup(work,name):
+ if not isinstance(name,str) or not _BACKUP_NAME.fullmatch(name):
+  raise RuntimeError('Укажите только имя копии из списка --list-backups')
+ folder=work/'backups'
+ if work.is_symlink() or folder.is_symlink() or not folder.is_dir():raise RuntimeError('Недопустимый каталог копий')
+ p=folder/name
+ recorded=_recorded_backups(work)
+ if name not in recorded or p.is_symlink() or not p.is_file():
+  raise RuntimeError('Копия не подтверждена журналом этого профиля')
+ # Резервный файл должен быть завершённым снимком, не работающей базой с WAL.
+ if any(p.with_name(p.name+s).exists() or p.with_name(p.name+s).is_symlink() for s in ('-wal','-shm','-journal')):
+  raise RuntimeError('Копия не является завершённым снимком')
+ before=sha(p)
+ if recorded[name] is not None and before!=recorded[name]:
+  raise RuntimeError('Контрольная сумма копии не совпадает с журналом')
+ return p,before
+def _restore_selected_locked(work,name,migrate=False):
+ """Создаёт новый отдельный профиль. Исходная БД и копия не открываются на запись."""
+ import storage_profile
+ p,before=_selected_backup(work,name)
+ info=health(p);version=storage_profile.version_info(p)
+ folder=work/'recoveries'
+ if folder.is_symlink():raise RuntimeError('Каталог восстановления не должен быть ссылкой')
+ folder.mkdir(mode=0o700,exist_ok=True)
+ if shutil.disk_usage(folder).free<max(64*1024*1024,p.stat().st_size*3):
+  raise RuntimeError('Недостаточно места для восстановления')
+ destdir=folder/('restored-'+secrets.token_hex(8))
+ destdir.mkdir(mode=0o700) # no overwrite
+ dest=destdir/'pilot-part13.sqlite3'
+ try:
+  shutil.copyfile(p,dest)
+  if sha(p)!=before or sha(dest)!=before or health(dest)!=info:
+   raise RuntimeError('Копия изменилась во время восстановления')
+  if storage_profile.version_info(dest)!=version:raise RuntimeError('Не совпадает версия копии')
+  if migrate:storage_profile.migrate(dest)
+  if health(dest)!=info:raise RuntimeError('Миграция изменила контрольные показатели данных')
+  result=storage_profile.version_info(dest)
+  metadata={'source':name,'source_sha256':before,'version':result['version'],'migrated':bool(migrate)}
+  (destdir/'recovery.json').write_text(json.dumps(metadata,ensure_ascii=False),encoding='utf-8')
+  diary(work,'restore-selected',detail=destdir.name)
+  return dest
+ except BaseException:
+  shutil.rmtree(destdir);raise
+def restore_selected_backup(work,name,migrate=False):
+ work=pathlib.Path(work)
+ if work.is_symlink() or not work.is_dir():raise RuntimeError("Учебный профиль отсутствует")
+ with lock(work):return _restore_selected_locked(work,name,migrate)
+def migrate_current_copy(work,db):
+ import storage_profile
+ work=pathlib.Path(work);db=pathlib.Path(db)
+ if work.is_symlink() or not work.is_dir() or db!=work/"pilot-part13.sqlite3":raise RuntimeError("Ожидался файл текущего учебного профиля")
+ with lock(work):
+  storage_profile.version_info(db)
+  p,_=backup(work,db)
+  return _restore_selected_locked(work,p.name,True)
+def recovery_work(work,name):
+ """Открывается лишь явно выбранный ранее подготовленный отдельный профиль."""
+ if not isinstance(name,str) or not _RECOVERY_NAME.fullmatch(name):
+  raise RuntimeError('Некорректное имя отдельного профиля восстановления')
+ work=pathlib.Path(work);folder=work/'recoveries';dest=folder/name
+ marker=dest/'recovery.json';db=dest/'pilot-part13.sqlite3'
+ if any(p.is_symlink() for p in (work,folder,dest,marker,db)) or not marker.is_file() or not db.is_file():
+  raise RuntimeError('Отдельный профиль восстановления не найден')
+ import storage_profile
+ try:
+  info=json.loads(marker.read_text(encoding="utf-8"))
+ except (OSError,ValueError):raise RuntimeError("Повреждён паспорт восстановленного профиля") from None
+ if (not isinstance(info,dict) or not isinstance(info.get("source"),str) or not _BACKUP_NAME.fullmatch(info["source"]) or not isinstance(info.get("source_sha256"),str) or not re.fullmatch(r"[0-9a-f]{64}",info["source_sha256"])):
+  raise RuntimeError("Повреждён паспорт восстановленного профиля")
+ if storage_profile.version_info(db)["version"]!=info.get("version"):
+  raise RuntimeError("Версия восстановленного профиля не совпадает с паспортом")
+ return dest
+
 def run_checked_stage(command, log, mode, env, timeout, label, progress_interval=15):
  """Длинная разработческая проверка: лог живой, процесс ограничен по времени."""
  started=time.monotonic();last=''
@@ -365,25 +484,41 @@ def run_checked_stage(command, log, mode, env, timeout, label, progress_interval
     except subprocess.TimeoutExpired:proc.kill();proc.wait()
    raise
 
+def finish_verification(work, before, profile):
+ # Старая отметка уже удалена. Никакая неполная запись не считается успешной.
+ manifest_check()
+ if sha(ROOT/'manifest.json')!=before or package_profile()!=profile:
+  raise RuntimeError('Манифест изменился во время проверки; требуется повторный полный прогон')
+ fd,temporary=tempfile.mkstemp(prefix='.verified-',suffix='.tmp',dir=work)
+ try:
+  with os.fdopen(fd,'w',encoding='utf-8') as f:
+   json.dump({'manifest':before,'profile':profile,'time':stamp()},f)
+   f.flush();os.fsync(f.fileno())
+  os.replace(temporary,work/'verified.json')
+ finally:pathlib.Path(temporary).unlink(missing_ok=True)
+
 def check(work):
+ # Даже неуспешная начальная проверка не должна сохранять результат прошлого прогона.
+ (work/'verified.json').unlink(missing_ok=True)
+ before=sha(ROOT/'manifest.json')
  n=manifest_check();print(f"Целостность комплекта: {n} файлов OK")
  log=work/"verification.log"
  env=os.environ.copy();env["PYTHONUTF8"]="1";env["PYTHONIOENCODING"]="utf-8";env["PYTHONUNBUFFERED"]="1";env["NO_PROXY"]="127.0.0.1,localhost";env["no_proxy"]=env["NO_PROXY"]
  for name in list(env):
   if name.startswith("GUILD_AI_") or name in ("GUILD_DB","GUILD_TOKEN","GUILD_PART02","GUILD_PART03","GUILD_PART04","GUILD_PART05","GUILD_PART06","GUILD_PART07","GUILD_PART08","GUILD_PART09","GUILD_PART10","GUILD_PART11","GUILD_PART12","GUILD_PART13"):env.pop(name,None)
  env["GUILD_PILOT_OFFLINE"]="1"
- if package_profile()=='worker':
+ profile=package_profile()
+ if sha(ROOT/'manifest.json')!=before:raise RuntimeError('Манифест изменился во время проверки')
+ if profile=='worker':
   # Отдельная честная проверка runtime, не запуск тестов разработчика.
-  before=sha(ROOT/'manifest.json');(work/'verified.json').unlink(missing_ok=True)
   env.pop('GUILD_REQUIRE_NODE',None)
   print('Проверка облегчённого комплекта: старт временного учебного Part13',flush=True)
   with open(log,'w',encoding='utf-8') as f:
    result=subprocess.run([sys.executable,'-B',str(ROOT/'tools/worker_verify.py')],cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=180)
   if result.returncode or sha(ROOT/'manifest.json')!=before:
    diary(work,'verification-worker','FAIL','See verification.log');raise RuntimeError('Проверка комплекта worker не пройдена: см. verification.log')
-  manifest_check()
-  diary(work,'verification-worker',detail='Temporary Part13: HTTP, scope, PDF, login/logout, backup and restoration')
-  (work/'verified.json').write_text(json.dumps({'manifest':before,'profile':'worker','time':stamp()}),encoding='utf-8')
+  diary(work,'verification-worker',detail='Temporary Part13: HTTP, scope, PDF, role picker/login/logout, backup and restoration')
+  finish_verification(work,before,profile)
   print('Локальный Part13, HTTP, права, вход, выход и восстановление: OK')
   return
  print("Этап 1/3: исходные тесты и проверка установки",flush=True)
@@ -399,7 +534,7 @@ def check(work):
  if extended.returncode:
   diary(work,"verification","FAIL","Extended regression test failure; see verification.log");raise RuntimeError("Расширенные тесты не пройдены: см. verification.log")
  diary(work,"verification",detail="Unit, HTTP, auth, recovery, wizard and extended regression tests")
- (work/"verified.json").write_text(json.dumps({"manifest":sha(ROOT/"manifest.json"),"time":stamp()}),encoding="utf-8")
+ finish_verification(work,before,profile)
  print("Автотесты, вход, выход, расширенные испытания и восстановление: OK")
 def verified(work):
  try:
@@ -457,6 +592,9 @@ def restore_training_check(work,db,part3=False,part4=False,part5=False,part6=Fal
    restored.unlink(missing_ok=True);raise
   return restored
 def serve(work,db,open_browser=True,port=0,stop_after=0,part2=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False,part10=False,part12=False,part13=False):
+ if part13:
+  import storage_profile
+  storage_profile.version_info(db)
  app,admin,portal=bind(db,part2=part2,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8,part9=part9,part11=part11,part10=part10,part12=part12,part13=part13)
  # Disable input integrations on the training database; never configure external connectors.
  with app.connect() as c:c.execute("UPDATE integration_switch SET enabled=0 WHERE id=1")
@@ -527,6 +665,27 @@ def part13_work(root,maintenance=False,demo_profile=False):
  print('Прежняя учебная база сохранена. Выбор ролей использует отдельный стенд pilot-work-part13-demo.')
  return demo
 
+def invalidate_failed_profile_check(args):
+ """При нечитаемом манифесте не оставляем прежнюю отметку явного прогона.
+
+ Профиль невозможно определить достоверно: работаем только с заранее
+ известными существующими каталогами, соответствующими аргументам.
+ """
+ selected=next((n for n in range(2,14) if getattr(args,f'part{n}')),None)
+ if (args.menu and selected) or args.restore_check or args.reset_password is not None or args.recovery_profile or args.list_backups or args.restore_backup is not None or args.migrate_copy is not None:return
+ if args.demo_profile:
+  if selected not in (None,13):return
+  directories=('pilot-work-part13-demo',)
+ elif selected is not None:directories=(f'pilot-work-part{selected:02}',)
+ else:directories=('pilot-work','pilot-work-part13')
+ for directory in directories:
+  work=ROOT/directory
+  if work.is_symlink() or not work.is_dir():continue
+  try:
+   with lock(work):(work/'verified.json').unlink(missing_ok=True)
+  except (OSError,RuntimeError) as exc:
+   print(f'Не удалось аннулировать отметку {directory}: {exc}',file=sys.stderr)
+
 def main():
  global ACTIVE_WORK
  ACTIVE_WORK=None
@@ -550,15 +709,41 @@ def main():
  parser.add_argument("--reset-password",metavar="LOGIN",help="Только для части 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 или 13: сменить пароль учебного аккаунта на остановленном стенде")
  parser.add_argument("--demo-profile",action="store_true",help="Явно выбрать отдельный учебный стенд pilot-work-part13-demo; только для части 13")
  parser.add_argument("--restore-check",action="store_true",help="Только для части 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 или 13: создать и проверить отдельную восстановленную копию")
+ parser.add_argument("--list-backups",action="store_true",help="Показать копии выбранного учебного профиля Part13; ничего не удалять")
+ parser.add_argument("--restore-backup",metavar="NAME",help="Part13: восстановить записанную в журнале копию в отдельный профиль")
+ parser.add_argument("--migrate-copy",nargs="?",const="",metavar="NAME",help="Part13: обновить версию отдельной копии текущей БД или выбранного резервного файла")
+ parser.add_argument("--recovery-profile",metavar="NAME",help="Part13: явно открыть ранее подготовленный отдельный профиль восстановления")
  args=parser.parse_args()
  print("Интеллектуальная Ассоциация — 2027 / "+VERSION)
  print("Изолированный пилот. Только синтетические данные. Рабочая СЭД не затрагивается.")
- manifest_check()
- if package_profile()=='worker':
+ if not args.check_only:manifest_check()
+ try:profile=package_profile()
+ except (OSError,ValueError,TypeError,AttributeError,RuntimeError):
+  if args.check_only:invalidate_failed_profile_check(args)
+  raise
+ if profile=='worker':
   if args.menu or any(getattr(args,f'part{n}') for n in range(2,13)):
    parser.error('Комплект worker предназначен только для учебного режима частей 1–13 (--part13)')
   args.part13=True
  if args.demo_profile and not args.part13:parser.error("--demo-profile доступен только в части 13")
+ storage_maintenance=sum((args.list_backups,args.restore_backup is not None,args.migrate_copy is not None))
+ if (storage_maintenance or args.recovery_profile is not None) and not args.part13:parser.error("Обслуживание копий доступно только в части 13")
+ if storage_maintenance and (storage_maintenance!=1 or args.check_only or args.prepare_only or args.restore_check or args.reset_password is not None or args.menu or args.recovery_profile):
+  parser.error("Выберите одно отдельное действие обслуживания")
+ if args.recovery_profile and (args.reset_password is not None or args.restore_check):
+  parser.error("Для восстановленной копии используйте обычный запуск или подготовку")
+ if args.check_only:
+  if args.recovery_profile:parser.error("Для отдельного профиля восстановления используйте обычный запуск или подготовку; они проверяют комплект.")
+  # Проверка поставки не открывает БД и не импортирует непроверенные модули
+  # выбранного режима. Имя рабочего каталога определяется только аргументами.
+  selected=next((n for n in range(2,14) if getattr(args,f'part{n}')),None)
+  if (args.menu and selected) or args.restore_check or args.reset_password is not None:
+   parser.error('Проверку выполняйте отдельно от меню, восстановления и сброса пароля')
+  directory=f'pilot-work-part{selected:02}' if selected is not None else 'pilot-work'
+  if args.demo_profile:directory+='-demo'
+  work=prepare(ROOT/directory);ACTIVE_WORK=work
+  with lock(work):check(work)
+  return
  from part2_launch import DB_NAME
  from part3_launch import DB_NAME as PART3_DB_NAME
  from part4_launch import DB_NAME as PART4_DB_NAME
@@ -566,8 +751,23 @@ def main():
  from part6_launch import DB_NAME as PART6_DB_NAME
  from part7_launch import DB_NAME as PART7_DB_NAME
  from part8_launch import DB_NAME as PART8_DB_NAME
- work=prepare(part13_work(ROOT,maintenance=args.check_only or args.restore_check or args.reset_password is not None,demo_profile=args.demo_profile) if args.part13 else ROOT/("pilot-work-part12" if args.part12 else "pilot-work-part10" if args.part10 else "pilot-work-part11" if args.part11 else "pilot-work-part09" if args.part9 else "pilot-work-part08" if args.part8 else "pilot-work-part07" if args.part7 else "pilot-work-part06" if args.part6 else "pilot-work-part05" if args.part5 else "pilot-work-part04" if args.part4 else "pilot-work-part03" if args.part3 else "pilot-work-part02" if args.part2 else "pilot-work"));db=work/("pilot-part13.sqlite3" if args.part13 else "pilot-part12.sqlite3" if args.part12 else "pilot-part10.sqlite3" if args.part10 else "pilot-part11.sqlite3" if args.part11 else "pilot-part09.sqlite3" if args.part9 else PART8_DB_NAME if args.part8 else PART7_DB_NAME if args.part7 else PART6_DB_NAME if args.part6 else PART5_DB_NAME if args.part5 else PART4_DB_NAME if args.part4 else PART3_DB_NAME if args.part3 else DB_NAME if args.part2 else "pilot.sqlite3")
+ part13_base=None
+ if args.part13:
+  if storage_maintenance or args.recovery_profile:
+   part13_base=ROOT/("pilot-work-part13-demo" if args.demo_profile else "pilot-work-part13")
+   if part13_base.is_symlink() or not part13_base.is_dir():raise RuntimeError("Выбранный учебный профиль отсутствует")
+   if args.recovery_profile:part13_base=recovery_work(part13_base,args.recovery_profile)
+  else:part13_base=part13_work(ROOT,maintenance=args.check_only or args.restore_check or args.reset_password is not None,demo_profile=args.demo_profile)
+ work=prepare(part13_base if args.part13 else ROOT/("pilot-work-part12" if args.part12 else "pilot-work-part10" if args.part10 else "pilot-work-part11" if args.part11 else "pilot-work-part09" if args.part9 else "pilot-work-part08" if args.part8 else "pilot-work-part07" if args.part7 else "pilot-work-part06" if args.part6 else "pilot-work-part05" if args.part5 else "pilot-work-part04" if args.part4 else "pilot-work-part03" if args.part3 else "pilot-work-part02" if args.part2 else "pilot-work"));db=work/("pilot-part13.sqlite3" if args.part13 else "pilot-part12.sqlite3" if args.part12 else "pilot-part10.sqlite3" if args.part10 else "pilot-part11.sqlite3" if args.part11 else "pilot-part09.sqlite3" if args.part9 else PART8_DB_NAME if args.part8 else PART7_DB_NAME if args.part7 else PART6_DB_NAME if args.part6 else PART5_DB_NAME if args.part5 else PART4_DB_NAME if args.part4 else PART3_DB_NAME if args.part3 else DB_NAME if args.part2 else "pilot.sqlite3")
  ACTIVE_WORK=work
+ if storage_maintenance:
+  if args.list_backups:print_backup_inventory(work);return
+  dest=(restore_selected_backup(work,args.restore_backup) if args.restore_backup is not None
+        else restore_selected_backup(work,args.migrate_copy,True) if args.migrate_copy
+        else migrate_current_copy(work,db))
+  print("Проверенная отдельная копия:",dest.parent.name)
+  print("Для запуска: wizard.py --part13 "+("--demo-profile " if args.demo_profile else "")+"--recovery-profile "+dest.parent.name)
+  return
  if (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8 or args.part9 or args.part11 or args.part10 or args.part12 or args.part13) and args.menu:parser.error("Для части 2/3/4/5/6/7/8/9/10/11/12/13 используйте выбранный режим без прежнего меню; учётные записи создаются отдельно при первом запуске")
  if args.restore_check:
   if not (args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8 or args.part9 or args.part11 or args.part10 or args.part12 or args.part13) or args.check_only or args.prepare_only or args.reset_password is not None:parser.error("Восстановление: --part2, --part3, --part4, --part5, --part6, --part7, --part8, --part9, --part10, --part11, --part12 или --part13 --restore-check без других действий")
@@ -579,7 +779,6 @@ def main():
   print(f"Логин: {args.reset_password} | Новый пароль: {password}")
   print("Одноразовый показ. Пароль не записан в журнал.");return
  with lock(work):
-  if args.check_only:check(work);return
   if not verified(work):check(work)
   if args.part2 or args.part3 or args.part4 or args.part5 or args.part6 or args.part7 or args.part8 or args.part9 or args.part11 or args.part10 or args.part12 or args.part13:
    if not db.exists():
@@ -590,7 +789,12 @@ def main():
   elif not db.exists():init(work,passphrase())
   else:bind(db)
   print("Диагностика БД:",health(db))
+  if args.part13:
+   import storage_profile
+   print("Версия учебной базы:",storage_profile.version_info(db)['version'])
   p,_=backup(work,db);print("Проверенная резервная копия:",p.name)
+  info=backup_inventory(work)
+  print(f"Хранение копий: {info['count']}, {info['bytes']//1048576} МБ; свободно {info['free_bytes']//1048576} МБ. Автоматического удаления нет.")
   if args.prepare_only: return
   if args.menu:
    while True:

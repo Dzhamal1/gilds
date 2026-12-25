@@ -389,6 +389,34 @@ def performance(c,u,period):
  known=bool(issued and events);current={'closed':sum(r['state']=='closed' for r in issued) if known else None,'overdue':sum(r['state']!='closed' and r['deadline']<day.isoformat() for r in issued) if known else None,'awaiting':sum(r['state']!='closed' and r['deadline']>=day.isoformat() for r in issued) if known else None,'draft':sum(r['state']=='draft' for r in rows)}
  return {'period':period,'as_of':day.isoformat(),'coverage':'partial' if known else 'unknown','basis':'Подтверждённые события Part6; учебный охват назначенных поручений, отсутствие отчёта не означает неисполнение','known_tasks':len(issued),'current':current,'series':series,'local_only':True}
 
+def form_candidates(c,u,id,q):
+ # Разрешённый список конкретного назначения, не глобальная выгрузка сотрудников.
+ import governance12_core as core
+ doc.exact(q,set(),{'kind','limit','offset'})
+ kind=task.param(q,'kind');limit=int(task.param(q,'limit','100'));offset=int(task.param(q,'offset','0'))
+ if kind not in {'assign','transfer'} or not 1<=limit<=100 or offset<0:raise ValueError('Фильтр')
+ r=scoped(c,u,id)
+ if not caps(c,u,r).get(kind):fail(404,'Кандидаты недоступны')
+ src=verify_decision(c,r);links=src['links']
+ if kind=='assign':
+  excluded={person_key(c,u)};functions={'executor':'tasks_issue','controller':'regulated_execute'}
+ else:
+  anchor=doc.raw(c,r['doc_id']);links=anchor['links'] if anchor else []
+  t=task.task_row(c,r['task_id'])
+  if not t or t['state']!=r['state'] or t['pending_transfer'] or not (task.same(u,r['executor']) and candidate(c,u,links,'tasks_issue') or governance_can(c,u,r,'execution')):fail(404,'Кандидаты недоступны')
+  excluded={person_key(c,r[k]) for k in ('issuer','executor','controller')};functions={'executor':'tasks_issue'}
+ rows=[]
+ for a in c.execute("SELECT DISTINCT login,role FROM authority_appointments_r WHERE procedure IN ('tasks_issue','regulated_execute') AND revoked_at IS NULL").fetchall():
+  a=dict(a)
+  try:
+   action_actor(c,u,a)
+   if person_key(c,a) in excluded:continue
+  except Reject:continue
+  for f,procedure in functions.items():
+   if candidate(c,a,links,procedure):
+    rows.append(a|{'name':core.form_name(c,a['login'],a['role']),'function':f})
+ rows.sort(key=lambda x:(x['name'].casefold(),x['login'],x['role'],x['function']))
+ return {'items':rows[offset:offset+limit],'limit':limit,'offset':offset,'total':len(rows)}
 def get(c,u,path,q):
  c.execute('SAVEPOINT g12_exec_read')
  try:
@@ -414,11 +442,13 @@ def get(c,u,path,q):
    rows=[dict(x)|{k:json.loads(x[k]) if x[k] else None for k in ('source_ref','owner','issuer','executor','controller')} for x in c.execute('SELECT r.*'+sql+' ORDER BY r.id DESC LIMIT :limit OFFSET :offset',args|{'limit':limit,'offset':offset})]
    context=page_projection_context(c,u,rows) if rows else {}
    return 200,{'items':[projection(c,u,r,page=context[r['id']]) for r in rows],'total':total,'limit':limit,'offset':offset,'local_only':True}
+  candidates=re.fullmatch(BASE+r'/([1-9][0-9]{0,18})/candidates',path)
+  if candidates:return 200,form_candidates(c,u,int(candidates[1]),q)
   m=re.fullmatch(BASE+r'/([1-9][0-9]{0,18})',path)
   if not m or q:fail(404,'Не найдено')
   return 200,projection(c,u,scoped(c,u,int(m[1])),True)
  except Reject as e:return e.status,{'error':e.message}
- except (ValueError,TypeError,KeyError,OverflowError,sqlite3.OperationalError):return 400,{'error':'Некорректный запрос или недоступный профиль'}
+ except (ValueError,TypeError,KeyError,OverflowError):return 400,{'error':'Некорректный запрос или недоступный профиль'}
  finally:c.execute('RELEASE g12_exec_read')
 def post(c,u,path,d):
  if not enabled():return 403,{'error':'Режим недоступен'}

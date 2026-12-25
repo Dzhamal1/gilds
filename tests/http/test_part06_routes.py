@@ -32,6 +32,20 @@ class Part06Routes(unittest.TestCase):
   for p in ('/api/sed','/api/sed6/detail','/api/workflow','/api/records?registry=1','/api/documents6/1/unknown'):
    self.assertEqual(self.call(p)[0],404,p)
   self.assertEqual(self.call('/api/documents6/templates',body={})[0],404)
+ def test_task_read_temporary_error_reports_service_busy(self):
+  import sqlite3,tasks6
+  from unittest.mock import patch
+  import part6_launch
+  for k in self.keys:os.environ[k]='1'
+  with app.connect() as c:rows={x['label']:x for x in part6_launch.seed(c)}
+  x=rows['Президент']
+  token=self.ok('/api/login',body={'login':x['login'],'password':x['password']})['token']
+  with patch.object(tasks6,'get_list',side_effect=sqlite3.OperationalError('database is locked')):
+   code,raw=self.call('/api/tasks6',token)
+  self.assertEqual(code,503,raw)
+  self.assertIn('request_id',json.loads(raw))
+  self.assertEqual(self.call('/api/tasks6',token)[0],200)
+
  def test_previous_mode_does_not_open_part6(self):
   os.environ.pop('GUILD_PART06');os.environ['GUILD_PART05']='1'
   for p in ('/api/documents6','/api/documents6/1','/api/tasks6','/api/notifications6'):

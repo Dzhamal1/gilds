@@ -1,6 +1,6 @@
 """Part13 local-only monitoring. No external I/O, native write or automatic resolution."""
 import datetime as dt,hashlib,json,os,re,sqlite3,secrets
-import app,access,documents6 as doc
+import app,access,documents6 as doc,core_http
 from organization import Reject,fail,j
 BASE='/api/monitor13';MSK=dt.timezone(dt.timedelta(hours=3),'MSK');UTC=dt.timezone.utc
 DIRECTIONS={'bulletin':(8,0,'Вестник'), 'contracts':(9,0,'Договорные обязательства'),'control':(10,0,'КК/ДК'),'governance':(11,0,'Решения и поручения'),'management':(16,0,'Управленческий отчёт')}
@@ -220,7 +220,12 @@ def can_view(c,u,job):
  return bool(native_live(c,u) and ujob(job)==u and job['revoked_at'] is None and job['enabled'] and job['start']<=stamp()<job['end'])
 def current_scope(c,u,job):
  try:return scope_stamp(c,u,job['direction'])
- except (Reject,ValueError,TypeError,KeyError,sqlite3.OperationalError):return None
+ except (Reject,ValueError,TypeError,KeyError):return None
+ except sqlite3.OperationalError as e:
+  # Временная занятость источника не означает отсутствия области доступа.
+  if core_http.sqlite_busy(e):raise
+  # Остальные неизвестные источники по-прежнему скрываются.
+  return None
 def job_projection(c,u,job):
  last=c.execute("SELECT id,finished,coverage,counts,scope_sha256 FROM monitor13_runs WHERE job_id=? AND state='success' ORDER BY id DESC LIMIT 1",(job['id'],)).fetchone();error=c.execute("SELECT a.run_id id,a.finished,a.error_code,a.attempt,a.state FROM monitor13_attempts a JOIN monitor13_runs r ON r.id=a.run_id WHERE r.job_id=? AND a.error_code IS NOT NULL ORDER BY a.id DESC LIMIT 1",(job['id'],)).fetchone();a=clock();future=None
  for n in range(63):
@@ -265,7 +270,7 @@ def get(c,u,path,q):
    if val(k):where+=' AND '+k+'=?';args.append(val(k))
   count=c.execute('SELECT count(*) FROM '+tab+' WHERE '+where,args).fetchone()[0];rows=[view(r) for r in c.execute('SELECT * FROM '+tab+' WHERE '+where+' ORDER BY id DESC LIMIT ? OFFSET ?',(*args,limit,offset))];return 200,{'items':rows,'total':count,'limit':limit,'offset':offset,'local_only':True}
  except Reject as e:return e.status,{'error':e.message}
- except (ValueError,TypeError,KeyError,AttributeError,sqlite3.OperationalError):return 400,{'error':'Некорректный запрос или недоступный источник'}
+ except (ValueError,TypeError,KeyError,AttributeError):return 400,{'error':'Некорректный запрос или недоступный источник'}
 def supersede_schedule_runs(c,job,at,reason):
  """Отмена незавершённых слотов старой редакции сохраняет журнал попыток.
  Готовые отчёты остаются историческими доказательствами, не переписываются.
@@ -319,7 +324,7 @@ def post(c,u,path,d):
  except Exception as e:
   c.execute('ROLLBACK TO monitor13_write');c.execute('RELEASE monitor13_write')
   if isinstance(e,Reject):return e.status,{'error':e.message}
-  if isinstance(e,(ValueError,TypeError,KeyError,AttributeError,sqlite3.OperationalError,sqlite3.IntegrityError)):return 400,{'error':'Некорректный запрос или недоступный источник'}
+  if isinstance(e,(ValueError,TypeError,KeyError,AttributeError,sqlite3.IntegrityError)):return 400,{'error':'Некорректный запрос или недоступный источник'}
   raise
 
 def seed_training(c,credentials):

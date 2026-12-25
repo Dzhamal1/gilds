@@ -11,4 +11,6 @@ def seed(c,credentials):
  credentials=bulletin13.seed_training(c,credentials)
  credentials=list(credentials)+monitor13.seed_training(c,credentials)
  training_picker.seed(c,credentials)
+ import storage_profile
+ storage_profile.mark_new(c)
  return credentials

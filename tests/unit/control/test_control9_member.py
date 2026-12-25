@@ -44,6 +44,15 @@ class MemberRequests(unittest.TestCase):
  def get(self,w,r,status=200):return self.call(w,'/'+str(r['id']),status=status)
  def delivered(self):
   r=self.create();self.act(A,r,'approve',403);self.get(M,r,404);r=self.act(CH,r,'approve');self.get(M,r,404);r=self.act(SEC,r,'deliver',evidence=PROOF);return r
+ def test_scoped_recipient_choices(self):
+  path=schedule.BASE+'/inspections/'+str(self.i['id'])+'/candidates'
+  with app.connect() as c:
+   status,rows=schedule.get(c,self.u[A],path,{'kind':['request']})
+   self.assertEqual(status,200);self.assertEqual([x['login'] for x in rows['items']],['membera'])
+   self.assertEqual(schedule.get(c,self.u[B],path,{'kind':['request']})[0],404)
+   self.assertEqual(schedule.get(c,self.u[CH],path,{'kind':['request']})[0],404)
+   c.execute('UPDATE membership_current7 SET episode=episode+1 WHERE org_id=?',(self.a,))
+   self.assertEqual(schedule.get(c,self.u[A],path,{'kind':['request']})[0],404)
  def test_deliver_submit_return_and_verify(self):
   r=self.delivered();pub=self.get(M,r);self.assertEqual(pub['version'],1);self.assertNotIn('history',pub);self.assertNotIn('delivery_evidence',pub)
   self.assertEqual(self.call(MB)['total'],0);self.get(B,r,404)

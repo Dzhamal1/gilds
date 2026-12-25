@@ -388,7 +388,7 @@ async function showPart5(id, options = {}) {
     if (!alive() || !part5Current || part5Current.id !== id) return;
     const nextId = initialId ?? undefined;
     // В модуле открылась другая карточка, а не просто обновился её заголовок.
-    if (part5Current.options.initialId !== nextId) window.GuildPageHelp?.close();
+    if (part5Current.options.initialId !== nextId || nextId == null && part5Current.label !== (label || '')) window.GuildPageHelp?.close();
     part5Current.options.initialId = nextId;
     part5Current.label = label || '';
     drawBreadcrumbs();

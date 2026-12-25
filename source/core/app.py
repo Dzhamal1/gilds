@@ -71,7 +71,7 @@ def records_all(c,reg=None,q='',scope_login=None):
   offset+=1000
 class Handler(BaseHTTPRequestHandler):
  def send(self,status,data,typ='application/json; charset=utf-8'):
-  b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode(); self.send_response(status); self.send_header('Content-Type',typ); self.send_header('Content-Length',str(len(b))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(b)
+  b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode(); self.send_response(status); core_http.error_headers(self,status,data); self.send_header('Content-Type',typ); self.send_header('Content-Length',str(len(b))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(b)
  def auth(self):
   return hmac.compare_digest(core_http.bearer(self.headers).encode(), TOKEN.encode())
  def do_GET(self):
@@ -85,6 +85,7 @@ class Handler(BaseHTTPRequestHandler):
     if p.path=='/api/audit': return self.send(200,[dict(r) for r in c.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 1000')])
    self.send(404,{'error':'Не найдено'})
   except ValueError: self.send(400,{'error':'Некорректный запрос'})
+  except Exception as exc:return core_http.send_failure(self,exc)
  def do_POST(self):
   if not self.auth(): return self.send(401,{'error':'Нет доступа'})
   if self.path not in ('/api/records','/api/import'): return self.send(404,{'error':'Не найдено'})
@@ -94,6 +95,7 @@ class Handler(BaseHTTPRequestHandler):
    with connect() as c:
     c.execute('BEGIN IMMEDIATE'); ids=[create(c,x) for x in batch]
    self.send(201,{'ids':ids})
-  except (ValueError,KeyError,TypeError,OverflowError,InvalidOperation,sqlite3.Error) as e: self.send(400,{'error':str(e) if isinstance(e,ValueError) else 'Некорректные данные'})
+  except (ValueError,KeyError,TypeError,OverflowError,InvalidOperation,sqlite3.IntegrityError) as e: self.send(400,{'error':str(e) if isinstance(e,ValueError) else 'Некорректные данные'})
+  except Exception as exc:return core_http.send_failure(self,exc)
 if __name__=='__main__':
  init(); print('http://127.0.0.1:8080\nТокен: '+TOKEN,flush=True); ThreadingHTTPServer(('127.0.0.1',8080),Handler).serve_forever()

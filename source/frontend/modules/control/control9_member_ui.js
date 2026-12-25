@@ -72,24 +72,39 @@
     if (d.can_create !== true || !['cc', 'kau'].includes(s.role)) return;
     let rows = [];
     try {
-      const x = await s.api('/api/control9/schedule/inspections?limit=100', 'GET');
-      rows = (x.items || []).filter(y => cap(y, 'act_create') || cap(y, 'finding_create') || y.group?.some(g => g.function === 'kau_lead'));
+      const items=await C.loadChoices(s.api,'/api/control9/schedule/inspections',{mode:'offset',active:()=>s.active(n)});
+      rows = items.filter(y => cap(y, 'act_create') || cap(y, 'finding_create') || y.group?.some(g => g.function === 'kau_lead'));
       if (s.listState.inspection_id) rows = rows.filter(y => Number(y.id) === Number(s.listState.inspection_id));
-    } catch{}
+    } catch(e){if(s.active(n))heading.append(msg('Не удалось получить доступные проверки: '+e.message,true));}
     if (s.active(n) && rows.length) heading.append(btn('Новый запрос', () => s.create(rows), 'primary', 'create'));
   }
-  function createForm(s, rows, ed) {
-    const i = ed.select('inspection_id', 'Проверка', rows.map(x => [String(x.id), 'Проверка №' + x.id]), String(rows[0]?.id || '')),
+  async function createForm(s, rows, ed) {
+    const i = ed.searchSelect('inspection_id', 'Проверка', rows.map(x => [String(x.id), 'Проверка №' + x.id + ' · Организация №' + x.org_id]), String(rows[0]?.id || '')),
       kind = ed.select('kind', 'Вид запроса', Object.entries(kinds), 'initial'),
-      recipient = ed.field('recipient_login', 'Логин уполномоченного представителя'),
+      recipient = ed.searchSelect('recipient_login', 'Уполномоченный представитель', [['','Выберите']]),
       subject = ed.field('subject', 'Тема'),
       body = ed.field('request', 'Требуемые материалы', 'textarea'),
       days = ed.field('days', 'Учебный срок, рабочих дней', 'number', '5');
+    const live=C.formGuard(s), status=msg('');
+    ed.grid.append(status);
+    let requestNo=0, ready=false;
+    async function refresh() {
+      const n=++requestNo;ready=false;recipient.disabled=true;recipient.setChoices([['','Выберите']]);
+      if(!i.value)return;
+      status.textContent='Получаем доступных представителей…';
+      try{
+        const list=await C.loadChoices(s.api,'/api/control9/schedule/inspections/'+int(i.value)+'/candidates?kind=request',{mode:'offset',active:()=>live()&&n===requestNo});
+        if(!live()||n!==requestNo)return;
+        recipient.setChoices(C.named(list));recipient.disabled=false;ready=true;status.textContent=list.length?'':'Нет доступных представителей.';
+      }catch(e){if(live()&&n===requestNo)status.textContent=e.message;}
+    }
+    i.addEventListener('change',refresh);
+    await refresh();
     kind.addEventListener('change', () => {
       days.value = String(['supplementary', 'explanation_representative'].includes(kind.value) ? 3: 5);
     });
     ed.grid.append(h('p', 'Учебные сроки определяются отдельно по виду запроса. Для выездной проверки применимость сверяется отдельно.', 'c9-help'));
-    return () => ({
+    return () => {if(!ready||!recipient.value)throw Error('Выберите доступного представителя.');return ({
       inspection_id: int(i.value),
       inspection_version: Number(rows.find(x => Number(x.id) === Number(i.value))?.version),
       kind: kind.value,
@@ -97,7 +112,7 @@
       subject: subject.value.trim(),
       request: body.value.trim(),
       days: Number(days.value)
-    });
+    });};
   }
   function actionForm(s, d, a, ed) {
     if (a === 'deliver') {

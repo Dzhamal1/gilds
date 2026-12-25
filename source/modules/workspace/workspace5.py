@@ -78,6 +78,10 @@ def count_by(items,fn,states):
     return {s:sum(fn(item)==s for item in items) for s in states}
 
 def dashboard(c,u,full_actions=False):
+    from read_context import snapshot
+    with snapshot(c):return _dashboard(c,u,full_actions)
+
+def _dashboard(c,u,full_actions=False):
     is7=os.environ.get('GUILD_PART07')=='1'
     if is7:
         import workspace7
@@ -233,11 +237,17 @@ def append_part6(c,u,out,at,lists=None):
     out['notes'].append('Документы и поручения: учебная регистрация, утверждение и только локальная имитация отправки; не юридическая подпись.')
 
 def search(c,u,q):
+    # The pure adapter tests replace DB projections and pass no connection.
+    if c is None:return _search(c,u,q)
+    from read_context import snapshot
+    with snapshot(c):return _search(c,u,q)
+
+def _search(c,u,q):
     # Доступность разделов определяется той же политикой, что рабочее меню.
     # Не вызываем dashboard/refresh уведомлений: поиск не меняет данные.
     import workspace_search as es
     q=q.strip().casefold()
-    if not q:return {'items':[],'total':0,'total_exact':True,'partial':False,'sections':[],'limit':es.RESULT_LIMIT}
+    if not q:return {'items':[],'total':0,'total_exact':True,'partial':False,'sections':[],'failed_sections':[],'limit':es.RESULT_LIMIT}
     # Та же эффективная конфигурация и флаги, что в центральном HTTP-слое.
     import suite,workspace7,workspace_next,next12_integration
     modes=suite.current_modes()
@@ -273,28 +283,34 @@ def search(c,u,q):
         visible.update(r['section'] for r in snapshot['registries'])
     if narrow:
         visible=es.narrow_visible(c,u,visible,modes,narrow7,narrow_control,narrow_finance,narrow_new)
-    extra,extra_count,scan_partial,sections=es.extended_search(c,u,q,visible)
+    failed=[]
+    extra,extra_count,scan_partial,sections=es.extended_search(c,u,q,visible,failed=failed)
     result.extend(extra[:es.RESULT_LIMIT-len(result)]);covered.extend(sections)
     count+=extra_count
     # total — число совпадений в проверенных разрешённых проекциях,
     # не количество возвращённых карточек и не общий объём скрытого реестра.
-    return {'items':result,'total':count,'total_exact':not scan_partial,'partial':scan_partial or count>len(result),'sections':covered,'limit':es.RESULT_LIMIT}
+    return {'items':result,'total':count,'total_exact':not scan_partial,'partial':scan_partial or count>len(result),'sections':covered,'failed_sections':failed,'limit':es.RESULT_LIMIT}
 
 def organization_summary(c,u,id):
+    from read_context import snapshot
+    with snapshot(c):return _organization_summary(c,u,id)
+
+def _organization_summary(c,u,id):
     r=org.row(c,u,id);d=org.detail(c,u,r);role=u['role']
-    contract_rows=[];object_refs={};object_rows=[];pending=[]
-    def collect(section,record):
-        for req in record.get('requests',[]):
-            if req.get('state')=='pending':pending.append({'section':section,'id':req['id'],'kind':req.get('kind'),'state':'pending','entry_id':record['id']})
-    collect('organizations',d)
+    contract_rows=[];object_rows=[];pending=[]
+    for req in d.get('requests',[]):
+        if req.get('state')=='pending':pending.append({'section':'organizations','id':req['id'],'kind':req.get('kind'),'state':'pending','entry_id':d['id']})
     if role!='uit':
-        for cr,cp in projected(c,u,'contracts'):
-            if data_of(cp).get('organization')!=id:continue
-            contract_rows.append(item_ref(cp,'contracts'));cd=contracts.detail(c,u,cr);collect('contracts',cd)
-            for obj in cd.get('objects',[]):object_refs[obj['id']]=item_ref(obj,'objects')
-        for ob,op in projected(c,u,'objects'):
-            if data_of(op).get('organization')!=id and op['id'] not in object_refs:continue
-            object_rows.append(item_ref(op,'objects'));collect('objects',contracts.detail(c,u,ob))
+        # Один снимок разрешённых проекций. Не загружаем историю и файлы
+        # каждого договора/объекта только ради ID и статуса заявки.
+        pairs=[(cr,cp) for cr,cp in projected(c,u,'contracts') if data_of(cp).get('organization')==id]
+        contract_rows=[item_ref(cp,'contracts') for cr,cp in pairs]
+        native=[cr for cr,cp in pairs]
+        linked=contracts.summary_linked_object_ids(c,native)
+        pending.extend(contracts.summary_pending(c,u,native,4))
+        objects=[(ob,op) for ob,op in projected(c,u,'objects') if data_of(op).get('organization')==id or op['id'] in linked]
+        object_rows=[item_ref(op,'objects') for ob,op in objects]
+        pending.extend(contracts.summary_pending(c,u,[ob for ob,op in objects],5))
     data=data_of(d);docs=visible_documents(c,u,'organizations',r,d)
     notes=['Только доступные карточки, поля и связанные записи. Неизвестные данные не считаются нарушением.', 'Количество документов означает доступные файлы; правила обязательной комплектности пока не реализованы.']
     if data.get('dues')==[]:notes.append('Нет доступных записей о взносах; отсутствие записи не означает нулевой долг.')

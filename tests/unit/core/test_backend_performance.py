@@ -34,6 +34,51 @@ class BackendPerformance(unittest.TestCase):
                 c.set_trace_callback(None)
                 self.assertEqual(status,200);self.assertEqual(result['items'],expected)
                 self.assertLess(len(calls),60,f'{role}: {len(calls)} statements')
+    def test_server_paging_scoped_total_and_full_search(self):
+        for login,role,expected_count in [('pres','president',200),('kau','kau',100),('member','member',100)]:
+            with app.connect() as c:
+                u={'login':login,'role':role};legacy=contracts.get(c,u,'/api/contracts',{})[1]['items']
+                self.assertEqual(len(legacy),expected_count)
+                first=contracts.get(c,u,'/api/contracts',{'limit':['25'],'offset':['0']})[1]
+                second=contracts.get(c,u,'/api/contracts',{'limit':['25'],'offset':['25']})[1]
+                self.assertEqual(first['items'],legacy[:25]);self.assertEqual(second['items'],legacy[25:50]);self.assertEqual(first['total'],expected_count)
+                self.assertEqual(first['next_offset'],25)
+                tail=contracts.get(c,u,'/api/contracts',{'limit':['25'],'offset':[str(expected_count)]})[1]
+                self.assertEqual(tail['items'],[]);self.assertIsNone(tail['next_offset'])
+                q=legacy[-1]['title']
+                match=contracts.get(c,u,'/api/contracts',{'limit':['25'],'q':[q]})[1]
+                self.assertIn(legacy[-1],match['items'])
+                reverse=contracts.get(c,u,'/api/contracts',{'limit':['25'],'sort':['id'],'order':['desc']})[1]
+                self.assertEqual(reverse['items'],legacy[::-1][:25])
+                self.assertEqual(contracts.get(c,u,'/api/contracts',{'limit':['201']})[0],400)
+                self.assertEqual(contracts.get(c,u,'/api/contracts',{'limit':['10','9']})[0],400)
+                self.assertEqual(contracts.get(c,u,'/api/contracts',{'sort':['secret']})[0],400)
+    def test_organization_paging_and_filter_beyond_first_row(self):
+        with app.connect() as c:
+            u={'login':'pres','role':'president'}
+            old=organization.get(c,u,'/api/organizations',{})[1]['items']
+            page=organization.get(c,u,'/api/organizations',{'limit':['1']})[1]
+            self.assertEqual(page['items'],old[:1]);self.assertEqual(page['total'],len(old))
+            page=organization.get(c,u,'/api/organizations',{'limit':['1'],'q':[old[-1]['title']]})[1]
+            self.assertIn(old[-1],page['items'])
+            c.execute('UPDATE org_meta SET archived=1 WHERE entry_id=?',(self.orgs[0],))
+            # Metadata may be absent on artificially inserted rows: create safely.
+            c.execute('INSERT OR IGNORE INTO org_meta(entry_id,archived) VALUES(?,1)',(self.orgs[0],))
+            res=organization.get(c,u,'/api/organizations',{'limit':['1'],'filter':['archived']})[1]
+            self.assertEqual(res['total'],1);self.assertEqual(res['items'][0]['id'],self.orgs[0])
+    def test_org_summary_batched_requests_with_scoped_result(self):
+        u={'login':'pres','role':'president'}
+        with app.connect() as c:
+            ids=self.contracts[::2][:50]
+            for i in ids:
+                c.execute("INSERT INTO co_requests(entry_id,version,kind,reason,changes,actor,state,stamp) VALUES(?,1,'correction','Synthetic','{}','seed','pending',?)",(i,access.now()))
+            calls=[]
+            c.set_trace_callback(calls.append)
+            result=workspace5.organization_summary(c,u,self.orgs[0])
+            c.set_trace_callback(None)
+            self.assertEqual(len(result['contracts']),100)
+            self.assertEqual({x['entry_id'] for x in result['pending_requests'] if x['section']=='contracts'},set(ids))
+            self.assertLess(len(calls),250,f'{len(calls)} statements')
     def test_shared_object_and_revocation_match_reference(self):
         for login,role in [('pres','president'),('kau','kau'),('member','member')]:
             u={'login':login,'role':role}
@@ -73,6 +118,31 @@ class BackendPerformance(unittest.TestCase):
             actual=[r['id'] for r in access.appointment_rows(c,'kau')]
             c.set_trace_callback(None)
             self.assertEqual(expected,actual);self.assertLess(len(calls),10)
+    def test_read_context_is_bounded_and_invalidates_on_mutation(self):
+        import read_context
+        with app.connect() as c:
+            u={'login':'kau','role':'kau'};calls=[]
+            c.set_trace_callback(calls.append)
+            with read_context.snapshot(c):
+                for _ in range(50):
+                    self.assertTrue(access.has_role(c,u))
+                    self.assertTrue(access.covers(c,u,4,entry_id=self.contracts[0]))
+                self.assertLess(len(calls),30)
+                self.assertFalse(access.has_role(c,{'login':'kau','role':'apu'}))
+                with app.connect() as other:
+                    self.assertTrue(access.has_role(other,{'login':'pres','role':'president'}))
+                    self.assertFalse(access.has_role(other,{'login':'pres','role':'kau'}))
+                c.execute('SAVEPOINT test_revoke')
+                c.execute('UPDATE access_appointments SET revoked_at=? WHERE id=?',(access.now(),self.assignment))
+                self.assertFalse(access.has_role(c,u));self.assertFalse(access.covers(c,u,4,entry_id=self.contracts[0]))
+                c.execute('ROLLBACK TO test_revoke');c.execute('RELEASE test_revoke')
+                self.assertTrue(access.has_role(c,u));self.assertTrue(access.covers(c,u,4,entry_id=self.contracts[0]))
+            c.set_trace_callback(None)
+            c.execute('UPDATE access_appointments SET revoked_at=NULL WHERE id=?',(self.assignment,))
+            self.assertTrue(access.has_role(c,u))
+            with read_context.snapshot(c):self.assertTrue(access.has_role(c,u))
+            c.execute('UPDATE access_appointments SET revoked_at=? WHERE id=?',(access.now(),self.assignment))
+            with read_context.snapshot(c):self.assertFalse(access.has_role(c,u))
     def test_hot_lookup_indexes(self):
         with app.connect() as c:
             for table in ('co_files','co_requests','org_files','org_requests'):

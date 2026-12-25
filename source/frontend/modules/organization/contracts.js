@@ -324,7 +324,7 @@
     if (part5 && !R) throw Error('Интерфейс реестров недоступен');
     const guard = part5 ? R.guard(options, root): {live: () => root.isConnected, clear() {}, watch() {}, sync() {}, leave: f => f()};
     const live = guard.live, view = part5 ? R.state(options, section, roleId, orgId): null;
-    const tableView = part5 ? window.RegistryTable.view(options, section + ':' + (orgId ?? 'all')): undefined;
+    const tableView = part5 ? window.RegistryTable.view(options, section + ':' + (orgId ?? 'all')) || {}: undefined;
     let revision = 0, search = view?.v.q || '', filter = view?.v.filter || 'all', orgs = [], lastItems = [];
     const appPath = id => base + '/' + encodeURIComponent(id),
       errorText = e => {
@@ -367,8 +367,11 @@
       loading();
       const v = revision;
       try {
-        const d = await api(listUrl(section, q, orgId), 'GET');
+        const T=window.RegistryTable;
+        const d = await api(listUrl(section, q, orgId) + (part5 ? T.pageParams(tableView, section, q, view.v.filter, asOf): ''), 'GET');
         if (v !== revision || !live()) return;
+        if (part5 && T.resetIfShrunk(d, tableView)) return list(q, focus);
+        const paged = part5 && T.serverPage(d);
         orgs = Array.isArray(d.organizations) ? d.organizations: [];
         const title = heading(listName), bar = h('div', null, 'ctr-toolbar'), f = h('form', null, 'ctr-search'), input = h('input');
         input.type = 'search';
@@ -394,7 +397,7 @@
             view.v.filter = k;
             filter = k;
             return list(resetQuery ? '': search, false);
-          });
+          }, paged);
           filter = view.v.filter;
         } else {
           filters = h('div', null, 'ctr-toolbar');
@@ -415,13 +418,13 @@
         function draw() {
           if (sel) filter = sel.value || 'all';
           results.replaceChildren();
-          let filtered = lastItems.filter(x => part5 ? R.matches(section, x, filter, asOf): filter === 'all' || x.workflow === filter);
-          status.textContent = part5 ? 'Показано: ' + filtered.length + ' из ' + lastItems.length: 'Доступные записи: ' + (filter === 'all' ? (d.total ?? filtered.length): filtered.length);
+          let filtered = paged ? lastItems: lastItems.filter(x => part5 ? R.matches(section, x, filter, asOf): filter === 'all' || x.workflow === filter);
+          status.textContent = part5 ? 'Показано: ' + filtered.length + ' из ' + (paged ? d.total: lastItems.length): 'Доступные записи: ' + (filter === 'all' ? (d.total ?? filtered.length): filtered.length);
           const T = window.RegistryTable;
           results.append(T.table(
             filtered,
             [
-              {label: 'Наименование', value: item => item.title ?? 'Карточка №' + item.id},
+              {label: 'Наименование', key: 'title', value: item => item.title ?? 'Карточка №' + item.id},
               ...T.columns(
                 filtered,
                 isC ? ['number', 'subject', 'organization', 'price', 'currency', ...(part5 ? ['end', 'execution_status']: [])]: ['address', 'region', 'work_type', 'object_code', ...(part5 ? ['end', 'status']: [])],
@@ -435,7 +438,7 @@
               name: plural,
               open: item => open(item.id),
               total: d.total > lastItems.length ? d.total: filtered.length,
-              format: display, view: tableView, selection: [q, filter]
+              format: display, view: tableView, selection: [q, filter], server: paged ? {data:d,reload: () => list(q, true)}: undefined
             }
           ));
         }

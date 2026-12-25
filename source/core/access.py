@@ -1,7 +1,7 @@
 """Центральная политика доступа: назначения, компетенции и журнал решений."""
 import datetime,json,re,secrets,time,sqlite3,os
 import app,portal
-import core_db, core_access_state
+import core_db, core_access_state,read_context
 
 BASE='/api/access/'
 STAFF={'apu','kau'}; ORDINARY=STAFF|{'member'}; ROOT={'president','uit'}; ROLES=ORDINARY|ROOT
@@ -66,10 +66,10 @@ def init():
 def audit(c,u,action,target,result='ok',reason=''):
     if u is None:return
     c.execute('INSERT INTO access_audit(actor,role,action,target,result,reason,stamp) VALUES(?,?,?,?,?,?,?)',(str(u['login']),str(u['role']),action,str(target or ''),str(result),reason,now()))
-def account(c,login):return c.execute('SELECT login,role,active FROM accounts WHERE login=?',(login,)).fetchone()
+def account(c,login):return read_context.memo(c,('account',login),lambda:c.execute('SELECT login,role,active FROM accounts WHERE login=?',(login,)).fetchone())
 def active_account(c,login):
     a=account(c,login);return a if a and a['active'] else None
-def target_exists(c,kind,id):return bool(type(id)==int and kind in TARGET_REG and c.execute('SELECT 1 FROM entries WHERE id=? AND registry=?',(id,TARGET_REG[kind])).fetchone())
+def target_exists(c,kind,id):return bool(type(id)==int and kind in TARGET_REG and read_context.memo(c,('target',kind,id),lambda:c.execute('SELECT 1 FROM entries WHERE id=? AND registry=?',(id,TARGET_REG[kind])).fetchone() is not None))
 def member_org(c,login,id):
     if part7():return membership_policy().member_org(c,login,id)
     return bool(target_exists(c,'organization',id) and c.execute('SELECT 1 FROM member_accounts WHERE login=? AND organization=?',(login,id)).fetchone() and not c.execute("SELECT 1 FROM entries WHERE registry=3 AND json_extract(data,'$.organization')=?",(id,)).fetchone())
@@ -101,6 +101,8 @@ def appointment_states(c,rows,t=None):
     return core_access_state.evaluate(c, rows, t or now())
 
 def appointment_rows(c,login,role=None,active=True):
+    return list(read_context.memo(c,('appointments',login,role,active),lambda:tuple(_appointment_rows(c,login,role,active))))
+def _appointment_rows(c,login,role=None,active=True):
     sql='SELECT * FROM access_appointments WHERE login=?';params=[login]
     if role is not None:sql+=' AND role=?';params.append(role)
     rows=c.execute(sql+' ORDER BY id',params).fetchall()
@@ -149,6 +151,8 @@ def seed_from_legacy(c):
     return True
 
 def roles_for(c,login):
+    return list(read_context.memo(c,('roles',login),lambda:tuple(_roles_for(c,login))))
+def _roles_for(c,login):
     if not active_account(c,login):return []
     result={r['role'] for r in appointment_rows(c,login) if r['role'] in ROLES}
     base_roots=result&ROOT
@@ -184,6 +188,8 @@ def actor(c,u):
     if not has_role(c,u):reject(403,'Роль неактивна или назначение истекло')
     return {'login':u['login'],'role':u['role']}
 def resolve_owner(c,reg,entry_id,org_id):
+    return read_context.memo(c,('owner',reg,entry_id,org_id),lambda:_resolve_owner(c,reg,entry_id,org_id))
+def _resolve_owner(c,reg,entry_id,org_id):
     if reg not in REG_TARGET:return False,None
     if entry_id is None:
         if org_id is None:return True,None

@@ -137,6 +137,7 @@
       try {
         const d = await o.api(BASE + '/' + section + '/' + encodeURIComponent(id));
         if (!active() || gen !== generation) return;
+        o.onNavigate?.(undefined, d.legal_entity_name || d.title || 'Справочная запись');
         content.replaceChildren(button('Назад к списку', list), h('h3', d.legal_entity_name || d.title));
         const rows = section === 'organizations' ? [
           ['ИНН', d.inn],
@@ -170,6 +171,7 @@
         const query = new URLSearchParams({q: filter, category, year, offset: String(offset), limit: '20'});
         const d = await o.api(BASE + '/' + section + '?' + query);
         if (!active() || gen !== generation) return;
+        o.onNavigate?.(undefined, '');
         content.replaceChildren();
         if (!d.items?.length) {
           content.append(h('p', 'Нет доступных записей по запросу.'));

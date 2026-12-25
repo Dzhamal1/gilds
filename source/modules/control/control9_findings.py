@@ -413,7 +413,7 @@ def get(c,u,path,q,policy=None):
             f=evidence_rows(c,r,[int(m[2])])[0];payload=c.execute('SELECT content FROM finding_evidence9 WHERE finding_id=? AND id=?',(r['id'],f['id'])).fetchone()[0];return 200,payload,f['mime'],f['name']
         return 200,detail(c,u,r,p)
     except Reject as e:return e.status,{'error':e.message}
-    except (ValueError,TypeError,KeyError,OverflowError,UnicodeError,sqlite3.OperationalError):return 400,{'error':'Некорректный запрос или недоступный источник'}
+    except (ValueError,TypeError,KeyError,OverflowError,UnicodeError):return 400,{'error':'Некорректный запрос или недоступный источник'}
     finally:c.execute('RELEASE finding9_read')
 
 def post(c,u,path,d,policy=None):

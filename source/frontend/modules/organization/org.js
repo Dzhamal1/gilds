@@ -253,6 +253,7 @@
           status = ['state', 'workflow', 'status', 'quality', 'active', 'archived', 'read'].includes(k);
         return {
           label: labels[k] || k,
+          key: k,
           value,
           format,
           status,
@@ -271,8 +272,30 @@
       if (opts.initialFilter !== undefined) delete memory.lists[key];
       return memory.lists[key] ??= {};
     }
-    function table(rows, defs, {name = 'Реестр', open, total, empty = 'Нет доступных записей.', format = display, view: memory, selection = []} = {}) {
+    // Настоящая страница запрашивается у сервера; фильтры и сортировка
+    // применяются по всему разрешённому реестру, а не только по видимым строкам.
+    function pageParams(memory, section, q, filter, asOf) {
+      const signature = JSON.stringify([q, filter, asOf]);
+      if (memory.serverSignature !== signature) Object.assign(memory, {serverSignature: signature, serverOffset: 0, top: 0, left: 0});
+      const size = [25, 50, 100].includes(memory.serverSize) ? memory.serverSize: 25;
+      const offset = Number.isSafeInteger(memory.serverOffset) && memory.serverOffset >= 0 ? memory.serverOffset: 0;
+      const params = new URLSearchParams({limit: String(size), offset: String(offset), sort: memory.serverSort || 'id',
+        order: memory.serverOrder || (section === 'organizations' ? 'desc': 'asc'), filter: filter || 'all'});
+      if (typeof asOf === 'string') params.set('as_of', asOf);
+      return '&' + params.toString();
+    }
+    function serverPage(data) {
+      return !!data && Number.isSafeInteger(data.total) && data.total >= 0 &&
+        [25,50,100].includes(data.limit) && Number.isSafeInteger(data.offset) && data.offset >= 0;
+    }
+    function resetIfShrunk(data, memory) {
+      if (!serverPage(data) || data.total === 0 || data.offset < data.total) return false;
+      memory.serverOffset = Math.floor((data.total - 1) / data.limit) * data.limit;
+      return true;
+    }
+    function table(rows, defs, {name = 'Реестр', open, total, empty = 'Нет доступных записей.', format = display, view: memory, selection = [], server} = {}) {
       const items = Array.isArray(rows) ? rows: [], wrap = h('div', null, 'registry-table-scroll');
+      const remote = memory && serverPage(server?.data) && typeof server.reload === 'function' ? server.data: null;
       // Изменение выборки сбрасывает позицию; после изменения данных страница будет ограничена ниже.
       const signature = JSON.stringify(selection);
       if (memory && memory.signature !== signature) Object.assign(memory, {signature, page: 0, top: 0, left: 0});
@@ -284,15 +307,15 @@
       wrap.setAttribute('role', 'region');
       wrap.setAttribute('aria-label', name + ' — таблица');
       wrap.tabIndex = 0;
-      if (Number.isFinite(total) && total > items.length) wrap.append(h('p', 'Сортировка только загруженных записей', 'registry-table-note'));
+      if (!remote && Number.isFinite(total) && total > items.length) wrap.append(h('p', 'Сортировка только загруженных записей', 'registry-table-note'));
       const t = h('table', null, 'registry-table');
       t.setAttribute('aria-label', name);
       const head = h('thead'), tr = h('tr'), body = h('tbody'), headers = [];
-      let selected = memory?.sort ? defs.findIndex(d => d.label === memory.sort && d.value && d.sort !== false): -1,
-        ascending = memory?.ascending !== false,
-        pageSize = [25, 50, 100].includes(memory?.pageSize) ? memory.pageSize: 25,
-        page = Number.isSafeInteger(memory?.page) && memory.page >= 0 ? memory.page: 0;
-      const bounded = Math.min(page, Math.max(0, Math.ceil(items.length / pageSize) - 1));
+      let selected = remote ? defs.findIndex(d => d.key === remote.sort && d.value && d.sort !== false): memory?.sort ? defs.findIndex(d => d.label === memory.sort && d.value && d.sort !== false): -1,
+        ascending = remote ? remote.order === 'asc': memory?.ascending !== false,
+        pageSize = remote ? remote.limit: [25, 50, 100].includes(memory?.pageSize) ? memory.pageSize: 25,
+        page = remote ? Math.floor(remote.offset / remote.limit): Number.isSafeInteger(memory?.page) && memory.page >= 0 ? memory.page: 0;
+      const bounded = remote ? page: Math.min(page, Math.max(0, Math.ceil(items.length / pageSize) - 1));
       if (bounded !== page && memory) Object.assign(memory, {top: 0, left: 0});
       page = bounded;
       const position = {top: memory?.top || 0, left: memory?.left || 0};
@@ -315,12 +338,14 @@
       pageStatus.setAttribute('aria-live', 'polite');
       const prev = btn('Назад', () => {
         if (page > 0) {
+          if (remote) { memory.serverOffset = Math.max(0, remote.offset - pageSize); resetPosition(); return server.reload(); }
           page--;
           resetPosition();
           draw();
         }
       }, 'secondary'),
         next = btn('Далее', () => {
+          if (remote) { if (remote.offset + pageSize < remote.total) { memory.serverOffset = remote.offset + pageSize; resetPosition(); return server.reload(); } return; }
           if ((page + 1) * pageSize < items.length) {
             page++;
             draw();
@@ -337,6 +362,7 @@
       size.addEventListener('change', () => {
         const v = Number(size.value);
         if ([25, 50, 100].includes(v)) {
+          if (remote) { memory.serverSize = v; memory.serverOffset = 0; resetPosition(); return server.reload(); }
           pageSize = v;
           page = 0;
           resetPosition();
@@ -347,7 +373,7 @@
       function draw() {
         body.replaceChildren();
         let visible = items.map((item, index) => ({item, index}));
-        if (selected >= 0) {
+        if (!remote && selected >= 0) {
           const def = defs[selected];
           visible.sort((a, b) => {
             const value = def.sortValue || def.value, x = value?.(a.item), y = value?.(b.item), missing = x == null || x === '' || y == null || y === '';
@@ -355,10 +381,10 @@
             return (missing ? compare(av, bv): (def.compare || compare)(av, bv) * (ascending ? 1: -1)) || a.index - b.index;
           });
         }
-        const start = page * pageSize, end = Math.min(start + pageSize, visible.length);
-        pageStatus.textContent = String(start + 1) + '–' + String(end) + ' из ' + String(visible.length);
-        prev.disabled = page === 0;
-        next.disabled = end >= visible.length;
+        const start = remote ? 0: page * pageSize, end = Math.min(start + pageSize, visible.length), offset = remote ? remote.offset: 0;
+        pageStatus.textContent = String(offset + start + 1) + '–' + String(offset + end) + ' из ' + String(remote ? remote.total: visible.length);
+        prev.disabled = remote ? remote.offset === 0: page === 0;
+        next.disabled = remote ? offset + pageSize >= remote.total: end >= visible.length;
         for (const {item} of visible.slice(start, end)) {
           const r = h('tr', null, open ? 'registry-row-open': null);
           if (open) {
@@ -397,13 +423,14 @@
         const th = h('th');
         th.setAttribute('scope', 'col');
         headers.push(th);
-        if (def.sort === false || !def.value) {
+        if (def.sort === false || !def.value || remote && !def.key) {
           th.textContent = def.label;
         } else {
           th.setAttribute('aria-sort', selected === i ? (ascending ? 'ascending': 'descending'): 'none');
           const b = btn(
             def.label,
             () => {
+              if (remote) { memory.serverSort = def.key; memory.serverOrder = selected === i && ascending ? 'desc': 'asc'; memory.serverOffset = 0; resetPosition(); return server.reload(); }
               ascending = selected === i ? !ascending: true;
               selected = i;
               page = 0;
@@ -422,7 +449,7 @@
       head.append(tr);
       t.append(head, body);
       wrap.append(t);
-      if (items.length > 25) wrap.append(footer);
+      if (remote ? remote.total > 25 || remote.limit > 25: items.length > 25) wrap.append(footer);
       draw();
       if (memory) {
         // После вставки браузер ограничивает смещение фактическими размерами таблицы.
@@ -439,7 +466,7 @@
       }
       return wrap;
     }
-    return Object.freeze({table, columns, view});
+    return Object.freeze({table, columns, view, pageParams, serverPage, resetIfShrunk});
   })();
   window.RegistryTable = RegistryTable;
   // Общая работа с формой и видом реестра. Память задана оболочкой для текущего сеанса и роли.
@@ -536,11 +563,11 @@
       }
       return {v, definitions: roleViews.definitions, storage, storageKey, persistent};
     }
-    function toolbar(section, items, view, changed) {
+    function toolbar(section, items, view, changed, paged = false) {
       const row = h('div', null, 'registry5-filters'), select = h('select');
       select.name = 'view_filter';
       select.setAttribute('aria-label', 'Фильтр записей');
-      const allowed = section === 'organizations' ? orgKeys: ctrKeys.filter(k => !dateKeys.has(k) || items.some(x => x.workflow === 'confirmed' && own(x.data, 'end')) || view.v.filter === k);
+      const allowed = section === 'organizations' ? orgKeys: ctrKeys.filter(k => !dateKeys.has(k) || paged || items.some(x => x.workflow === 'confirmed' && own(x.data, 'end')) || view.v.filter === k);
       for (const k of allowed) {
         const o = h('option', labels[k]);
         o.value = k;
@@ -694,7 +721,7 @@
     const root = h('section', null, 'org-view registry-view');
     container.replaceChildren(root);
     const guard = Registry5.guard(options, root), live = guard.live, view = part5 ? Registry5.state(options, 'organizations', roleId): null;
-    const tableView = part5 ? RegistryTable.view(options, 'organizations'): undefined;
+    const tableView = part5 ? RegistryTable.view(options, 'organizations') || {}: undefined;
     let revision = 0, screenVersion = 0, search = view?.v.q || '', lastItems = [];
     const errText = e => e && e.message ? e.message: 'Не удалось выполнить операцию. Повторите попытку.';
     const isDenied = e => [401, 403, 404].includes(Number(e?.status));
@@ -723,8 +750,10 @@
       const stamp = ++revision;
       loading();
       try {
-        const data = await api('/api/organizations?q=' + encodeURIComponent(q), 'GET');
+        const data = await api('/api/organizations?q=' + encodeURIComponent(q) + (part5 ? RegistryTable.pageParams(tableView, 'organizations', q, view.v.filter, asOf): ''), 'GET');
         if (stamp !== revision || !live()) return;
+        if (part5 && RegistryTable.resetIfShrunk(data, tableView)) return list(q,focus);
+        const paged = part5 && RegistryTable.serverPage(data);
         const title = heading(roleId === 'member' ? 'Моя организация': 'Организации');
         const toolbar = h('div', null, 'org-toolbar');
         const f = h('form', null, 'org-search'), input = h('input');
@@ -742,15 +771,15 @@
         add(toolbar, f);
         if (data.can_create === true) toolbar.append(btn('Создать организацию', () => form(null), 'primary'));
         lastItems = Array.isArray(data.items) ? data.items: [];
-        const selected = part5 ? lastItems.filter(x => Registry5.matches('organizations', x, view.v.filter, asOf)): lastItems;
+        const selected = part5 && !paged ? lastItems.filter(x => Registry5.matches('organizations', x, view.v.filter, asOf)): lastItems;
         const filters = part5 ? Registry5.toolbar('organizations', lastItems, view, (k, resetQuery = false) => {
           view.v.filter = k;
           return list(resetQuery ? '': search, false);
-        }): null;
+        }, paged): null;
         const results = RegistryTable.table(
           selected,
           [
-            {label: 'Наименование', value: item => item.title ?? ('Карточка №' + item.id)},
+            {label: 'Наименование', key: 'title', value: item => item.title ?? ('Карточка №' + item.id)},
             ...RegistryTable.columns(selected, ['registry_number', 'inn', 'region'], labels, x => x.data),
             ...RegistryTable.columns(selected, ['status', 'quality', 'archived'], labels)
           ],
@@ -760,7 +789,7 @@
             total: data.total > lastItems.length ? data.total: selected.length,
             empty: 'Нет доступных организаций.',
             view: tableView,
-            selection: [q, view?.v.filter]
+            selection: [q, view?.v.filter], server: paged ? {data, reload: () => list(q, true)}: undefined
           }
         );
         results.className += ' org-list';
@@ -768,7 +797,7 @@
           title,
           toolbar,
           ...(filters ? [filters]: []),
-          message(part5 ? 'Показано: ' + selected.length + ' из ' + lastItems.length: 'Доступные записи: ' + (data.total ?? selected.length)),
+          message(part5 ? 'Показано: ' + selected.length + ' из ' + (paged ? data.total: lastItems.length): 'Доступные записи: ' + (data.total ?? selected.length)),
           results
         );
         if (part5) onNavigate?.(null);

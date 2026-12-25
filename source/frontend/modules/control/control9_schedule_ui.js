@@ -139,6 +139,66 @@
     input.value = value ?? '';
     return [add(h('label', title + (required ? ' *': '')), input), input];
   }
+  // Читаем все страницы уже разрешённого сервером реестра. Повторный/битый
+  // курсор или смена роли не превращаются в тихий неполный список.
+  async function loadChoices(api, path, {mode = 'cursor', limit = 100, active = () => true} = {}) {
+    const rows = [], seen = new Set();
+    let offset = 0, cursor = null;
+    const base = path.split('?')[0], params = new URLSearchParams(path.split('?')[1] || '');
+    params.set('limit', String(limit));
+    for (;;) {
+      if (!active()) throw Error('Сеанс завершён');
+      if (mode === 'offset') params.set('offset', String(offset));
+      else if (cursor !== null) params.set('cursor', String(cursor));
+      const d = await api(base + '?' + params.toString(), 'GET');
+      if (!active()) throw Error('Сеанс завершён');
+      if (!Array.isArray(d?.items)) throw Error('Не удалось получить варианты выбора');
+      rows.push(...d.items);
+      if (mode === 'offset') {
+        offset += d.items.length;
+        if (Number.isSafeInteger(d.total) && offset >= d.total || !Number.isSafeInteger(d.total) && d.items.length < limit) break;
+        if (!d.items.length) throw Error('Список изменился. Обновите варианты выбора.');
+      } else {
+        const next = d.next_cursor;
+        if (next === null || next === undefined || next === '') {
+          if (Number.isSafeInteger(d.total) && rows.length < d.total) throw Error('Список изменился. Обновите варианты выбора.');
+          break;
+        }
+        if (!d.items.length || seen.has(String(next))) throw Error('Не удалось продолжить список выбора');
+        seen.add(String(next));
+        cursor = next;
+      }
+    }
+    return rows;
+  }
+  // Набор вариантов получен из разрешённой карточки/реестра: поиск только
+  // по отображаемому названию. Уже выбранная запись не теряется при фильтрации.
+  function searchField(name, title, opts, value = '', required = true) {
+    const wrapper = h('div', null, 'c9-choice'), [l, select] = field(name, title, 'select', value, required, []),
+      [sl, input] = field('', 'Найти: ' + title, 'text', '', false);
+    input.setAttribute('data-choice-search', 'true');
+    input.type = 'search';
+    input.setAttribute('autocomplete','off');
+    let allOptions = opts;
+    function draw(previous = select.value) {
+      const q = String(input.value || '').trim().toLocaleLowerCase('ru');
+      select.replaceChildren();
+      for (const [v, label] of allOptions) {
+        if (q && String(v) !== '' && String(v) !== String(previous) && !String(label).toLocaleLowerCase('ru').includes(q)) continue;
+        const o = h('option', label); o.value = String(v ?? ''); select.append(o);
+      }
+      select.value = allOptions.some(([v]) => String(v ?? '') === String(previous)) ? String(previous): '';
+    }
+    select.setChoices = (next, initial = '') => { allOptions = next; input.value = ''; draw(initial); };
+    input.addEventListener('input', () => draw());
+    wrapper.append(sl, l); draw(value);
+    return [wrapper, select];
+  }
+  const formGuard = s => {
+    const n = s.seq(), i = s.interaction();
+    return () => s.active(n, i);
+  };
+  const named = rows => [['', 'Выберите'], ...rows.map(x => [x.login,x.name || x.login])];
   const fileMap = {
     txt: 'text/plain',
     pdf: 'application/pdf',
@@ -180,18 +240,27 @@
       return x;
     };
     const select = (n, t, opts, v = '', required = true) => fieldIn(n, t, 'select', v, required, opts);
+    const searchSelect = (n,t,opts,v='',required=true) => {const [l,x]=searchField(n,t,opts,v,required);grid.append(l);return x;};
     const checks = (n, t, items, chosen = []) => {
       const box = h('fieldset', null, 'c9-checkboxes');
       box.append(h('legend', t));
-      const fields = [];
+      const fields = [], labels=[];
+      if(items.length>20){
+        const [l,search]=field('', 'Найти вариант', 'text','',false);
+        search.type='search';search.setAttribute('data-choice-search','true');box.append(l);
+        search.addEventListener('input',()=>{
+          const q=String(search.value||'').trim().toLocaleLowerCase('ru');
+          for(const [item,label,text] of labels)label.hidden=!!q&&!item.checked&&!text.toLocaleLowerCase('ru').includes(q);
+        });
+      }
       for (const [v, lab] of items) {
         const x = h('input');
         x.type = 'checkbox';
         x.name = n;
         x.value = String(v);
         x.checked = chosen.map(String).includes(String(v));
-        box.append(add(h('label', lab), x));
-        fields.push(x);
+        const wrapper=add(h('label', lab),x);box.append(wrapper);
+        fields.push(x);labels.push([x,wrapper,String(lab)]);
       }
       if (!fields.length) box.append(h('p', 'Нет доступных элементов', 'c9-help'));
       grid.append(box);
@@ -203,7 +272,7 @@
       return x;
     };
     parent.append(f);
-    return {f, grid, field: fieldIn, select, checks, file};
+    return {f, grid, field: fieldIn, select, searchSelect, checks, file};
   }
   function error(e) {
     return e?.message || 'Операция недоступна.';
@@ -552,8 +621,9 @@
       }
     }
     async function selectInspect(actionKey) {
-      const d = await o.api('/api/control9/schedule/inspections?limit=100&offset=0', 'GET');
-      return (d.items || []).filter(x => idOK(x.id) && (!actionKey || cap(x, actionKey)));
+      const n=seq,i=interaction;
+      const rows = await loadChoices(o.api,'/api/control9/schedule/inspections',{mode:'offset',active:()=>active(n,i)});
+      return rows.filter(x => idOK(x.id) && (!actionKey || cap(x, actionKey)));
     }
     state.finish = finish;
     state.failure = failure;
@@ -595,6 +665,10 @@
     info,
     table,
     field,
+    searchField,
+    loadChoices,
+    formGuard,
+    named,
     editor,
     filePayload,
     int,
@@ -983,13 +1057,9 @@
     });
   }
   async function inspectionCreate(s, ctx, ed) {
-    let plans = [];
-    try {
-      const d = await s.api(P + 'plans?state=approved&limit=100&offset=0', 'GET');
-      plans = d.items || [];
-    } catch{}
+    const plans = await C.loadChoices(s.api,P + 'plans?state=approved',{mode:'offset',active:C.formGuard(s)});
     const mode = ed.select('mode', 'Основание', [['plan', 'Утверждённый график'], ['other', 'Внеплановая / повторная']], plans.length ? 'plan': 'other'),
-      plan = ed.select('plan_id', 'Утверждённый график', opts(plans, x => 'Год ' + x.year + ' · ' + (types[x.procedure] || x.procedure)), ''),
+      plan = ed.searchSelect('plan_id', 'Утверждённый график', opts(plans, x => 'Год ' + x.year + ' · ' + (types[x.procedure] || x.procedure)), ''),
       slot = h('div'),
       special = h('div', null, 'c9-form-grid');
     ed.grid.append(slot, special);
@@ -1001,7 +1071,7 @@
       slot.replaceChildren(l);
       slot.hidden = mode.value !== 'plan';
       special.hidden = mode.value === 'plan';
-      plan.parentNode && (plan.parentNode.hidden = mode.value !== 'plan');
+      plan.parentNode?.parentNode && (plan.parentNode.parentNode.hidden = mode.value !== 'plan');
       plan.required = mode.value === 'plan';
       row.required = mode.value === 'plan';
       for (const f of [org, procedure, start, end, basis]) f.required = mode.value !== 'plan';
@@ -1029,7 +1099,7 @@
     const v = ed.select('vote', 'Учебный выбор', [['approve', 'Одобрить'], ['reject', 'Отклонить']], 'approve');
     return () => ({vote: v.value});
   }
-  function planAction(s, d, a, ed) {
+  async function planAction(s, d, a, ed) {
     if (a === 'vote') return voteForm(ed);
     if (a === 'approve' && d.governance_required) {
       const id = ed.field('governance_decision_id', 'ID удостоверенного решения Совета', 'number');
@@ -1040,19 +1110,37 @@
       return () => ({protocol: p.value.trim()});
     }
     if (a === 'place_row' || a === 'reschedule_propose') {
-      const row = ed.select('row_id', 'Строка графика', opts(d.rows, x => 'Организация ' + x.org_id + ' · ' + (coverage[x.coverage] || x.coverage)), ''),
+      const row = ed.select('row_id', 'Строка графика', opts(d.rows, x => 'Организация ' + x.org_id + ' · ' + (coverage[x.coverage] || x.coverage)), String(d.rows?.[0]?.id || '')),
         start = ed.field('start', 'Начало UTC', 'datetime-local'),
         end = ed.field('end', 'Окончание UTC', 'datetime-local');
       if (a === 'reschedule_propose') return () => ({row_id: int(row.value), start: utc(start.value), end: utc(end.value)});
-      const who = ed.field('inspector', 'Логин проверяющего'), alt = ed.field('alternatives', 'Рассмотренные альтернативы', 'textarea');
+      const who = ed.searchSelect('inspector', 'Проверяющий', [['','Выберите']]), alt = ed.field('alternatives', 'Рассмотренные альтернативы', 'textarea');
+      const status = msg(''), live = C.formGuard(s);
+      ed.grid.append(status);
+      let serial = 0, ready = false;
+      async function refresh() {
+        const n = ++serial, previous = who.value; ready=false;who.disabled=true;who.setChoices([['','Выберите']]);
+        if (!row.value) {status.textContent='Выберите строку графика';return;}
+        const params = new URLSearchParams({row_id:row.value});
+        status.textContent='Проверяем доступные назначения…';
+        try{
+          if(start.value && end.value){params.set('start',utc(start.value));params.set('end',utc(end.value));}
+          const candidates = await C.loadChoices(s.api,P+'plans/'+d.id+'/candidates?'+params,{mode:'offset',active:()=>live()&&n===serial});
+          if(!live()||n!==serial)return;
+          who.setChoices(C.named(candidates),previous);who.disabled=false;ready=true;
+          status.textContent=candidates.length ? '': 'Нет доступных проверяющих на выбранный интервал.';
+        }catch(e){if(live()&&n===serial)status.textContent=e.message;}
+      }
+      for(const field of [row,start,end])field.addEventListener('change',refresh);
+      await refresh();
       ed.grid.append(h('p', 'Конфликт интересов и пересечение интервалов не устраняются исключением.', 'c9-help'));
-      return () => ({
+      return () => {if(!ready||!who.value)throw Error('Выберите доступного проверяющего.');return ({
         row_id: int(row.value),
         inspector: who.value.trim(),
         start: utc(start.value),
         end: utc(end.value),
         alternatives: alt.value.trim()
-      });
+      });};
     }
     if (a === 'resolve_row') {
       const x = ed.select('row_id', 'Нерешённая строка', opts((d.rows || []).filter(x => ['unknown', 'new'].includes(x.coverage) || x.coverage === 'due' && !x.start), x => 'Организация ' + x.org_id), '');
@@ -1097,13 +1185,16 @@
     }
     if (a === 'assign') {
       const rows = [], box = h('div', null, 'c9-repeating');
+      const candidates = await C.loadChoices(s.api,P+'inspections/'+d.id+'/candidates?kind=group',{mode:'offset',active:C.formGuard(s)});
       ed.grid.append(box);
+      let rowNumber=0;
       function addRow(initial = {}) {
-        const j = rows.length + 1,
+        const j = ++rowNumber,
           n = h('fieldset', null, 'c9-checkboxes'),
-          [l, login] = C.field('group_login_' + j, 'Логин', 'text', initial.login || '', true),
-          [fl, f] = C.field('group_function_' + j, 'Функция', 'select', initial.function || 'inspector', true, Object.entries(functions));
-        n.append(h('legend', 'Участник ' + j), l, fl);
+          [fl, f] = C.field('group_function_' + j, 'Функция', 'select', initial.function || 'inspector', true, Object.entries(functions)),
+          [l, login] = C.searchField('group_login_' + j, 'Сотрудник', C.named(candidates.filter(x=>x.function===f.value)), initial.login || '');
+        f.addEventListener('change',()=>login.setChoices(C.named(candidates.filter(x=>x.function===f.value)),login.value));
+        n.append(h('legend', 'Участник ' + j), fl, l);
         box.append(n);
         const row = {login, f};
         rows.push(row);
@@ -1124,12 +1215,8 @@
       return () => ({order_ref: order.value.trim()});
     }
     if (a === 'program') {
-      let rows = [];
-      try {
-        const r = await s.api(P + 'checklists?state=approved&procedure=' + encodeURIComponent(d.procedure) + '&limit=100&offset=0', 'GET');
-        rows = r.items || [];
-      } catch{}
-      const cl = rows.length ? ed.select('checklist_id', 'Утверждённый чек-лист', opts(rows, x => x.title || '№' + x.id), d.checklist_id || ''): ed.field('checklist_id', 'ID утверждённого применимого чек-листа', 'number', d.checklist_id || ''),
+      const rows = await C.loadChoices(s.api,P + 'checklists?state=approved&procedure=' + encodeURIComponent(d.procedure),{mode:'offset',active:C.formGuard(s)});
+      const cl = ed.searchSelect('checklist_id', 'Утверждённый чек-лист', opts(rows, x => x.title || '№' + x.id), d.checklist_id || ''),
         p = ed.field('program', 'Индивидуальная программа', 'textarea', d.program?.text || '');
       return () => ({checklist_id: int(cl.value), program: p.value.trim()});
     }
@@ -1140,8 +1227,9 @@
       return () => ({source: {type: type.value, id: int(id.value), version: int(v.value)}});
     }
     if (a === 'notice_prepare') {
+      const candidates=await C.loadChoices(s.api,P+'inspections/'+d.id+'/candidates?kind=notice',{mode:'offset',active:C.formGuard(s)});
       const ref = ed.field('reference', 'Учебная ссылка/основание уведомления'),
-        recipient = ed.field('recipient_login', 'Логин уполномоченного представителя');
+        recipient = ed.searchSelect('recipient_login', 'Уполномоченный представитель', C.named(candidates));
       return () => ({reference: ref.value.trim(), recipient_login: recipient.value.trim()});
     }
     if (a === 'upload_evidence') {

@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 class Node{constructor(t){this.tagName=t;this.children=[];this.handlers={};this.attributes={};this.value='';this._text='';this.isConnected=true;}get textContent(){return this._text+this.children.map(n=>n.textContent).join('');}set textContent(v){this._text=String(v);this.children=[];}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;this._text='';}setAttribute(k,v){this.attributes[k]=String(v);}addEventListener(k,f){this.handlers[k]=f;}focus(){}fire(k='click'){return this.handlers[k]?.({preventDefault(){}});}}
 const find=(r,p)=>p(r)?r:r.children.map(x=>find(x,p)).find(Boolean), button=(r,t)=>find(r,x=>x.tagName==='button'&&x.textContent===t), input=(r,n)=>find(r,x=>x.name===n), tick=()=>new Promise(r=>setImmediate(r));
 global.window={confirm:()=>true};global.document={createElement:t=>new Node(t)};
-require(assetPath('finance11_metadata.js'));require(assetPath('finance11_ui.js'));
+require(assetPath('control9_schedule_ui.js'));require(assetPath('finance11_metadata.js'));require(assetPath('finance11_ui.js'));
 const list=items=>({items,total:items.length,can_create:true});
 (async()=>{
 let calls=[],dirty;const mount=new Node('main');
@@ -74,6 +74,13 @@ for(const [role,canCreate,capability] of [['finance_operator',false,true],['fina
   assert.equal(button(restricted,'CSV / JSON'),undefined,role+' restricted export');
   assert.equal(button(restricted,'Ручная строка'),undefined,role+' restricted manual');
 }
+const manyFunds=new Node('main'),manyCalls=[];
+await window.Finance11UI.render(manyFunds,{section:'finance11-imports',role:'finance_operator',api:async(path)=>{manyCalls.push(path);if(path.includes('/accounts')){const params=new URLSearchParams(path.split('?')[1]);const more=params.has('cursor');return {items:more?[{id:201,fund:'VV',alias:'Последний счёт',capabilities:{reconcile:true}}]:Array.from({length:200},(_,i)=>({id:i+1,fund:'VV',alias:'Счёт '+(i+1),capabilities:{reconcile:true}})),total:201,next_cursor:more?null:200};}return {items:[],total:0,can_create:true};}});
+await button(manyFunds,'Ручная строка').fire();
+assert.ok(input(manyFunds,'account_id').children.some(x=>x.value==='201'),'second-page account is selectable');
+const search=find(manyFunds,x=>x.attributes['data-choice-search']==='true');search.value='Последний';await search.fire('input');
+assert.ok(input(manyFunds,'account_id').children.some(x=>x.value==='201'));assert.equal(input(manyFunds,'account_id').children.length,2);
+assert.ok(manyCalls.some(x=>x.includes('cursor=200')));
 const member=new Node('main');let unexpected=0;await window.Finance11UI.render(member,{section:'finance11-member',role:'member',orgId:9,api:async(path)=>{assert.equal(path,'/api/finance11/member-obligations/9');unexpected++;return {items:[{id:1,kind:'entry_fee',amount_cents:100,paid_cents:0,remaining_cents:100,payer_ref:'PRIVATE'}],acts:[]};}});
 assert.equal(unexpected,1);assert.doesNotMatch(member.textContent,/PRIVATE/);assert.match(member.textContent,/1,00/);
 const picker=new Node('main');let pickCalls=[];await window.Finance11UI.render(picker,{section:'finance11-member',role:'member',api:async(path)=>{pickCalls.push(path);if(path==='/api/cabinet7')return {organizations:[{id:9,title:'Моя организация',scopes:['profile']},{id:10,title:'Документы только',scopes:['documents']}]};if(path==='/api/finance11/member-obligations/9')return {items:[],acts:[]};throw Error(path);}});

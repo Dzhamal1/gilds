@@ -301,7 +301,7 @@ def get(c,u,path,q,policy=None):
    return 200,e['content'],e['mime'],e['name']
   return 200,view(c,u,r,p)
  except Reject as e:return e.status,{'error':e.message}
- except (ValueError,TypeError,KeyError,OverflowError,UnicodeError,sqlite3.OperationalError):return 400,{'error':'Некорректные данные или недоступный источник'}
+ except (ValueError,TypeError,KeyError,OverflowError,UnicodeError):return 400,{'error':'Некорректные данные или недоступный источник'}
  finally:c.execute('RELEASE acts9_read')
 def post(c,u,path,d,policy=None):
  if not enabled():return 403,{'error':'Режим недоступен'}

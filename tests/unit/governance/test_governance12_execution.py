@@ -37,6 +37,15 @@ class ExecutionTests(unittest.TestCase):
  def act(self,who,r,action,status=200,**extra):return self.call(who,f'/{r["id"]}/action',{'action':action,'version':r['version'],'reason':'Учебное основание',**extra},status)
  def assign(self,id):
   r=self.call('pres',f'/{id}');return self.act('pres',r,'assign',executor=self.u['exec'],controller=self.u['ctl'],deadline=(dt.date.today()+dt.timedelta(days=2)).isoformat(),description='Учебная проверка комплекта')
+ def test_scoped_assignment_and_transfer_candidates(self):
+  id=self.draft();path=f'/{id}/candidates'
+  rows=self.call('pres',path,query={'kind':['assign']})['items']
+  self.assertEqual({(x['login'],x['function']) for x in rows},{('exec','executor'),('ctl','executor'),('other','executor'),('ctl','controller')})
+  self.call('other',path,status=404,query={'kind':['assign']})
+  r=self.assign(id)
+  rows=self.call('exec',path,query={'kind':['transfer']})['items']
+  self.assertEqual([(x['login'],x['role'],x['function']) for x in rows],[('other','apu','executor')])
+  self.call('ctl',path,status=404,query={'kind':['transfer']})
  def test_draft_idempotent_no_task_until_explicit_assignment(self):
   id=self.draft();self.call('other',f'/{id}',status=404);r=self.assign(id)
   self.assertEqual(r['state'],'issued');self.assertTrue(r['task_id']);self.assertTrue(r['doc_id']);self.assertEqual(r['initial_deadline'],r['deadline']);self.assertEqual(r['executor'],self.u['exec']);self.act('pres',r,'assign',409,executor=self.u['exec'],controller=self.u['ctl'],deadline=r['deadline'],description='Повтор')

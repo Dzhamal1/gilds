@@ -279,8 +279,36 @@ def listing(c,u,q):
  if u['role']!='uit':
   for x in rows:x['readiness']={'agenda':bool(x.pop('agenda_count')),'premeeting_notice':bool(x.pop('notice')),'premeeting_materials':bool(x.pop('pre_materials')),'final_materials':bool(x.pop('materials'))}
  return {'items':rows[:limit],'total':n,'next_cursor':rows[limit-1]['id'] if len(rows)>limit else None,'can_create':any(can(c,u,o,'agenda') for o in ORGANS)}
+def form_name(c,login,role):
+ if table(c,'access_people'):
+  a=c.execute('SELECT name FROM access_people WHERE login=?',(login,)).fetchone()
+  if a and a[0] and a[0]!=login:return a[0]
+ if table(c,'training_picker_people'):
+  a=c.execute('SELECT label FROM training_picker_people WHERE login=? AND role=?',(login,role)).fetchone()
+  if a:return a[0]
+ return login
+def record_candidates(c,u,id,q):
+ # Только участники конкретного созванного заседания для регистратора.
+ exact(q,set(),{'limit','offset'})
+ scalar=lambda k,v:q.get(k,[v])[0] if isinstance(q.get(k,[v]),list) else q.get(k,v)
+ limit=int(scalar('limit',100));offset=int(scalar('offset',0))
+ if not 1<=limit<=100 or offset<0:raise ValueError('Страница')
+ m=scoped(c,u,id,'register')
+ if m['state']!='convened':fail(404,'Кандидаты недоступны')
+ if table(c,'g12_records'):
+  prev=c.execute('SELECT state FROM g12_records WHERE meeting_id=? ORDER BY id DESC LIMIT 1',(id,)).fetchone()
+  if prev and prev['state']!='withdrawn':fail(404,'Кандидаты недоступны')
+ people={x['person_key'] for x in m['roster']}
+ rows=[]
+ for a in c.execute("SELECT DISTINCT a.login,a.role FROM accounts a JOIN g12_people p ON p.login=a.login WHERE a.active=1 AND a.role IN ('president','deputy_council','council_secretary','assembly_secretary')").fetchall():
+  actor=dict(a);role=a['role'];f='chair' if role in {'president','deputy_council'} else 'secretary'
+  if not can(c,actor,m['organ'],f,id):continue
+  if f=='chair' and m['organ']=='council' and person(c,actor) not in people:continue
+  rows.append({'login':a['login'],'name':form_name(c,a['login'],role),'function':f})
+ rows.sort(key=lambda x:(x['name'].casefold(),x['login'],x['function']))
+ return {'items':rows[offset:offset+limit],'limit':limit,'offset':offset,'total':len(rows)}
 def route(path):
- m=re.fullmatch(re.escape(BASE)+r'/meetings(?:/([1-9][0-9]{0,17})(?:/(action|evidence))?)?',path)
+ m=re.fullmatch(re.escape(BASE)+r'/meetings(?:/([1-9][0-9]{0,17})(?:/(action|evidence|candidates))?)?',path)
  return (int(m[1]) if m[1] else None,m[2]) if m else None
 def ours(path):return route(path) is not None
 def get(c,u,path,q):
@@ -288,6 +316,7 @@ def get(c,u,path,q):
  if not r:return None
  try:
   id,a=r
+  if a=='candidates' and id:return 200,record_candidates(c,u,id,q)
   if a:fail(404,'Запись недоступна')
   return 200,detail(c,u,id) if id else listing(c,u,q)
  except Reject as e:return e.status,{'error':e.message}

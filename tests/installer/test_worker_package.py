@@ -100,6 +100,44 @@ class WorkerPackageTests(unittest.TestCase):
             for name, expected in manifest['files'].items():
                 self.assertEqual(digest_bytes(z.read(name)), expected, name)
 
+    def test_candidate_cannot_be_built_into_delivery_directory(self):
+        output=self.project/'downloads'/'worker.zip'
+        result=self.build(output)
+        self.assertNotEqual(result.returncode,0)
+        self.assertFalse(output.exists())
+
+    def test_release_gate_requires_exact_manual_evidence(self):
+        target=self.base/'gate-candidate.zip'
+        self.assertEqual(self.build(target).returncode,0)
+        verification=self.base/'gate-verified.json'
+        verification.write_text(json.dumps({'manifest':digest_bytes(self.source_manifest.read_bytes()),'time':'2026-01-01T10:00:00+00:00'}))
+        acceptance=self.base/'gate-acceptance.json'
+        windows=self.base/'gate-windows.log';windows.write_text('SYNTHETIC TEST FIXTURE: Windows evidence')
+        defender=self.base/'gate-defender.log';defender.write_text('SYNTHETIC TEST FIXTURE: Defender evidence')
+        data={'schema':1,'archive_sha256':digest_bytes(target.read_bytes()),'source_manifest_sha256':digest_bytes(self.source_manifest.read_bytes()),
+              'windows':{'passed':True,'tested_at':'2026-01-01T11:00:00+00:00','tester':'synthetic tester','platform':'Windows 11',
+                         'evidence':windows.name,'sha256':digest_bytes(windows.read_bytes())},
+              'defender':{'passed':True,'tested_at':'2026-01-01T11:01:00+00:00','tester':'synthetic tester','signatures':'synthetic version',
+                          'protection_enabled':True,'active_threats':0,'evidence':defender.name,'sha256':digest_bytes(defender.read_bytes())},
+              'approval':{'approved':True,'by':'synthetic approver','at':'2026-01-01T12:00:00+00:00'}}
+        def gate():
+            return run_python(self.project,'tools/build_worker_package.py','--check-release',str(target),
+                              '--verification',str(verification),'--acceptance',str(acceptance))
+        # Missing report, non-passed Defender, mismatch, changed evidence: fail closed.
+        self.assertNotEqual(gate().returncode,0)
+        for key in ('archive_sha256','source_manifest_sha256'):
+            bad=dict(data,**{key:'0'*64})
+            acceptance.write_text(json.dumps(bad))
+            self.assertNotEqual(gate().returncode,0)
+        acceptance.write_text(json.dumps(dict(data,defender=dict(data['defender'],protection_enabled=False))))
+        self.assertNotEqual(gate().returncode,0)
+        acceptance.write_text(json.dumps(data))
+        result=gate();self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('RELEASE_GATE_OK',result.stdout)
+        defender.write_text('altered synthetic evidence')
+        self.assertNotEqual(gate().returncode,0)
+        self.assertFalse((self.project/'downloads').exists())
+
     def test_worker_contains_only_current_frontend_pages(self):
         target = self.base / 'current-pages.zip'
         result = self.build(target)
@@ -142,6 +180,7 @@ class WorkerPackageTests(unittest.TestCase):
         self.assertEqual(stamp['profile'], 'worker')
         self.assertEqual(stamp['manifest'], digest_bytes((target / 'manifest.json').read_bytes()))
         self.assertIn('WORKER_SMOKE_OK', (work / 'verification.log').read_text(encoding='utf-8'))
+        self.assertIn('WORKER_ROLE_PICKER_OK', (work / 'verification.log').read_text(encoding='utf-8'))
         self.assertNotIn('пароль:', result.stdout.lower(), 'Диагностика не печатает тестовые учётные данные')
         # Повторный запуск без указания режима: worker всегда открывает часть 13.
         result = run_python(target, 'wizard.py', '--prepare-only')
@@ -175,6 +214,9 @@ class WorkerPackageTests(unittest.TestCase):
             self.assertFalse((target / 'pilot-work-part13/verified.json').exists())
         finally:
             tests.rmdir()
+        work=target/'pilot-work-part13';work.mkdir(exist_ok=True)
+        previous=work/'verified.json'
+        previous.write_text(json.dumps({'manifest':digest_bytes((target/'manifest.json').read_bytes()),'profile':'worker'}))
         path = target / 'source/layout.py'
         path.write_bytes(path.read_bytes() + b'\n# tampered fixture\n')
         result = run_python(target, 'wizard.py', '--part13', '--check-only')

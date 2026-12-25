@@ -403,7 +403,5 @@ def post(c,u,path,d):
  except Reject as e:return e.status,{'error':e.message}
  except (ValueError,TypeError,KeyError,OverflowError):return 400,{'error':'Некорректный запрос'}
  except sqlite3.IntegrityError:return 409,{'error':'Конфликт версии/исторического факта'}
- except sqlite3.OperationalError as e:
-  if 'locked' in str(e).lower() or 'busy' in str(e).lower():return 409,{'error':'Конфликт параллельной операции, обновите версию'}
-  raise
+
 

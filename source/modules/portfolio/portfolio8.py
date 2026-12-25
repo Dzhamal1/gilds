@@ -22,7 +22,7 @@ from portfolio8_rules import (
 )
 from portfolio8_scope import (
     business_actor, permitted, card, can_propose, can_review,
-    _scoped_rows, _co_rows, _LinkScope, co_linked, co_relation_history,
+    _scoped_rows, _scoped_page_ids, _co_rows, _LinkScope, co_linked, co_relation_history,
     co_participants
 )
 from portfolio8_parties import (
@@ -33,9 +33,13 @@ from portfolio8_parties import (
 
 def _facts_for_many(c,u,reg,entry_ids=None):
     if u['role'] not in {'president','kau'} or reg not in (4,5):return []
-    rows=_scoped_rows(c,u,reg);all_by_id={r['id']:(r,d) for r,d in rows}
-    wanted=set(entry_ids) if entry_ids is not None else set(all_by_id);ids=set(all_by_id)&wanted
-    prev_ids={d['data'].get('previous_contract') for r,d in rows if r['id'] in ids and reg==4};fetch_ids=ids|(set(all_by_id)&prev_ids)
+    rows=_scoped_rows(c,u,reg,entry_ids=entry_ids);all_by_id={r['id']:(r,d) for r,d in rows}
+    ids=set(all_by_id)
+    prev_ids={d['data'].get('previous_contract') for r,d in rows if reg==4}
+    if entry_ids is not None:
+        previous=prev_ids-ids-{None}
+        if previous:all_by_id.update({r['id']:(r,d) for r,d in _scoped_rows(c,u,reg,entry_ids=previous)})
+    fetch_ids=ids|(set(all_by_id)&prev_ids)
     facts={};versions={};repeats={}
     for group in batches(fetch_ids):
         ph=placeholders(group)
@@ -193,7 +197,11 @@ def list_cards(c,u,reg,q):
     limit,offset=paging(q);s=name_key(clean_text(queryval(q,'q'),'поиск'));o=queryval(q,'org');org_id=ident(int(o)) if o else None
     workflow=queryval(q,'workflow','all');regime=queryval(q,'regime','all');sort=queryval(q,'sort','id');order=queryval(q,'order','asc')
     enum(workflow,{'all','draft','submitted','returned','confirmed','archived'});enum(regime,{'all','44fz','223fz','mkd','other','unknown'});enum(sort,{'id','title','number','procurement_number'});enum(order,{'asc','desc'})
-    allowed={r['id'] for r,d in _scoped_rows(c,u,reg,org_id)} if org_id else None
+    # Ordered ID pages without data-dependent filters do not need fact
+    # projections for every authorized record; count scoped rows first.
+    fast=not s and workflow=='all' and regime=='all' and sort=='id'
+    if fast:allowed,total=_scoped_page_ids(c,u,reg,org_id,offset,limit,order)
+    else:allowed={r['id'] for r,d in _scoped_rows(c,u,reg,org_id)} if org_id else None
     rows=_facts_for_many(c,u,reg,allowed);result=[];customers={}
     for group in batches(a['id'] for a in rows):
         for p in c.execute(f"SELECT l.entry_id,p.id,p.title,p.inn FROM p8_party_links l JOIN p8_parties p ON p.id=l.party_id WHERE l.ended IS NULL AND l.relation_type='customer' AND p.state='confirmed' AND l.entry_id IN ({placeholders(group)}) ORDER BY l.id",group):customers[p['entry_id']]={'id':p['id'],'title':p['title'],'inn':p['inn']}
@@ -207,7 +215,7 @@ def list_cards(c,u,reg,q):
     if sort=='id':result.sort(key=lambda x:x['id'],reverse=order=='desc')
     else:
         known=[x for x in result if x.get(sort)];unknown=[x for x in result if not x.get(sort)];known.sort(key=lambda x:x['id']);known.sort(key=lambda x:name_key(str(x[sort])),reverse=order=='desc');result=known+sorted(unknown,key=lambda x:x['id'])
-    return {'items':result[offset:offset+limit],'total':len(result),'offset':offset,'limit':limit,'sort':sort,'order':order}
+    return {'items':result if fast else result[offset:offset+limit],'total':total if fast else len(result),'offset':offset,'limit':limit,'sort':sort,'order':order}
 
 def ours(path):return path==BASE or path.startswith(BASE+'/')
 

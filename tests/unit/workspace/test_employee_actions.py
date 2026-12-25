@@ -40,6 +40,22 @@ class EmployeeActionsTests(unittest.TestCase):
         self.assertEqual(item['actions'],['notice_transmit'])
         generic['notice']['state']='acknowledged'
         self.assertIsNone(ea.action_item(rule,generic,self.at))
+    def test_selfcontrol_reassignment_only_when_reviewer_no_longer_valid(self):
+        class Module:
+            @staticmethod
+            def get(c,u,path,q):
+                if path=='/api/selfcontrol7':return 200,{'items':[{'id':1,'state':'submitted'}],'next_after':None}
+                return 200,{'id':1,'org_id':2,'state':'submitted','capabilities':{'assign':True},'reviewer':{'login':'assigned','role':'apu'}}
+            staff_scope=staticmethod(lambda c,u,org_id,approve: False)
+        rule=next(x for x in ea.RULES if x.section=='selfcontrol7')
+        with patch.object(ea,'import_module',return_value=Module):
+            self.assertEqual(list(ea.read_actions(None,{},rule,self.at))[0]['actions'],['assign'])
+        Module.staff_scope=staticmethod(lambda c,u,org_id,approve: True)
+        with patch.object(ea,'import_module',return_value=Module):
+            self.assertEqual(list(ea.read_actions(None,{},rule,self.at)),[])
+    def test_monitor_resolve_is_not_queued_without_native_closure_evidence(self):
+        rule=next(x for x in ea.RULES if x.section=='monitor13-findings')
+        self.assertIsNone(ea.action_item(rule,{'id':1,'state':'in_review','capabilities':{'resolve':True}},self.at))
     def test_scoped_pagination_and_detail_revalidation(self):
         class Module:
             @staticmethod
@@ -114,8 +130,12 @@ class EmployeeActionsPart13Tests(unittest.TestCase):
                 _,kau=queue('КАУ Б')
                 self.assertTrue(any(r['section']=='risks8' and 'verify' in r['actions'] for r in kau))
                 _,pres=queue('Президент')
+                self.assertTrue(any(r['section']=='monitor13-findings' and 'acknowledge' in r['actions'] for r in pres))
                 self.assertTrue(any(r['section']=='finance11-review' and r['initial_filter']=={'entity':'fund-acts'} for r in pres))
                 _,apu=queue('АПУ А')
+                self.assertTrue(any(r['section']=='selfcontrol7' and 'assign' in r['actions'] for r in apu))
+                _,uit=queue('УИТ')
+                self.assertTrue(any(r['section']=='monitor13-findings' and 'acknowledge' in r['actions'] for r in uit))
                 self.assertTrue({'membership7','documents6','tasks6','governance12-execution'}<={r['section'] for r in apu})
                 # В учебном наборе заявка организации А и договор 13
                 # подлежат проверке отдельными, а не собственными авторами.

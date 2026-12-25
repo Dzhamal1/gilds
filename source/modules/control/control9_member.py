@@ -196,7 +196,7 @@ def get(c,u,path,q):
    return 200,f['content'],f['mime'],f['name']
   return 200,detail(c,u,r)
  except Reject as e:return e.status,{'error':e.message}
- except (ValueError,TypeError,KeyError,OverflowError,sqlite3.OperationalError):return 400,{'error':'Некорректный запрос'}
+ except (ValueError,TypeError,KeyError,OverflowError):return 400,{'error':'Некорректный запрос'}
 def post(c,u,path,d):
  if not enabled():return 403,{'error':'Режим недоступен'}
  c.execute('SAVEPOINT control9_member_change')

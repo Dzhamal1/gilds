@@ -71,7 +71,10 @@
     final_materials: 'Итоговый комплект'
   };
   const ready = x => x === true ? 'Подтверждено': x === false ? 'Не подтверждено': 'Нет данных';
-  const choose = (ed, key, label, rs, initial = '', optional = false) => O(ed, key, label, [...(optional ? [['', 'Не применимо']]: []), ...(rs || []).map(r => [String(r.id), r.name || r.title || '№' + r.id])], initial);
+  const choose = (ed, key, label, rs, initial = '', optional = false) => {
+    const x=ed.searchSelect(key,label,[['',optional?'Не применимо':'Выберите'],...(rs||[]).map(r=>[String(r.id),r.name||r.title||'№'+r.id])],initial,!optional);
+    return ()=>x.value;
+  };
   const stamp = x => {
     if (!x) return '';
     return x.length === 16 ? x + ':00+03:00': x;
@@ -109,11 +112,51 @@
     ['initiative', 'Инициатива'],
     ['roster', 'Состав']
   ];
+  function questionRows(group, q, d, reports) {
+    // Отдельные строки вместо ввода технических кодов через разделитель.
+    const recused = [], points = [], recBox=h('div',null,'c9-repeating'), pointBox=h('div',null,'c9-repeating');
+    group.append(h('h4','Отводы'),recBox,h('h4','Пункты решения'),pointBox);
+    let ri=0,pi=0;
+    function row(box,values,controls,label) {
+      const n=h('fieldset',null,'c9-checkboxes');n.append(h('legend',label));
+      for(const [wrapper] of controls)n.append(wrapper);
+      const value=controls.map(x=>x[1]);values.push(value);
+      n.append(btn('Убрать',()=>{values.splice(values.indexOf(value),1);n.hidden=true;for(const x of value)x.required=false;}));
+      box.append(n);
+    }
+    function rec() {
+      const key=q.id+'_'+(++ri);
+      row(recBox,recused,[
+        C.searchField('recusal_mandate_'+key,'Мандат участника',[['','Выберите'],...(d.roster||[]).map(x=>[x.id,x.member_key || '№'+x.id])]),
+        C.searchField('recusal_evidence_'+key,'Доказательство отвода',[['','Выберите'],...(d.evidence||[]).filter(x=>x.kind==='recusal').map(x=>[x.id,x.name||'№'+x.id])])
+      ],'Отвод '+ri);
+    }
+    function point() {
+      const key=q.id+'_'+(++pi);
+      const [kl,k]=C.field('point_kind_'+key,'Вид пункта','select','information',true,[['information','Информационный'],['instruction','Поручение'],['profile_handoff','Передача в профильный раздел']]),
+        title=C.field('point_title_'+key,'Название','text','',false),
+        body=C.field('point_body_'+key,'Текст','textarea','',false),
+        task=C.searchField('point_task_'+key,'Поручение с представленным отчётом (необязательно)',[['','Не выбрано'],...reports.map(x=>[x.id,x.title || 'Поручение №'+x.id])],'',false);
+      row(pointBox,points,[[kl,k],title,body,task],'Пункт '+pi);
+    }
+    group.append(btn('Добавить отвод',rec,'secondary','add-recusal-'+q.id),btn('Добавить пункт',point,'secondary','add-point-'+q.id));
+    point();
+    return {
+      recused:()=>recused.map(([m,e])=>({mandate_id:int(m.value),evidence_id:int(e.value)})),
+      points:()=>points.filter(([k,t,b,a])=>t.value.trim()||b.value.trim()||a.value||k.value!=='information').map(([k,t,b,a])=>{
+        if(!t.value.trim()||!b.value.trim())throw Error('Укажите название и текст пункта.');
+        return {kind:k.value,title:t.value.trim(),body:b.value.trim(),requires_execution:k.value!=='information',taskId:a.value};
+      })
+    };
+  }
   async function externalRecord(s, d, ed) {
+    const actors=await C.loadChoices(s.api,base+'/meetings/'+d.id+'/candidates',{mode:'offset',active:s.active});
+    const reports=await C.loadChoices(s.api,base+'/execution?state=reported&organ='+encodeURIComponent(d.organ),{mode:'offset',active:s.active});
+    const actorSelect=(key,label,fn)=>{const x=ed.searchSelect(key,label,C.named(actors.filter(a=>a.function===fn)));return ()=>x.value;};
     const numP = L(ed, 'protocol_number', 'Номер состоявшегося протокола'),
       held = L(ed, 'held_on', 'Дата состоявшегося заседания', 'date'),
-      chair = L(ed, 'chair_login', 'Логин председательствующего'),
-      sec = L(ed, 'secretary_login', 'Логин секретаря'),
+      chair = actorSelect('chair_login', 'Председательствующий','chair'),
+      sec = actorSelect('secretary_login', 'Секретарь','secretary'),
       mand = choose(ed, 'chair_mandate_id', 'Мандат председательствующего', (d.roster || []).map(x => ({...x, title: x.member_key || '№' + x.id})), '', d.organ === 'assembly'),
       pick = (key, label, k, opt = false) => choose(ed, key, label, (d.evidence || []).filter(x => x.kind === k), '', opt);
     const pe = pick('protocol_evidence_id', 'Протокол', 'protocol'),
@@ -123,7 +166,30 @@
       re = pick('roster_evidence_id', 'Состав', 'roster'),
       att = ed.checks('attendance', 'Фактически присутствовали (не голосование)', (d.roster || []).map(x => [x.id, x.member_key || '№' + x.id]));
     const substitute = pick('substitute_evidence_id', 'Основание замещения председательствующего', 'mandate', true),
-      attendanceProof = L(ed, 'attendance_proof', 'Дополнительные факты присутствия: мандат | ID доверенности | ключ представителя | ID бюллетеня', 'textarea', '', false),
+      attendanceProof = (() => {
+        const container=h('fieldset',null,'c9-checkboxes'),rows=[];
+        container.append(h('legend','Дополнительные факты присутствия'));
+        ed.grid.append(container);
+        let serial=0;
+        function add(){
+          const n=++serial,row=h('fieldset',null,'c9-checkboxes'),[ml,m]=C.searchField('attendance_mandate_'+n,'Мандат участника',[['','Выберите'],...(d.roster||[]).map(x=>[x.id,x.member_key||'№'+x.id])]),
+            [pl,p]=C.searchField('attendance_proxy_'+n,'Доверенность',[['','Не применимо'],...(d.evidence||[]).filter(x=>x.kind==='mandate').map(x=>[x.id,x.name||'№'+x.id])],'',false),
+            [rl,r]=C.field('attendance_representative_'+n,'Ключ представителя по доверенности','text','',false),
+            [bl,b]=C.searchField('attendance_ballot_'+n,'Бюллетень',[['','Не применимо'],...(d.evidence||[]).filter(x=>x.kind==='ballot').map(x=>[x.id,x.name||'№'+x.id])],'',false);
+          const rec={m,p,r,b};rows.push(rec);row.append(h('legend','Факт '+n),ml,pl,rl);
+          if(d.format==='absentee')row.append(bl);
+          row.append(btn('Убрать',()=>{rows.splice(rows.indexOf(rec),1);row.hidden=true;m.required=false;}));container.append(row);
+        }
+        container.append(btn('Добавить факт присутствия',add,'secondary','add-attendance'));
+        return () => {
+          const used=new Set(),result=new Map(),present=new Set(att());
+          for(const {m,p,r,b} of rows){
+            const id=int(m.value);if(used.has(id)||!present.has(id))throw Error('Выберите уникального присутствовавшего участника.');
+            used.add(id); result.set(id,{...p.value&&{evidence_id:int(p.value)},...r.value.trim()&&{representative_key:r.value.trim()},...b.value&&{ballot_evidence_id:int(b.value)}});
+          }
+          return result;
+        };
+      })(),
       poll = d.format === 'absentee' ? L(ed, 'poll_end', 'Зафиксированная дата окончания внешнего опроса', 'date'): null,
       commissions = [];
     if (d.organ === 'assembly') for (const kind of ['mandate', 'counting', 'editorial']) {
@@ -146,26 +212,21 @@
         abstain = fieldQ('abstain', 'Воздержались'),
         invalid = fieldQ('invalid', 'Недействительные', 'number', '0'),
         nv = fieldQ('not_voted', 'Не голосовали', 'number', '0'),
-        rec = fieldQ('recused', 'Отводы: строка ID мандата | ID доказательства', 'text', '', false),
-        cv = fieldQ('chair_vote', 'Решающий голос председателя (yes/no или пусто)', 'text', '', false),
-        out = fieldQ('outcome', 'Зафиксированный итог (approved/rejected/deferred)', 'text', 'approved'),
-        points = fieldQ('points', 'Пункты: вид | название | текст | требуется исполнение (да/нет) | ID поручения с отчётом (только для information / нет)', 'textarea', '', false);
+        cv = (()=>{const [l,x]=C.field('chair_vote_'+q.id,'Решающий голос председательствующего','select','',false,[['','Не применимо'],['yes','За'],['no','Против']]);group.append(l);return ()=>x.value;})(),
+        out=(()=>{const [l,x]=C.field('outcome_'+q.id,'Зафиксированный итог','select','approved',true,[['approved','Одобрено'],['rejected','Отклонено'],['deferred','Отложено']]);group.append(l);return ()=>x.value;})(),
+        structured = questionRows(group,q,d,reports);
       group.append(h(
         'p',
-        'Для решения о закрытии добавьте строку information | название | текст | нет | ID поручения с представленным отчётом. Версия и хэш автоматически запрашиваются из разрешённого источника, не вводятся вручную. Само решение не закрывает поручение.',
+        'Для решения о закрытии выберите информационный пункт и поручение с представленным отчётом. Версия и хэш автоматически запрашиваются из разрешённого источника. Само решение не закрывает поручение.',
         'c9-help'
       ));
       let sourceFields = null;
       if (q.kind === 'compensation_payout') {
-        const result = await s.api('/api/legal10/actions?kind=cf_payout&state=reviewed&limit=100', 'GET');
+        const result = await C.loadChoices(s.api,'/api/legal10/actions?kind=cf_payout&state=reviewed',{active:s.active});
         if (!s.active()) throw Error('Сеанс завершён');
-        const candidates = (result.items || []).filter(x => C.idOK(x.id) && x.kind === 'cf_payout' && x.state === 'reviewed' && Number.isSafeInteger(x.amount_cents) && x.amount_cents > 0 && ['VV', 'ODO'].includes(x.fund));
-        const [sl, select] = C.field(
-          'source_id_' + q.id,
+        const candidates = result.filter(x => C.idOK(x.id) && x.kind === 'cf_payout' && x.state === 'reviewed' && Number.isSafeInteger(x.amount_cents) && x.amount_cents > 0 && ['VV', 'ODO'].includes(x.fund));
+        const [sl, select] = C.searchField('source_id_' + q.id,
           'Проверенный проект юридического действия о выплате',
-          'select',
-          '',
-          true,
           [['', 'Выберите проект'], ...candidates.map(x => [String(x.id), '№' + x.id + ' · ' + (x.title || 'Проект') + ' · ' + x.amount_cents + ' коп. · ' + x.fund])]
         );
         group.append(sl);
@@ -244,16 +305,11 @@
         abstain: num(abstain()),
         invalid: num(invalid()),
         not_voted: num(nv()),
-        recused: lines(rec()).map(z => {
-          const [m, e] = z.split('|').map(v => v.trim());
-          return {mandate_id: int(m), evidence_id: int(e)};
-        }),
+        recused: structured.recused(),
         chair_vote: cv() || null,
         outcome: out(),
-        points: await Promise.all(lines(points()).map(async line => {
-          const parts = line.split('|').map(v => v.trim()), [kind, title, body, execute, taskId] = parts;
-          if (parts.length < 4 || parts.length > 5 || !kind || !title || !body || !['да', 'нет'].includes(execute)) throw Error('Проверьте строку исполнительского пункта');
-          const point = {kind, title, body, requires_execution: execute === 'да'};
+        points: await Promise.all(structured.points().map(async ({taskId,...point}) => {
+          const {kind}=point;
           if (taskId) {
             if (kind !== 'information' || point.requires_execution) throw Error('Отчётное поручение допустимо только в информационном пункте без нового исполнения.');
             if (!/^\d+$/.test(taskId)) throw Error('Укажите числовой ID поручения с представленным отчётом.');
@@ -267,7 +323,9 @@
       }));
     }
     ed.grid.append(h('p', 'Запишите факты уже состоявшегося внешнего заседания. Не подавайте индивидуальный голос. Состав и пороги проверяет сервер.', 'c9-help'));
-    return async() => ({
+    return async() => {
+      const byMandate=attendanceProof();
+      return ({
       meeting_id: d.id,
       meeting_version: d.version,
       protocol_number: numP(),
@@ -280,31 +338,27 @@
       notice_evidence_id: ne() ? int(ne()): null,
       pre_materials_evidence_id: pre() ? int(pre()): null,
       roster_evidence_id: int(re()),
-      attendance: att().map(mandate_id => {
-        const row = lines(attendanceProof()).map(z => z.split('|').map(v => v.trim())).find(z => Number(z[0]) === mandate_id);
-        return {
-          mandate_id,
-          ...row?.[1] && {evidence_id: int(row[1])},
-          ...row?.[2] && {representative_key: row[2]},
-          ...row?.[3] && {ballot_evidence_id: int(row[3])}
-        };
-      }),
+      attendance: att().map(mandate_id => ({mandate_id,...byMandate.get(mandate_id)})),
       questions: await Promise.all(questions.map(x => x())),
       ...substitute() && {substitute_evidence_id: int(substitute())},
       ...poll && {poll_end: poll()},
       ...commissions.length && {commissions: commissions.map(x => x())},
       ...d.prior_record?.state === 'withdrawn' && {supersedes_id: d.prior_record.id}
-    });
+    });};
   }
   function meetingAction(s, d, a, ed) {
     if (a === 'agenda') {
-      const x = L(ed, 'items', 'Повестка: строка код вопроса | название', 'textarea', (d.agenda || []).map(q => q.kind + ' | ' + q.title).join('\n'));
-      ed.grid.append(h('p', 'Компетенции: ' + (kinds[d.organ] || []).map(k => k + ' — ' + names[k]).join('; '), 'c9-help'));
-      return () => ({items: lines(x()).map(z => {
-        const [kind, title] = z.split('|').map(y => y.trim());
-        if (!kind || !title) throw Error('Укажите код и название вопроса');
-        return {kind, title};
-      })});
+      const container=h('div',null,'c9-repeating'),rows=[];ed.grid.append(container);
+      let serial=0;
+      function add(value={}){
+        const n=++serial,row=h('fieldset',null,'c9-checkboxes'),
+          [kl,k]=C.field('agenda_kind_'+n,'Компетенция','select',value.kind||'',true,[['','Выберите'],...(kinds[d.organ]||[]).map(x=>[x,names[x]])]),
+          [tl,t]=C.field('agenda_title_'+n,'Название вопроса','text',value.title||'');
+        const rec={k,t};rows.push(rec);row.append(h('legend','Вопрос '+n),kl,tl,btn('Убрать',()=>{rows.splice(rows.indexOf(rec),1);row.hidden=true;k.required=t.required=false;}));container.append(row);
+      }
+      for(const q of d.agenda?.length?d.agenda:[{}])add(q);
+      container.append(btn('Добавить вопрос',()=>add(),'secondary','add-agenda'));
+      return () => ({items:rows.map(({k,t})=>{if(!k.value||!t.value.trim())throw Error('Укажите компетенцию и название вопроса');return {kind:k.value,title:t.value.trim()};})});
     }
     if (a === 'evidence') {
       const k = O(ed, 'kind', 'Вид доказательства', evKinds, 'notice'),
@@ -554,23 +608,28 @@
     cancel_transfer: 'Отменить предложение передачи',
     close: 'Независимо подтвердить закрытие'
   };
-  function execAction(s, d, a, ed) {
+  async function execAction(s, d, a, ed) {
+    function actorChoice(rows,key,label,fn) {
+      const list=rows.filter(x=>x.function===fn), encode=x=>JSON.stringify([x.login,x.role]);
+      const field=ed.searchSelect(key,label,[['','Выберите'],...list.map(x=>[encode(x),x.name+' · '+({apu:'АПУ',kau:'КАУ',president:'Президент'}[x.role]||x.role)])]);
+      return ()=>{const match=list.find(x=>encode(x)===field.value);if(!match)throw Error('Выберите разрешённого сотрудника.');return {login:match.login,role:match.role};};
+    }
     if (a === 'assign') {
-      const el = L(ed, 'executor_login', 'Логин исполнителя'),
-        er = L(ed, 'executor_role', 'Роль исполнителя'),
-        cl = L(ed, 'controller_login', 'Логин проверяющего'),
-        cr = L(ed, 'controller_role', 'Роль проверяющего'),
+      const rows=await C.loadChoices(s.api,base+'/execution/'+d.id+'/candidates?kind=assign',{mode:'offset',active:s.active});
+      const ex=actorChoice(rows,'executor_actor','Исполнитель','executor'),
+        ctl=actorChoice(rows,'controller_actor','Независимый проверяющий','controller'),
         dl = L(ed, 'deadline', 'Срок', 'date'),
         body = L(ed, 'description', 'Проверенное описание', 'textarea', d.body || '');
-      return () => ({executor: {login: el(), role: er()}, controller: {login: cl(), role: cr()}, deadline: dl(), description: body()});
+      return () => ({executor:ex(),controller:ctl(),deadline:dl(),description:body()});
     }
     if (a === 'move_deadline') {
       const x = L(ed, 'deadline', 'Новый срок', 'date');
       return () => ({deadline: x()});
     }
     if (a === 'transfer') {
-      const login = L(ed, 'to_login', 'Логин нового исполнителя'), role = L(ed, 'to_role', 'Роль нового исполнителя');
-      return () => ({action: 'task_action', task_version: d.task?.version, task_action: 'transfer', to: {login: login(), role: role()}});
+      const rows=await C.loadChoices(s.api,base+'/execution/'+d.id+'/candidates?kind=transfer',{mode:'offset',active:s.active});
+      const next=actorChoice(rows,'to_actor','Новый исполнитель','executor');
+      return () => ({action:'task_action',task_version:d.task?.version,task_action:'transfer',to:next()});
     }
     if (['accept', 'start', 'report', 'return', 'accept_transfer', 'decline_transfer', 'cancel_transfer'].includes(a)) {
       const r = a === 'report' ? L(ed, 'report', 'Отчёт', 'textarea'): null, e = a === 'report' ? L(ed, 'evidence', 'Подтверждение', 'textarea'): null;

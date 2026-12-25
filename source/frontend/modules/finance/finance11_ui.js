@@ -216,7 +216,7 @@
       const f = h('form', null, 'f11-form'), status = h('div'), fields = {};
       for (let [k, c, t = 'text', required = true, opts] of descriptors) {
         let options = t === 'account' ? accounts.filter(a => (!filter.fund || a.fund === filter.fund) && (!op || cap(a, op))).map(a => [a.id, a.alias || 'Счёт №' + a.id]): (opts || []).map(v => Array.isArray(v) ? v: [v, val(v)]);
-        let [l, x] = field(k, c, t === 'account' ? 'select': t, required, options);
+        let [l, x] = t === 'account' ? window.Control9UI.searchField(k,c,[['','Выберите'],...options],'',required):field(k, c, t, required, options);
         if (k === 'prior_level') x.min = '0';
         if (defaults[k] !== undefined && defaults[k] !== null) x.value = String(defaults[k]);
         fields[k] = x;
@@ -344,7 +344,7 @@
       }[k] || (L4 ? ['pending', 'confirmed', 'returned', 'rejected', ...(['loans', 'placements'].includes(k) ? ['voided']: [])]: null);
       if (ss) fields.push(['state', 'Состояние', 'select', false, ss.map(s => [s, val(s)])]);
       for (let [n, c, t, r, opts] of fields) {
-        let [l, x] = field(n, c, t, r, opts);
+        let [l, x] = n === 'account' ? window.Control9UI.searchField(n,c,[['','Все счета'],...opts],String(filter[n]||''),false):field(n, c, t, r, opts);
         x.value = String(filter[n] || '');
         inputs[n] = x;
         f.append(l);
@@ -1129,9 +1129,9 @@
     let t = ++rev;
     loading(names[section]);
     try {
-      let d = await api(path('accounts') + '?limit=200', 'GET');
+      const rows = await window.Control9UI.loadChoices(api,path('accounts'),{limit:200,active:()=>valid(t)});
       if (!valid(t)) return;
-      accounts = (d.items || []).filter(a => idOK(a.id));
+      accounts = rows.filter(a => idOK(a.id));
       let allowed = (tabsFor[section] || []).filter(k => !tech || techFields && ['accounts', 'entries', 'proposals', 'evidence', 'imports', 'reconciliations', 'acts', 'fund-acts', ...T4].includes(k));
       type = allowed.includes(filter.entity) ? filter.entity: allowed.includes(previousList?.type) ? previousList.type: allowed[0];
       if (previousList?.type !== type) {cursor = 0; priorCursors = [];}

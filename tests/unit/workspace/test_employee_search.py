@@ -27,6 +27,19 @@ class SearchTests(unittest.TestCase):
         def read(mod,path,params):return 403,{'items':[{'id':88,'title':'Секретное дело'}],'total':900}
         rows, total, partial, covered=search.extended_search(None,{},'секретное',{'membership7'},read=read)
         self.assertEqual(rows,[]);self.assertEqual(total,0);self.assertEqual(covered,[]);self.assertFalse(partial)
+    def test_first_page_failure_is_incomplete_not_exact_zero(self):
+        for response in ((500,{'error':'Ошибка'}),(503,{}),(400,{}),None,(200,{'items':'invalid'})):
+            failed=[]
+            result=search.extended_search(None,{},'не найдено',{'documents6'},read=lambda *_:response,failed=failed)
+            self.assertEqual(result,([],0,True,[]),response)
+            self.assertEqual(failed,['documents6'])
+    def test_later_page_failure_preserves_visible_matches(self):
+        failed=[]
+        def read(mod,path,params):
+            return (503,{}) if 'cursor' in params else (200,{'items':[{'id':1,'title':'Дело'}],'next_cursor':1})
+        rows,total,partial,covered=search.extended_search(None,{},'дело',{'membership7'},read=read,failed=failed)
+        self.assertEqual((len(rows),total,partial,covered),(1,1,True,['membership7']))
+        self.assertEqual(failed,['membership7'])
     def test_result_cap_preserves_only_visible_matches(self):
         def read(mod,path,params):
             return 200,{'items':[{'id':i,'description':'Поручение'} for i in range(1,201)],'total':200}

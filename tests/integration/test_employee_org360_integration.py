@@ -19,7 +19,19 @@ class EmployeeOrg360Integration(unittest.TestCase):
                 def rows(u,id):
                     code,data=summary(u,id);self.assertEqual(code,200,data)
                     return { (r['section'],r['id']):r for g in data['related'] for r in g['items'] }
-                first=rows(pres,a);second=rows(pres,b)
+                import documents6,tasks6
+                with patch.object(documents6,'get',wraps=documents6.get) as document_reads,patch.object(tasks6,'get',wraps=tasks6.get) as task_reads:
+                    first=rows(pres,a);second=rows(pres,b)
+                    self.assertEqual(document_reads.call_count,0)
+                    self.assertEqual(task_reads.call_count,0)
+                for section,mod,base in [('documents6',documents6,documents6.BASE),('tasks6',tasks6,tasks6.TASK)]:
+                    for (key,id),projection in first.items():
+                        if key!=section:continue
+                        code,detail=mod.get(c,pres,f'{base}/{id}',{})
+                        self.assertEqual(code,200)
+                        self.assertEqual(projection['title'],detail['title' if section=='documents6' else 'description'])
+                        self.assertEqual(projection['state'],detail['state'])
+                        if detail.get('deadline'):self.assertEqual(projection['deadline'],detail['deadline'])
                 for section in ('control9-inspections','control9-acts','finance11-obligations','tasks6','documents6','discipline10-cases','legal10-cases'):
                     self.assertTrue(any(x[0]==section for x in first),section)
                 self.assertTrue(any(x[0]=='risks8' for x in second))

@@ -249,6 +249,7 @@
       return load(path, d => {
         selected = () => list(kind);
         const hd = head(spec.title);
+        o.onNavigate?.(undefined, '');
         if (kind === 'articles' || kind === 'issues') {
           hd.append(btn(kind === 'articles' ? 'Учебные выпуски': 'Учебные материалы', () => list(kind === 'articles' ? 'issues': 'articles', true)));
           if (d.can_create === true || d.capabilities?.create === true) hd.append(btn(kind === 'articles' ? 'Создать материал из наблюдения': 'Собрать учебный выпуск', () => kind === 'articles' ? createArticle(): createIssue(), 'primary', 'create'));
@@ -323,6 +324,7 @@
           last_success: row.last_success
         };
         selected = () => openSource(row);
+        o.onNavigate?.(undefined, r.label || r.key);
         head(r.label || r.key, 'Справочник источников · ссылка не подтверждает юридический статус и не означает разрешение на сбор данных', true);
         root.append(fields(r, [
           ['key', 'Код'],
@@ -368,6 +370,7 @@
     function showRun(d) {
       listKind = 'runs';
       selected = () => openRun(d.id);
+      o.onNavigate?.(['exchange13-runs', 'exchange13-quarantine', 'exchange13-reconciliations'].includes(o.section) ? d.id : undefined, 'Пакет №' + d.id);
       head('Пакет №' + d.id, 'Пакет получен ≠ сведения утверждены. Прошлый успешный пакет сохраняется при ошибках.', true);
       root.append(fields(d, [
         ['source_key', 'Источник'],
@@ -429,6 +432,7 @@
         return;
       }
       selected = () => openObservation(d.id);
+      o.onNavigate?.(o.section === 'exchange13-observations' ? d.id : undefined, 'Наблюдение №' + d.id);
       head('Наблюдение №' + d.id, 'Наблюдение или кандидат на изменение · не утверждённые сведения', true);
       root.append(fields(d, [
         ['run_id', 'Пакет'],
@@ -487,6 +491,7 @@
     }
     function showLink(d) {
       selected = () => openLink(d.id);
+      o.onNavigate?.(undefined, 'Связь профильной сверки №' + d.id);
       head('Связь профильной сверки №' + d.id, 'Ожидание профильного подтверждения не означает применение; проверка и решение остаются в профильном процессе.', true);
       root.append(fields(d, [
         ['observation_id', 'Наблюдение'],
@@ -541,6 +546,7 @@
     }
     function showPassport(d) {
       selected = () => openPassport(d.id);
+      o.onNavigate?.(undefined, d.name || d.id);
       head(d.name || d.id, 'Детерминированное локальное правило, не внешняя модель и не юридическое заключение.', true);
       root.append(fields(d, [
         ['id', 'Паспорт'],
@@ -584,6 +590,7 @@
     function showJob(d) {
       listKind = 'jobs';
       selected = () => openJob(d.id);
+      o.onNavigate?.(o.section === 'assistants13-jobs' ? d.id : undefined, 'Задание №' + d.id);
       head('Задание №' + d.id, 'Учебный проект по проверяемому правилу, не санкция, платёж, подпись или профильное решение.', true);
       root.append(fields(d, [
         ['passport_id', 'Паспорт'],
@@ -693,6 +700,7 @@
     function showMonitorRun(d) {
       listKind = 'monitor_runs';
       selected = () => openMonitorRun(d.id);
+      o.onNavigate?.(o.section === 'monitor13-runs' ? d.id : undefined, 'Запуск мониторинга №' + d.id);
       head('Запуск мониторинга №' + d.id, 'Наблюдение на сохранённый слот не заменяет профильный контроль.', true);
       root.append(fields(d, [
         ['direction', 'Направление', x => directionNames[x] || x],
@@ -735,6 +743,7 @@
     function showFinding(d) {
       listKind = 'monitor_findings';
       selected = () => openFinding(d.id);
+      o.onNavigate?.(o.section === 'monitor13-findings' ? d.id : undefined, 'Наблюдение мониторинга №' + d.id);
       head('Наблюдение мониторинга №' + d.id, 'Сигнал не является нарушением и не меняет профильные данные.', true);
       root.append(fields(d, [
         ['direction', 'Направление', x => directionNames[x] || x],
@@ -772,6 +781,7 @@
     }
     function showMonitorJob(d) {
       selected = () => monitor('monitor13-overview');
+      o.onNavigate?.(undefined, d.title || directionNames[d.direction] || d.direction);
       head(d.title || directionNames[d.direction] || d.direction, 'Учебный планировщик действует только при активном локальном сервере.');
       root.append(
         fields(d, [
@@ -912,9 +922,9 @@
       if (!guard()) return;
       const n = ++serial;
       try {
-        const d = await o.api(BUL + '/articles?state=approved_internal&limit=100', 'GET');
+        const items = await C.loadChoices(o.api,BUL + '/articles?state=approved_internal',{active:()=>active(n)});
         if (!active(n)) return;
-        const rows = (d.items || []).filter(x => !x.superseded && C.idOK(x.id) && C.idOK(x.version) && x.sha256 && x.state === 'approved_internal');
+        const rows = items.filter(x => !x.superseded && C.idOK(x.id) && C.idOK(x.version) && x.sha256 && x.state === 'approved_internal');
         edit(
           'create',
           'Выпуск из точных утверждённых редакций',
@@ -954,6 +964,7 @@
     function showArticle(d) {
       listKind = 'articles';
       selected = () => openArticle(d.id);
+      o.onNavigate?.(o.section === 'bulletin13-articles' ? d.id : undefined, d.title || 'Материал №' + d.id);
       head(d.title || 'Материал №' + d.id, 'Только внутренний учебный вестник: не публикация, не отправка, не юридическое утверждение.', true);
       root.append(fields(d, [
         ['source_key', 'Источник'],
@@ -987,6 +998,7 @@
     function showIssue(d) {
       listKind = 'issues';
       selected = () => openIssue(d.id);
+      o.onNavigate?.(o.section === 'bulletin13-issues' ? d.id : undefined, 'Учебный выпуск №' + d.id);
       head('Учебный выпуск №' + d.id, 'Внутренний выпуск. Публичный сайт и отправка не подключены.', true);
       root.append(fields(d, [['issue_date', 'Дата', date], ['article_count', 'Число материалов'], ['state', 'Состояние', state], ['version', 'Версия'], ['sha256', 'SHA-256']]));
       if (Array.isArray(d.articles)) root.append(table(d.articles, kindSpec.articles.columns, 'Точные редакции', x => openArticle(x.id)));
@@ -1030,6 +1042,7 @@
         const d = await o.api(MON + '/jobs', 'GET');
         if (!active(n)) return;
         selected = () => monitor(k, period);
+        o.onNavigate?.(undefined, '');
         head('Пять направлений мониторинга', 'Локальный worker, МСК. Недоступные направления не подменяются фиктивными показателями.');
         root.append(table(
           d.items || [],

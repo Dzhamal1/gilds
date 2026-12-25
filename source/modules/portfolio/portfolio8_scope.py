@@ -26,9 +26,17 @@ def can_propose(c,u,r):return u['role']=='kau' and r['workflow']=='confirmed' an
 
 def can_review(c,u,r,author):return can_propose(c,u,r) and co.may_approve(c,u,r,author)
 
-def _scoped_rows(c,u,reg,org_id=None):
-    pairs,_=co.list_projected(c,u,reg,org_id);rows=[r for r,d in pairs];scope=co.ContractListScope(c,u,reg,rows) if org.part4() else None
-    return [(r,d) for r,d in pairs if permitted(c,u,r,scope)]
+def _scoped_rows(c,u,reg,org_id=None,entry_ids=None):
+    # Filter by full portfolio permission before creating any projections.
+    rows,scope=co.list_scope_rows(c,u,reg,org_id)
+    wanted=set(entry_ids) if entry_ids is not None else None
+    return [(r,co.projection(c,u,r,scope)) for r in rows if (wanted is None or r['id'] in wanted) and permitted(c,u,r,scope)]
+
+def _scoped_page_ids(c,u,reg,org_id,offset,limit,order):
+    rows,scope=co.list_scope_rows(c,u,reg,org_id)
+    ids=[r['id'] for r in rows if permitted(c,u,r,scope)]
+    if order=='desc':ids.reverse()
+    return ids[offset:offset+limit],len(ids)
 
 def _co_rows(c,ids):
     out={}

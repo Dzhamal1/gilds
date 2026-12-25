@@ -379,6 +379,65 @@ def detail(c,u,kind,r):
  if kind!='profiles':r['history']=[dict(x) for x in c.execute('SELECT version,action,actor,stamp,reason,details FROM control9_events WHERE kind=? AND target_id=? ORDER BY version',(kind,r['id']))]
  return r
 
+def candidate_name(c,login,role):
+ # Только имя разрешённого адресата; в учебном режиме есть понятная метка персоны.
+ x=c.execute('SELECT name FROM access_people WHERE login=?',(login,)).fetchone()
+ if x and x[0] and x[0]!=login:return x[0]
+ if table(c,'training_picker_people'):
+  x=c.execute('SELECT label FROM training_picker_people WHERE login=? AND role=?',(login,role)).fetchone()
+  if x:return x[0]
+ return x[0] if x else login
+
+def form_candidates(c,u,kind,id,q):
+ # Ровно одна карточка, действие и функция. Не открывает общий справочник сотрудников.
+ doc.exact(q,set(),{'kind','row_id','start','end','limit','offset'})
+ scalar=lambda k,v='':q.get(k,[v])[0] if isinstance(q.get(k,[v]),list) else q.get(k,v)
+ limit=int(scalar('limit',100));offset=int(scalar('offset',0))
+ if not 1<=limit<=100 or offset<0:raise ValueError('Страница')
+ r=row(c,kind,id)
+ if not r or not visible(c,u,kind,r):fail(404,'Карточка недоступна')
+ out=[]
+ if kind=='plans':
+  if not function(c,u,'direction4') or r['state']!='draft' or scalar('kind'):fail(404,'Кандидаты недоступны')
+  x=plan_row(c,r,int(scalar('row_id',0)));org_id=x['organization']
+  st,en=scalar('start'),scalar('end')
+  if bool(st)!=bool(en):raise ValueError('Интервал')
+  if st and en:
+   st,en=stamp(st),stamp(en)
+   if st>=en:raise ValueError('Интервал')
+  candidates=c.execute("SELECT DISTINCT login,role,function FROM control9_mandates WHERE function='inspector' AND revoked_at IS NULL").fetchall()
+  for a in candidates:
+   who={'login':a['login'],'role':a['role']}
+   if st and en:
+    try:slot_check(c,r,x,a['login'],st,en)
+    except Reject:continue
+   elif not function(c,who,'inspector',org_id) or not clear(c,a['login'],org_id):continue
+   out.append({'login':a['login'],'name':candidate_name(c,a['login'],a['role']),'function':'inspector'})
+ else:
+  if any(scalar(k) for k in ('row_id','start','end')):raise ValueError('Фильтр')
+  action=scalar('kind')
+  org_id=r['organization']
+  fn=group_function(c,u,r)
+  if action=='group':
+   if not function(c,u,'chair',org_id,id) or not clear(c,u['login'],org_id) or r['state'] not in {'planned','authorized','preparing'}:fail(404,'Кандидаты недоступны')
+   for a in c.execute("SELECT DISTINCT login,role,function FROM control9_mandates WHERE function IN ('inspector','chair','secretary','committee','kau_lead') AND revoked_at IS NULL").fetchall():
+    who={'login':a['login'],'role':a['role']};f=a['function']
+    if not function(c,who,f,org_id,id) or not clear(c,a['login'],org_id):continue
+    if f=='inspector' and (not eligible_slot(c,a['login'],org_id,r['start'],r['end']) or slot_busy(c,a['login'],r['start'],r['end'],id) or not c.execute('SELECT 1 FROM control9_availability WHERE login=? AND start<=? AND end>=?',(a['login'],r['start'],r['end'])).fetchone()):continue
+    out.append({'login':a['login'],'name':candidate_name(c,a['login'],a['role']),'function':f})
+  elif action in {'notice','request'}:
+   allowed=(fn=='secretary' and r['state']=='preparing' and r['program_version'] and not r['notice']) if action=='notice' else (fn in {'inspector','kau_lead'} and r['state'] in {'authorized','preparing','notified','in_progress','completed'})
+   if not allowed:fail(404,'Кандидаты недоступны')
+   current=mem.current(c,org_id)
+   if not current or r.get('membership_episode')!=current['episode']:fail(404,'Кандидаты недоступны')
+   for a in c.execute("SELECT DISTINCT login FROM membership_representatives7 WHERE org_id=?",(org_id,)).fetchall():
+    who={'login':a['login'],'role':'member'}
+    if live_account(c,who) and mem.member_can(c,who,org_id,'documents',action=='request'):
+     out.append({'login':a['login'],'name':candidate_name(c,a['login'],'member'),'function':'recipient'})
+  else:raise ValueError('Действие')
+ out.sort(key=lambda x:(x['name'].casefold(),x['login'],x['function']))
+ return {'items':out[offset:offset+limit],'limit':limit,'offset':offset,'total':len(out)}
+
 def route(path):
  m=re.fullmatch(BASE+r'/(profiles|plans|checklists|inspections)(?:/([1-9][0-9]{0,17})(/action)?)?',path)
  if not m:return None
@@ -388,6 +447,8 @@ def get(c,u,path,q):
  try:
   if not enabled():fail(403,'Режим недоступен')
   u=actor(c,u)
+  candidate_route=re.fullmatch(BASE+r'/(plans|inspections)/([1-9][0-9]{0,17})/candidates',path)
+  if candidate_route:return 200,form_candidates(c,u,candidate_route[1],int(candidate_route[2]),q)
   mf=re.fullmatch(BASE+r'/inspections/([1-9][0-9]{0,17})/evidence/([1-9][0-9]{0,17})',path)
   if mf:
    if q:raise ValueError('Фильтр')
@@ -429,7 +490,7 @@ def get(c,u,path,q):
   items=[detail(c,u,kind,dict(x)) for x in c.execute('SELECT r.*'+sql+' ORDER BY r.id DESC LIMIT :limit OFFSET :offset',params|{'limit':limit,'offset':offset})]
   return 200,{'items':items,'total':total,'limit':limit,'offset':offset,'local_only':True,'can_create':any(x['function']=='direction4' for x in mandates(c,u)) if kind=='profiles' else function(c,u,'direction4') if kind in {'plans','checklists'} else any(x['function']=='chair' for x in mandates(c,u))}
  except Reject as e:return e.status,{'error':e.message}
- except (ValueError,TypeError,KeyError,OverflowError,sqlite3.OperationalError):return 400,{'error':'Некорректные данные или недоступный контур'}
+ except (ValueError,TypeError,KeyError,OverflowError):return 400,{'error':'Некорректные данные или недоступный контур'}
  finally:c.execute('RELEASE schedule9_read')
 def post(c,u,path,d):
  if not enabled():return 403,{'error':'Режим недоступен'}

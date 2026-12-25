@@ -171,5 +171,7 @@ def dispatch(handler, method):
             if not marker_valid(c):return handler.send(404,{'error':'Учебный стенд недоступен'})
             result=issue(c,body,old)
         return handler.send(*result)
-    except (ValueError,TypeError,KeyError,sqlite3.Error):
+    except (ValueError,TypeError,KeyError,sqlite3.IntegrityError):
         return handler.send(400,{'error':'Некорректный учебный запрос'})
+    except Exception as exc:
+        return core_http.send_failure(handler,exc)

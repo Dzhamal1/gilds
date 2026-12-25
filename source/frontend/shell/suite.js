@@ -137,11 +137,44 @@ function resetPart5() {
 function narrowRole7() {
   return !!dash?.part07 && (dash.control9_narrow || dash.finance11_narrow || dash.next12_narrow || ['applicant', 'cc', 'accountant', 'council', 'council_secretary', 'deputy_council', 'director'].includes(dash.role_id))
 }
+// Обновляем локальные напоминания только для текущего открытого кабинета.
+let notificationTimer = null, notificationEpoch = 0;
+const NOTIFICATION_INTERVAL = 60000;
+function stopNotificationRefresh() {
+  notificationEpoch++;
+  if (notificationTimer !== null) clearTimeout(notificationTimer);
+  notificationTimer = null;
+}
+function startNotificationRefresh() {
+  stopNotificationRefresh();
+  if (!token || !dash?.part06 || narrowRole7()) return;
+  const epoch = notificationEpoch, session = token;
+  const active = () => epoch === notificationEpoch && token === session && !!dash?.part06 && !narrowRole7();
+  const schedule = () => {
+    if (active()) notificationTimer = setTimeout(poll, NOTIFICATION_INTERVAL);
+  };
+  async function poll() {
+    notificationTimer = null;
+    if (!active()) return;
+    try {
+      // Не загружаем данные закрытой вкладки. Не меняем открытую форму.
+      if (document.visibilityState !== 'hidden') {
+        const d = await api('/api/notifications6');
+        if (active() && Number.isSafeInteger(d?.unread) && d.unread >= 0)
+          $('part6Unread').textContent = String(d.unread);
+      }
+    } catch { /* Сохраняем предыдущий счётчик; следующая попытка не раньше минуты. */ }
+    finally { schedule(); }
+  }
+  schedule();
+}
+
 function part5Chrome(enabled) {
   window.GuildPageHelp?.setEnabled(enabled);
   document.body.classList.toggle('part05', typeof Workspace5 !== 'undefined' ? Workspace5.usesLightChrome(enabled, document.body.dataset.mode): !!enabled);
   for (const id of ['workspaceSearch', 'workspaceExit', 'activeRoleHeader', 'workspaceBreadcrumbs']) $(id).hidden = !enabled;
   $('part6NotificationButton').hidden = !(enabled && dash?.part06 && !narrowRole7());
+  if (enabled) startNotificationRefresh(); else stopNotificationRefresh();
   $('workspaceQuery').placeholder = dash?.part06 ? 'Название или номер доступной записи': 'ИНН, договор, адрес или название';
   $('profileMenu').open = !enabled;
   if (enabled) {
@@ -172,9 +205,17 @@ window.addEventListener('beforeunload', event => {
   }
 });
 // Скрытый диалог также содержит данные, в том числе однократно показываемые пароли.
+let dialogReturnFocus = null;
+function finishDialog() {
+  $('dialogContent').replaceChildren();
+  const saved = dialogReturnFocus;
+  dialogReturnFocus = null;
+  if (saved?.session === token && saved.element?.isConnected && !saved.element.hidden)
+    saved.element.focus?.();
+}
 function closeDialog() {
   if ($('dialog').open) $('dialog').close();
-  $('dialogContent').replaceChildren();
+  finishDialog();
 }
 
 function clearProtectedDisplay() {
@@ -217,13 +258,20 @@ function dialog(title, content) {
   let p = $('dialogContent');
   p.replaceChildren();
   let top = el('div', null, 'toolbar');
-  append(top, el('h2', title), button('Закрыть', closeDialog));
+  const heading = el('h2', title), close = button('Закрыть', closeDialog);
+  heading.id = 'dialogTitle';
+  $('dialog').setAttribute('aria-labelledby', heading.id);
+  append(top, heading, close);
   append(p, top, content);
-  if (!$('dialog').open) $('dialog').showModal()
+  if (!$('dialog').open) {
+    dialogReturnFocus = {session:token, element:document.activeElement};
+    $('dialog').showModal();
+    close.focus?.();
+  }
 }
 // Единственное значение в localStorage — плотность меню; не токен, пользователь или карточки.
 $('dialog').addEventListener?.('close', () => {
-  if (!$('dialog').open) $('dialogContent').replaceChildren();
+  if (!$('dialog').open) finishDialog();
 });
 const SIDEBAR_PREFERENCE = 'guild-sidebar-density';
 function applySidebarDensity(collapsed, persist = false) {
@@ -603,5 +651,5 @@ window.addEventListener('message', e => {
 // Справка работает только в авторизованном современном рабочем пространстве.
 window.GuildPageHelp?.init({getContext: () => {
   if (!token || !dash?.part05 || !canOpenPart5Section(section)) return null;
-  return {id: section, detail: part5Current?.options.initialId != null};
+  return {id: section, detail: part5Current?.options.initialId != null || Boolean(part5Current?.label)};
 }});

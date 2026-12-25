@@ -1,5 +1,5 @@
 """Локальные учётные записи, сеансы и совместимый учебный портал."""
-import app, json, secrets, hashlib, hmac, time, threading, getpass, sys, os
+import app, json, secrets, hashlib, hmac, time, threading, getpass, sys, os, sqlite3
 from urllib.parse import urlparse,parse_qs
 from http.server import ThreadingHTTPServer
 import core_db, core_http
@@ -65,6 +65,10 @@ class Handler(app.Handler):
   with LOCK:
    return user if SESSIONS.get(token)==session else None
  def do_GET(self):
+  try:return self.portal_get()
+  except (ValueError,TypeError,KeyError):return self.send(400,{'error':'Некорректный запрос'})
+  except Exception as exc:return core_http.send_failure(self,exc)
+ def portal_get(self):
   p=urlparse(self.path); q=parse_qs(p.query)
   if p.path=='/': return self.send(200,web_file('portal.html').read_bytes(),'text/html; charset=utf-8')
   with app.connect() as c:
@@ -88,7 +92,10 @@ class Handler(app.Handler):
   try:
    with app.connect() as c:
     if self.path=='/api/login':
-     d=self.body();login=str(d['login']);password=str(d['password'])
+     d=self.body()
+     if not isinstance(d,dict) or not isinstance(d.get('login'),str) or not isinstance(d.get('password'),str):
+      return self.send(400,{'error':'Некорректные учетные данные'})
+     login=d['login'];password=d['password']
      token=authenticate(c,login,password)
      if token is None:return self.send(401,{'error':'Неверные учетные данные'})
      return self.send(200,{'token':token})
@@ -98,14 +105,19 @@ class Handler(app.Handler):
      with LOCK: SESSIONS.pop(core_http.bearer(self.headers),None)
      return self.send(200,{'ok':True})
     if self.path!='/api/records':return self.send(404,{'error':'Не найдено'})
-    d=self.body(); reg=int(d['registry'])
+    d=self.body()
+    if not isinstance(d,dict) or not isinstance(d.get('data',{}),dict):raise ValueError()
+    reg=int(d['registry'])
     if not allowed(c,u,reg,write=True):return self.send(403,{'error':'Нет полномочий'})
     for f in app.S[reg]['fields']:
      v=d.get('data',{}).get(f['key'])
      if f['type']=='ref' and v not in (None,'') and not allowed(c,u,f['target'],int(v)):return self.send(403,{'error':'Связь недоступна'})
     d['owner']=app.S[reg]['owner']; c.execute('BEGIN IMMEDIATE'); rid=app.create(c,d);c.execute('INSERT INTO access_log(login,action) VALUES(?,?)',(u['login'],f'create:{rid}'))
    return self.send(201,{'ids':[rid]})
-  except Exception:return self.send(400,{'error':'Некорректные данные или недоступная операция'})
+  except (ValueError,TypeError,KeyError,OverflowError,sqlite3.IntegrityError):
+   return self.send(400,{'error':'Некорректные данные или недоступная операция'})
+  except PermissionError:return self.send(403,{'error':'Нет полномочий'})
+  except Exception as exc:return core_http.send_failure(self,exc)
 if __name__=='__main__':
  init()
  if len(sys.argv)>1 and sys.argv[1]=='add-user':add_user(sys.argv[2],sys.argv[3],getpass.getpass('Пароль: '));print('Создан пользователь')

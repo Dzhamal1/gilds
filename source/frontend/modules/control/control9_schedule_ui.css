@@ -166,6 +166,17 @@
 .part05 .c9-form-grid>div {
   min-width:0
 }
+/* Поиск и сам выбор — единая компактная группа, без вложенных карточек. */
+.part05 .c9-choice {
+  display:grid;
+  min-width:0;
+  gap:5px
+}
+.part05 .c9-checkboxes .c9-choice label {
+  display:grid;
+  gap:4px;
+  min-width:0
+}
 .part05 .c9-form>button {
   justify-self:start
 }

@@ -143,6 +143,9 @@
 .f11-form .f11-bar,.f11-form>div {
   grid-column:1/-1
 }
+.f11-form>.c9-choice {
+  grid-column:auto
+}
 .f11-form textarea {
   resize:vertical
 }

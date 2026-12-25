@@ -37,6 +37,18 @@ class Portfolio8Tests(unittest.TestCase):
   d=self.card(login,path);return self.ok(login,path+f'/requests/{req["id"]}/review',{'version':d['version'],'base_version':d['base_version'],'action':action,'reason':'Учебная проверка'},status=status)
  def fact(self,login,reviewer,path,changes):
   req=self.propose(login,path,'facts',changes);return self.review(reviewer,path,req)
+ def test_id_paging_projects_only_selected_portfolio_cards(self):
+  with app.connect() as c:
+   for i in range(120):
+    owner=self.a if i%2 else self.b
+    row=c.execute('INSERT INTO entries(registry,title,source,owner,status,data) VALUES(4,?,?,?,?,?)',(f'Extra {i}','Synthetic','Test','Черновик',json.dumps({'organization':owner,'number':f'P-{i}','source':'Synthetic'}))).lastrowid
+    c.execute('INSERT INTO co_meta(entry_id,organization,author,editor,workflow,quality) VALUES(?,?,?,?,?,?)',(row,owner,'seed','seed','confirmed','подтверждено'))
+  for login in ('pa','ka'):
+   full=self.ok(login,'contracts',q={'limit':['200'],'order':['desc'],'workflow':['confirmed']})
+   with patch.object(ct,'projection',wraps=ct.projection) as calls:
+    page=self.ok(login,'contracts',q={'limit':['25'],'offset':['25'],'order':['desc']})
+    self.assertLessEqual(calls.call_count,50)
+   self.assertEqual(page['items'],full['items'][25:50]);self.assertEqual(page['total'],full['total'])
  def test_scope_and_confirmed_facts(self):
   path=f'contracts/{self.c1}';req=self.propose('ka',path,'facts',{'ikz':self.proof('1234567890'),'obligations':self.proof('123.45'),'limit':self.proof(None,'unknown')})
   self.assertEqual(self.card('ka',path)['facts'],{})

@@ -512,31 +512,65 @@ class ContractListScope:
         if not (self.policy.covers_key(4,None,o) if org.policy().part7() and self.role=='member' else self.policy.covers_organization(o)):return False
         return r['organization']==o or r['registry']==5 and any(l['organization']==o and self.policy.covers_key(4,l['contract_id'],o) for l in self.links.get(r['id'],()))
 
-def list_projected(c,u,reg,org_id=None,include_options=False):
+def list_scope_rows(c,u,reg,org_id=None):
+    """Native authorized rows and their policy; caller holds one read snapshot."""
+    rows=c.execute('SELECT e.*,m.version,m.workflow,m.quality,m.organization,m.author,m.editor,m.original FROM entries e JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=? ORDER BY e.id',(reg,)).fetchall()
+    scope=ContractListScope(c,u,reg,rows) if org.part4() else None
+    allowed=[]
+    for r in rows:
+        if not (scope.read(r) if scope else read(c,u,r)):continue
+        if org_id:
+            if scope:
+                if not scope.org_filter(r,org_id):continue
+            elif not org.in_scope(c,u,org_id) or r['organization']!=org_id and (reg==4 or not any(y['organization']==org_id and read(c,u,y) for l in link_rows(c,r) if (y:=raw(c,l['contract_id'],4)))):continue
+        allowed.append(r)
+    return allowed,scope
+
+def list_projected(c,u,reg,org_id=None,include_options=False,fast_page=None,entry_ids=None):
     """Read and project a registry, reusing one policy snapshot in Part4+.
 
     The SAVEPOINT pins the SQLite read snapshot until all projections are built.
-    No cross-request cache; all direct-card and mutation checks stay unchanged.
+    Explicit subset projection retains the full policy for previous-contract
+    visibility; it never broadens the registry's authorized rows.
     """
     c.execute('SAVEPOINT co_list_read')
     try:
-        rows=c.execute('SELECT e.*,m.version,m.workflow,m.quality,m.organization,m.author,m.editor,m.original FROM entries e JOIN co_meta m ON m.entry_id=e.id WHERE e.registry=? ORDER BY e.id',(reg,)).fetchall()
-        scope=ContractListScope(c,u,reg,rows) if org.part4() else None
-        result=[]
-        for r in rows:
-            if not (scope.read(r) if scope else read(c,u,r)):continue
-            if org_id:
-                if scope:
-                    if not scope.org_filter(r,org_id):continue
-                elif not org.in_scope(c,u,org_id) or r['organization']!=org_id and (reg==4 or not any(y['organization']==org_id and read(c,u,y) for l in link_rows(c,r) if (y:=raw(c,l['contract_id'],4)))):continue
-            result.append((r,projection(c,u,r,scope)))
+        allowed,scope=list_scope_rows(c,u,reg,org_id)
+        if entry_ids is not None:
+            wanted=set(entry_ids);allowed=[r for r in allowed if r['id'] in wanted]
+        if fast_page is not None:allowed,total=fast_page.raw(allowed)
+        result=[(r,projection(c,u,r,scope)) for r in allowed]
         opts=[]
         if include_options:
             if not scope:opts=creator_orgs(c,u,reg)
             elif u['role'] in {'kau','member'}:
                 opts=[dict(r) for r in c.execute('SELECT id,title FROM entries WHERE registry=1 ORDER BY id') if scope.policy.can_create(reg,r['id'])]
-        return result,opts
+        return (result,opts,total) if fast_page is not None else (result,opts)
     finally:c.execute('RELEASE co_list_read')
+
+def summary_pending(c,u,rows,reg):
+    """Only pending request metadata, same visibility rule as detail().
+
+    Callers provide rows from list_projected in the same read snapshot; no
+    history, file metadata, actor text or extra relation data is disclosed.
+    """
+    by_id={r['id']:r for r in rows};ids=list(by_id);result=[]
+    if not ids:return result
+    scope=ContractListScope(c,u,reg,rows) if org.part4() else None
+    for pos in range(0,len(ids),500):
+        chunk=ids[pos:pos+500];ph=','.join('?'*len(chunk))
+        for q in c.execute(f"SELECT id,entry_id,kind,actor FROM co_requests WHERE state='pending' AND entry_id IN ({ph}) ORDER BY entry_id,id",chunk):
+            if request_visible(c,u,by_id[q['entry_id']],q,scope):
+                result.append({'section':'contracts' if reg==4 else 'objects','id':q['id'],'kind':q['kind'],'state':'pending','entry_id':q['entry_id']})
+    return result
+
+def summary_linked_object_ids(c,contract_rows):
+    """Candidate links for already visible contracts; caller intersects with visible objects."""
+    ids=[r['id'] for r in contract_rows];result=set()
+    for pos in range(0,len(ids),500):
+        chunk=ids[pos:pos+500];ph=','.join('?'*len(chunk))
+        result.update(r[0] for r in c.execute(f'SELECT DISTINCT object_id FROM co_links WHERE ended IS NULL AND contract_id IN ({ph})',chunk))
+    return result
 
 def summary_counts(c,u,rows,reg):
     """Pending/file counts for authorized rows using the same request policy."""
@@ -559,9 +593,20 @@ def get(c,u,path,query):
             q=query.get('q',['']);q=q[0] if isinstance(q,list) and q else q;q=clean_text(q,'поиск').casefold()
             o=query.get('org',['']);o=o[0] if isinstance(o,list) and o else o
             if o: o=intid(int(o))
-            pairs,opts=list_projected(c,u,reg,o,include_options=True)
-            result=[d for _,d in pairs if not q or q in j(d).casefold()]
-            event(c,u,None,'list','ok');return 200,{'items':result,'total':len(result),'can_create':bool(opts),'organizations':opts}
+            from registry_paging import parse
+            page=parse(query,'contracts' if reg==4 else 'objects')
+            if page is not None and page.fast(q):
+                pairs,opts,total=list_projected(c,u,reg,o,include_options=True,fast_page=page)
+                result=[d for _,d in pairs]
+            else:
+                pairs,opts=list_projected(c,u,reg,o,include_options=True)
+                result=[d for _,d in pairs if not q or q in j(d).casefold()]
+                if page is not None:result,total=page.projected(result)
+                else:total=len(result)
+            event(c,u,None,'list','ok')
+            out={'items':result,'total':total,'can_create':bool(opts),'organizations':opts}
+            if page is not None:out.update(page.meta(total))
+            return 200,out
         r=row(c,u,id,reg)
         if action is None:event(c,u,id,'detail','ok');return 200,detail(c,u,r)
         if action=='files' and n and not rv:

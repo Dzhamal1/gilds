@@ -112,6 +112,20 @@ class Tasks6Test(unittest.TestCase):
         overdue=self.create(deadline=self.today(-1));n=self.notices('reviewer');self.assertTrue(any(x.get('task_id')==overdue['id'] and x['event']=='overdue' for x in n['items']));self.assertEqual(n,self.notices('reviewer'));self.assertTrue(any(x.get('task_id')==overdue['id'] and x['event']=='overdue' for x in self.notices('exec')['items']))
         self.assertEqual(self.tasks('exec',{'filter':['overdue']})[0]['id'],overdue['id'])
         self.assertEqual(self.call('reviewer',f'/api/tasks6/{overdue["id"]}')['state'],'issued')
+    def test_notification_refresh_crosses_due_window_without_duplicate(self):
+        task=self.create(deadline=self.today(5))
+        events=lambda who: {x['event'] for x in self.notices(who)['items'] if x.get('task_id')==task['id']}
+        self.assertNotIn('due-soon',events('exec'))
+        origin=tasks6.today()
+        with patch.object(tasks6,'today',return_value=origin+datetime.timedelta(days=2)):
+            self.assertIn('due-soon',events('exec'))
+            first=self.notices('exec')
+            self.assertEqual(first,self.notices('exec'))
+            self.assertNotIn('overdue',events('reviewer'))
+        with patch.object(tasks6,'today',return_value=origin+datetime.timedelta(days=6)):
+            self.assertIn('overdue',events('exec'))
+            self.assertIn('overdue',events('reviewer'))
+            self.assertEqual(self.notices('reviewer'),self.notices('reviewer'))
     def test_revocation_and_role_switch_hide_task_and_notice(self):
         t=self.create();n=self.notices('exec');self.assertTrue(n['unread']);mid=n['items'][0]['id']
         with app.connect() as c:

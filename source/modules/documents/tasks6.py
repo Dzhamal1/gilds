@@ -434,9 +434,6 @@ def get(c,u,path,q):
             except Exception:c.execute('ROLLBACK TO notifications6_refresh');c.execute('RELEASE notifications6_refresh');raise
         return 404,{'error':'Не найдено'}
     except (Reject,ValueError,TypeError,OverflowError) as e:return error(e)
-    except sqlite3.OperationalError as e:
-        if 'locked' in str(e).lower() or 'busy' in str(e).lower():return 409,{'error':'Данные изменились. Повторите запрос'}
-        raise
 
 def post(c,u,path,d):
     if os.environ.get('GUILD_PART06')!='1':return 403,{'error':'Раздел недоступен в этом режиме'}
@@ -452,7 +449,7 @@ def post(c,u,path,d):
         c.execute('RELEASE business_task6_change');return result
     except (Reject,ValueError,TypeError,OverflowError,sqlite3.IntegrityError,sqlite3.OperationalError) as e:
         c.execute('ROLLBACK TO business_task6_change');c.execute('RELEASE business_task6_change')
-        if isinstance(e,sqlite3.OperationalError):
-            if 'locked' in str(e).lower() or 'busy' in str(e).lower():return 409,{'error':'Данные изменились. Повторите запрос'}
-            raise
+        # Временная занятость БД не является конфликтом версии: HTTP-граница
+        # вернёт 503 после завершения транзакции.
+        if isinstance(e,sqlite3.OperationalError):raise
         return error(e)

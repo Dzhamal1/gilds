@@ -1,7 +1,8 @@
 """Связанные карточки для сводки организации.
 
-SQL используется только для выбора точных идентификаторов связей. Каждая
-карточка затем проходит её штатный GET; исходные закрытые поля не выдаются.
+SQL выбирает точные идентификаторы связей. Документы и поручения проходят
+штатные пакетные проекции чтения; остальные домены — свой GET. Исходные
+закрытые поля не выдаются.
 """
 import json
 import os
@@ -36,6 +37,41 @@ def link(section,row,prefix,*,title=None,state=None,deadline=None,target_id=None
 
 def same_id(value,id):
     return type(value) is int and value==id
+
+def related_documents(c,u,ids,expected):
+    """Apply the native document list scope, then the detail's link mask.
+
+    Only projection metadata enters organization summary; no history, body,
+    attachments or internal proof details are materialized per candidate.
+    """
+    import access,documents6 as doc,tasks6
+    from organization import Reject
+    if not ids or not doc.enabled():return [],[]
+    rows=doc.load_document_rows(c,ids)
+    scope=doc.DocumentReadScope(c,u,rows)
+    visible=[]
+    for r in rows:
+        if not doc.access_read(c,u,r,scope):continue
+        links=[x for x in r['links'] if access.covers(c,u,x['registry'],entry_id=x['entry_id'])] if u['role']=='member' else r['links']
+        if any((x.get('registry'),x.get('entry_id')) in expected for x in links):visible.append(r)
+    scope.prepare_capabilities(c,visible)
+    documents=[]
+    for r in sorted(visible,key=lambda x:x['id']):
+        try:row=doc.list_projection(c,u,r,scope)
+        except (Reject,ValueError,TypeError,KeyError,OverflowError,UnicodeError):continue
+        documents.append(link('documents6',row,'Документ',title=row.get('title'),state=row.get('state'),deadline=row.get('deadline')))
+    if not documents or u['role']=='member' or not exists(c,'business_tasks6'):return documents,[]
+    doc_ids=[row['id'] for row in documents]
+    task_scope=tasks6.TaskReadContext(c);task_scope.prepare_documents(doc_ids)
+    tasks=[]
+    for raw in c.execute('SELECT * FROM business_tasks6 WHERE doc_id IN (SELECT value FROM json_each(?)) ORDER BY doc_id,id',(json.dumps(doc_ids),)):
+        try:
+            t=tasks6.decode_task(raw)
+            if not tasks6.visible(c,u,t,task_scope):continue
+            row=tasks6.view(c,u,t,scope=task_scope)
+        except (Reject,ValueError,TypeError,KeyError,OverflowError):continue
+        tasks.append(link('tasks6',row,'Поручение',title=row.get('description'),state=row.get('state'),deadline=row.get('deadline')))
+    return documents,tasks
 
 def related(c,u,org_id,contract_ids,object_ids):
     role=u['role']
@@ -103,28 +139,19 @@ def related(c,u,org_id,contract_ids,object_ids):
             for a in c.execute('SELECT id FROM legal10_actions WHERE case_id IN (SELECT value FROM json_each(?))',(json.dumps(ids),)):
                 if legal.payout_native_read(c,u,a[0]):sources.add(('legal10',a[0]))
     if enabled(6) and exists(c,'documents6'):
-        import documents6 as doc,tasks6
         # Объект, разделяемый несколькими организациями, сам по себе не
         # подтверждает принадлежность чужого документа этой организации.
         own_objects={x[0] for x in c.execute('SELECT entry_id FROM co_meta WHERE organization=?',(org_id,)) if x[0] in object_ids}
         expected={(1,org_id)}|{(4,x) for x in contract_ids}|{(5,x) for x in own_objects}
         links_json=json.dumps([{'registry':r,'entry_id':i} for r,i in sorted(expected)])
-        documents=[];tasks=[]
         sql="""SELECT DISTINCT d.id FROM documents6 d JOIN json_each(d.links) x
                     JOIN json_each(?) wanted
                     ON json_extract(x.value,'$.registry')=json_extract(wanted.value,'$.registry')
                     AND json_extract(x.value,'$.entry_id')=json_extract(wanted.value,'$.entry_id')
                     ORDER BY d.id"""
-        for id, in c.execute(sql,(links_json,)):
-            row=authorized(doc,c,u,f'{doc.BASE}/{id}')
-            if not row or not same_id(row.get('id'),id):continue
-            if not any((x.get('registry'),x.get('entry_id')) in expected for x in row.get('links',[])):continue
-            documents.append(link('documents6',row,'Документ',title=row.get('title'),state=row.get('state'),deadline=row.get('deadline')))
-            sources.add(('local',id))
-            for task_id in candidates(c,'business_tasks6','doc_id',id):
-                task=authorized(tasks6,c,u,f'{tasks6.TASK}/{task_id}')
-                if not task or not same_id(task.get('id'),task_id) or not same_id(task.get('doc_id'),id):continue
-                tasks.append(link('tasks6',task,'Поручение',title=task.get('description'),state=task.get('state'),deadline=task.get('deadline')))
+        ids=[id for id, in c.execute(sql,(links_json,))]
+        documents,tasks=related_documents(c,u,ids,expected)
+        sources.update(('local',row['id']) for row in documents)
         group('Связанные документы',documents)
         group('Поручения',tasks)
     if enabled(12) and sources and exists(c,'g12_decisions'):

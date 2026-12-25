@@ -266,6 +266,7 @@ class Handler(admin_config.Handler):
     # заново проверяются после BEGIN IMMEDIATE в той же транзакции, что и запись.
     if not portal.live_session(self.bearer()):return self.send(401,{'error':'Войдите в систему'})
     d=self.body()
+    if not isinstance(d,dict):return self.send(400,{'error':'Ожидался объект JSON'})
    with app.connect() as c:
     if method=='POST':c.execute('BEGIN IMMEDIATE')
     if enabled[4]:
@@ -354,8 +355,12 @@ class Handler(admin_config.Handler):
    return self.send(result[0],result[1])
   except organization.Reject as exc:return self.send(exc.status,{'error':exc.message})
   except PermissionError:return self.part02_error(403)
-  except (ValueError,TypeError,KeyError,AttributeError,sqlite3.Error):
+  except (ValueError,TypeError,KeyError,OverflowError,sqlite3.IntegrityError):
    return self.send(400,{'error':'Некорректные данные или недоступная операция'})
+ def modern_dispatch(self,method):
+  # Включает также вход, выход и учебный выбор роли до маршрутизации.
+  try:return self.part02_dispatch(method)
+  except Exception as exc:return core_http.send_failure(self,exc)
  def do_HEAD(self):
   if part02_enabled():return self.part02_error()
   return super().do_HEAD()
@@ -365,11 +370,12 @@ class Handler(admin_config.Handler):
   if login_address and status in (400,401):
    with LOGIN_LOCK:LOGIN_FAILURES.setdefault(login_address,[]).append(time.monotonic())
   self.send_response(status)
+  core_http.error_headers(self,status,data)
   if getattr(self,'_attachment_filename',None):
    self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+self._attachment_filename)
   self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Frame-Options','SAMEORIGIN');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");self.end_headers();self.wfile.write(b)
  def do_GET(self):
-  if part02_enabled():return self.part02_dispatch("GET")
+  if part02_enabled():return self.modern_dispatch("GET")
   p=urlparse(self.path).path
   files=PART02_ASSETS|{'/legacy-portal':('portal.html','text/html; charset=utf-8')}
   if p in files:
@@ -394,8 +400,9 @@ class Handler(admin_config.Handler):
     else:out=[x for x in ai_center.PASSPORTS if x['owner']==u['role']]
    return self.send(200,out)
   except PermissionError:return self.send(403,{'error':'Нет доступа'})
+  except Exception as exc:return core_http.send_failure(self,exc)
  def do_POST(self):
-  if part02_enabled():return self.part02_dispatch("POST")
+  if part02_enabled():return self.modern_dispatch("POST")
   actions={'/api/suite/account':account_action,'/api/suite/password':change_password,'/api/suite/assistant':assistant,'/api/suite/import-batch':import_batch,'/api/suite/import-review':import_review}
   if self.path not in actions:return super().do_POST()
   try:
@@ -405,4 +412,5 @@ class Handler(admin_config.Handler):
     d=self.body();c.execute('BEGIN IMMEDIATE');out=actions[self.path](c,u,d)
    return self.send(200,out)
   except PermissionError:return self.send(403,{'error':'Нет доступа'})
-  except (ValueError,TypeError,KeyError,AttributeError,sqlite3.Error) as e:return self.send(400,{'error':str(e) if isinstance(e,ValueError) else 'Некорректные данные'})
+  except (ValueError,TypeError,KeyError,AttributeError,sqlite3.IntegrityError) as e:return self.send(400,{'error':str(e) if isinstance(e,ValueError) else 'Некорректные данные'})
+  except Exception as exc:return core_http.send_failure(self,exc)

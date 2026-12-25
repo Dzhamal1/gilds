@@ -66,6 +66,14 @@ RULES = (
          query={'filter':'action'},deadline=dict.fromkeys(TASK,'deadline')),
     Rule('membership7','Дела членства','membership7','/api/membership7/cases',MEMBERSHIP,'cursor',True,
          {'filter':'action'},{k:'deadline' for k in ('submit','check','kk_confirm','council_decide','payment_expire','finance_confirm')}),
+    Rule('selfcontrol7','Самоконтроль','selfcontrol7','/api/selfcontrol7',
+         {'assign':'Назначить проверяющего','review':'Проверить чек-лист','return':'Вернуть чек-лист','submit':'Повторно подать чек-лист'},
+         'after',True,deadline={'submit':'deadline'},states=frozenset({'submitted','returned'})),
+    Rule('monitor13-findings','Наблюдения мониторинга','monitor13','/api/monitor13/findings',
+         # Закрытие требует отдельного актуального подтверждения в нативном
+         # процессе; этот факт список наблюдений не удостоверяет.
+         {'acknowledge':'Подтвердить получение наблюдения','review':'Рассмотреть наблюдение'},
+         'offset',states=frozenset({'open','acknowledged'})),
     Rule('risks8','Риски КАУ','risks8','/api/risks8',RISK,'offset',True,
          {'filter':'action'}),
     Rule('control9-plans','График контроля','control9_schedule','/api/control9/schedule/plans',
@@ -158,6 +166,11 @@ def _deadline(row,key):
 
 
 def _stage_caps(rule,row,caps):
+    if rule.section=='selfcontrol7':
+        # Переназначение уже выбранного проверяющего — не обязательная стадия.
+        # После назначения оставляем только его доступное рассмотрение.
+        if row.get('reviewer'):caps=caps-{'assign'}
+        return caps
     if rule.section!='control9-inspections':return caps
     # В профильном экране часть полномочий означает возможность работы
     # с уведомлением вообще. Для очереди нужен конкретный текущий этап.
@@ -249,6 +262,12 @@ def read_actions(c,u,rule,at):
             result=module.get(c,u,rule.path+'/'+str(row['id']),{})
             if not result or result[0]!=200 or not isinstance(result[1],dict):continue
             row=result[1]
+        if rule.section=='selfcontrol7' and row.get('capabilities',{}).get('assign') is True and row.get('reviewer'):
+            # Нативная область проверяющего могла быть отозвана. Тогда дело
+            # опять требует назначения, хотя старая ссылка ещё в карточке.
+            reviewer=row['reviewer']
+            if not module.staff_scope(c,reviewer,row['org_id'],True):
+                row=dict(row,reviewer=None)
         item=action_item(rule,row,at)
         if item:yield item
 
@@ -337,7 +356,7 @@ def collect(c,u,out,at):
                        or section.startswith('control9-') and narrow_control
                        or section.startswith('finance11-') and not narrow_new and
                           (narrow_finance or narrow7 and not narrow_control and u['role']=='applicant')
-                       or section.startswith(('governance12-','discipline10-','legal10-')))
+                       or section.startswith(('governance12-','discipline10-','legal10-','monitor13-')))
             if not permitted:continue
         # У финансового предложения и протокола разные вкладки с
         # пересекающимися ID; entity — часть ключа, а не только подпись.

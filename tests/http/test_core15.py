@@ -107,6 +107,31 @@ class SessionBoundaryTests(TemporaryDatabase):
         self.assertEqual(self.request(base, '/api/me', authorization='Bearer ' + token)[0], 200)
         self.assertEqual(self.request(base, '/api/me', authorization=token)[0], 401)
 
+    def test_protected_login_busy_preserves_credentials_and_no_session(self):
+        base = self.start_http()
+        real_connect = app.connect
+
+        def short_timeout():
+            c = real_connect()
+            c.execute('PRAGMA busy_timeout=100')
+            return c
+
+        with app.connect() as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            with patch.object(app, 'connect', side_effect=short_timeout):
+                with self.assertLogs('guild.http', level='WARNING') as logs:
+                    code, response = self.request(base, '/api/login', {
+                        'login': 'learner', 'password': self.password})
+            self.assertEqual(code, 503)
+            self.assertNotIn('token', response)
+            self.assertNotIn(self.password, ' '.join(logs.output))
+            self.assertFalse(portal.SESSIONS)
+        # Только новый явный запрос после завершения конкурирующей записи.
+        code, response = self.request(base, '/api/login', {
+            'login': 'learner', 'password': self.password})
+        self.assertEqual(code, 200)
+        self.assertIn('token', response)
+
     def test_short_body_is_not_a_complete_request(self):
         handler = object.__new__(portal.Handler)
         handler.headers = Message()
@@ -174,12 +199,15 @@ class AccessCoreTests(TemporaryDatabase):
         portal.SESSIONS['synthetic-token']=('learner',time.monotonic()+3600,'apu')
         return 'http://127.0.0.1:'+str(http.server_port)
 
-    def suite_request(self,base,path,data=None):
+    def suite_response(self,base,path,data=None):
         req=urllib.request.Request(base+path,data=None if data is None else json.dumps(data).encode(),headers={'Authorization':'Bearer synthetic-token','Content-Type':'application/json'})
         try:
             with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=8) as r:
-                return r.status,json.loads(r.read())
-        except urllib.error.HTTPError as e:return e.code,json.loads(e.read())
+                return r.status,json.loads(r.read()),r.headers
+        except urllib.error.HTTPError as e:return e.code,json.loads(e.read()),e.headers
+
+    def suite_request(self,base,path,data=None):
+        return self.suite_response(base,path,data)[:2]
 
     def test_request_body_does_not_hold_sqlite_write_lock(self):
         import suite
@@ -229,9 +257,11 @@ class AccessCoreTests(TemporaryDatabase):
             reader.execute('BEGIN')
             reader.execute('SELECT COUNT(*) FROM accounts').fetchone()
             with patch.object(app, 'connect', side_effect=short_timeout):
-                status, payload = self.suite_request(base, '/api/access/switch', {'role': 'kau'})
+                status, payload, headers = self.suite_response(base, '/api/access/switch', {'role': 'kau'})
             reader.rollback()
-        self.assertEqual(status, 400, payload)
+        self.assertEqual(status, 503, payload)
+        self.assertEqual(headers.get('Retry-After'), '1')
+        self.assertEqual(headers.get('X-Request-ID'), payload['request_id'])
         self.assertNotIn('token', payload)
         with app.connect() as c:
             self.assertEqual(c.execute("SELECT COUNT(*) FROM access_audit WHERE action='switch_role'").fetchone()[0], 0)
@@ -239,6 +269,56 @@ class AccessCoreTests(TemporaryDatabase):
         code, current = self.suite_request(base, '/api/access/me')
         self.assertEqual(code, 200, current)
         self.assertEqual(current['role'], 'apu')
+
+    def test_busy_read_is_retryable_and_recovery_is_manual(self):
+        base = self.suite_http()
+        real_connect = app.connect
+
+        def short_timeout():
+            c = real_connect()
+            c.execute('PRAGMA busy_timeout=100')
+            return c
+
+        # Список организаций ведёт журнал; имитируем обычную конкурирующую
+        # запись без изменения данных или повторного выполнения запроса.
+        with app.connect() as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            with patch.object(app, 'connect', side_effect=short_timeout):
+                with self.assertLogs('guild.http', level='WARNING') as logs:
+                    status, payload, headers = self.suite_response(base, '/api/organizations')
+            self.assertEqual(status, 503, payload)
+            self.assertEqual(headers.get('Retry-After'), '1')
+            self.assertEqual(headers.get('X-Request-ID'), payload['request_id'])
+            self.assertIn(payload['request_id'], ' '.join(logs.output))
+            self.assertNotIn('synthetic-token', ' '.join(logs.output))
+            self.assertNotIn('database is locked', json.dumps(payload))
+        self.assertEqual(self.suite_request(base, '/api/organizations')[0], 200)
+
+    def test_internal_failure_uses_safe_local_diagnostic(self):
+        import organization
+        base = self.suite_http()
+        for problem in (sqlite3.OperationalError('private diagnostic detail'), RuntimeError('private diagnostic detail')):
+            with patch.object(organization, 'get', side_effect=problem), self.assertLogs('guild.http', level='WARNING') as logs:
+                status, payload, headers = self.suite_response(base, '/api/organizations')
+            self.assertEqual(status, 500)
+            self.assertEqual(headers.get('X-Request-ID'), payload['request_id'])
+            self.assertNotIn('Retry-After', headers)
+            self.assertNotIn('private diagnostic detail', json.dumps(payload))
+            log = ' '.join(logs.output)
+            self.assertIn(payload['request_id'], log)
+            self.assertNotIn('private diagnostic detail', log)
+            self.assertNotIn('synthetic-token', log)
+
+    def test_validation_and_domain_conflict_are_not_internal_errors(self):
+        import organization
+        base = self.suite_http()
+        status, _, headers = self.suite_response(base, '/api/access/switch', {'role': 1})
+        self.assertEqual(status, 400)
+        self.assertNotIn('Retry-After', headers)
+        with patch.object(organization, 'get', side_effect=organization.Reject(409, 'Версия изменилась')):
+            status, payload, headers = self.suite_response(base, '/api/organizations')
+        self.assertEqual((status, payload), (409, {'error': 'Версия изменилась'}))
+        self.assertNotIn('Retry-After', headers)
 
     def test_concurrent_initial_reads_share_equivalent_role_pin(self):
         """Два первых GET одного живого сеанса должны закрепить одну текущую роль."""
