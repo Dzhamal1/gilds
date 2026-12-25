@@ -36,9 +36,9 @@ def append(c,u,out):
   add('monitor13-findings','Наблюдения')
  ass=listing(assistants,'/api/assistants13/passports')
  if ass and ass.get('items'):
+  # Управление доступно на самих паспортах через can_toggle, отдельного реестра нет.
   add('assistants13-passports','Помощники')
   add('assistants13-jobs','Черновики помощников')
-  if u['role']=='president':add('assistants13-settings','Управление помощниками')
  news=listing(bulletin,'/api/bulletin13/articles',{'limit':['1']})
  if news and (news.get('total') or news.get('items') or news.get('can_create')):
   add('bulletin13-articles','Материалы вестника',news.get('total'))

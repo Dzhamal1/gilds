@@ -65,7 +65,6 @@ const PART5_NAV_GROUPS = [
     'monitor13-findings',
     'assistants13-passports',
     'assistants13-jobs',
-    'assistants13-settings',
     'bulletin13-articles',
     'bulletin13-issues'
   ]],
@@ -181,7 +180,6 @@ const PART5_PROFILE_ROUTES = [
       'monitor13-findings',
       'assistants13-passports',
       'assistants13-jobs',
-      'assistants13-settings',
       'bulletin13-articles',
       'bulletin13-issues'
     ],
@@ -263,7 +261,6 @@ const part5Titles = {
   'monitor13-findings': 'Наблюдения',
   'assistants13-passports': 'Помощники',
   'assistants13-jobs': 'Черновики помощников',
-  'assistants13-settings': 'Управление помощниками',
   'bulletin13-articles': 'Материалы вестника',
   'bulletin13-issues': 'Выпуски вестника',
   'reference13-summary': 'Официальные показатели',

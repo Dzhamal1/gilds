@@ -206,11 +206,15 @@ function drawBreadcrumbs() {
   }
 }
 async function showPart5(id, options = {}) {
+  // Старый пункт меню Президента ведёт на единый каталог; права проверяются как обычно.
+  if (id === 'assistants13-settings' && dash?.role_id === 'president') id = 'assistants13-passports';
   if (!canOpenPart5Section(id)) {
     notify('Раздел недоступен для текущего назначения', true);
     return false;
   }
   if (!guardDirty()) return false;
+  // Уже открытая справка относится к предыдущему экрану; фокус ниже перейдёт к заголовку.
+  window.GuildPageHelp?.close(false);
   if (Number.isInteger(options.backIndex)) {
     part5Trail = part5Trail.slice(0, Math.max(0, options.backIndex))
   } else if (options.via && part5Current) {
@@ -245,7 +249,10 @@ async function showPart5(id, options = {}) {
   };
   const onNavigate = (initialId, label) => {
     if (!alive() || !part5Current || part5Current.id !== id) return;
-    part5Current.options.initialId = initialId ?? undefined;
+    const nextId = initialId ?? undefined;
+    // В модуле открылась другая карточка, а не просто обновился её заголовок.
+    if (part5Current.options.initialId !== nextId) window.GuildPageHelp?.close();
+    part5Current.options.initialId = nextId;
     part5Current.label = label || '';
     drawBreadcrumbs();
   };

@@ -31,7 +31,7 @@
   gap:12px
 }
 .ctr-record {
-  border:1px solid var(--line,#d5dfe6);
+  border:1px solid var(--line,#dbe2eb);
   border-radius:9px;
   padding:14px;
   min-width:0;
@@ -54,7 +54,7 @@
   font-size:14px
 }
 .ctr-fields dt {
-  color:#425669;
+  color:var(--muted,#667384);
   font-weight:600
 }
 .ctr-fields dd {
@@ -65,17 +65,17 @@
   display:flex;
   gap:6px;
   flex-wrap:wrap;
-  border-bottom:1px solid var(--line,#d5dfe6);
+  border-bottom:1px solid var(--line,#dbe2eb);
   padding-bottom:8px
 }
 .ctr-tab {
-  background:#edf1f4;
-  color:#244151;
-  border:1px solid #d5dfe6;
+  background:var(--surface-muted,#f3f5f9);
+  color:var(--ink,#182330);
+  border:1px solid var(--line,#dbe2eb);
   font-weight:600
 }
 .ctr-tab[aria-selected=true] {
-  background:#244f63;
+  background:var(--accent,#2468c9);
   color:#fff
 }
 .ctr-tab-content {
@@ -113,8 +113,8 @@
 .ctr-message {
   padding:10px 12px;
   border-radius:6px;
-  background:#eef4f7;
-  color:#31495c;
+  background:var(--surface-muted,#f3f5f9);
+  color:var(--muted,#667384);
   margin:0;
   overflow-wrap:anywhere;
   white-space:pre-wrap
@@ -124,12 +124,12 @@
   color:#8a2020
 }
 .ctr-change {
-  border-top:1px solid #d5dfe6;
+  border-top:1px solid var(--line,#dbe2eb);
   padding-top:8px;
   overflow-wrap:anywhere
 }
 .ctr-view button:focus-visible,.ctr-view input:focus-visible,.ctr-view textarea:focus-visible,.ctr-view select:focus-visible {
-  outline:3px solid #096b80;
+  outline:3px solid var(--focus,#2468c9);
   outline-offset:3px
 }
 .ctr-view button:disabled {

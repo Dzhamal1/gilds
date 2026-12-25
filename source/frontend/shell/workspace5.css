@@ -1,13 +1,13 @@
-/* Part 5 visual layer only. Quiet graphite surfaces; one construction-drawing teal accent. */
+/* Part 5 visual layer only. Blue accents, quiet surfaces; design.css owns modern shell. */
 body.part05 {
-  --nav:#f7f8f8;
-  --nav2:#eff1f2;
-  --ink:#17232a;
-  --muted:#52636b;
-  --line:#dce1e3;
-  --accent:#17666c;
-  --gold:#e5efee;
-  --bg:#f4f6f6;
+  --nav:#f6f8fb;
+  --nav2:#eef2f8;
+  --ink:#182330;
+  --muted:#667384;
+  --line:#dbe2eb;
+  --accent:#2468c9;
+  --gold:#e5edf8;
+  --bg:#f3f5f9;
   background:var(--bg);
   color:var(--ink);
   font-family:'Segoe UI',Arial,system-ui,sans-serif;
@@ -20,7 +20,7 @@ body.part05 {
   min-height:100vh
 }
 .part05 .sidebar {
-  background:#f9fafa;
+  background:#f9fafc;
   color:var(--ink);
   border-right:1px solid var(--line);
   padding:24px 16px;
@@ -35,8 +35,8 @@ body.part05 {
   width:40px;
   height:40px;
   border-radius:8px;
-  background:#dcebe9;
-  color:#17595e;
+  background:#dbe9fa;
+  color:#214e91;
   font-family:Georgia,serif;
   font-size:28px;
   font-weight:600
@@ -44,7 +44,7 @@ body.part05 {
 .part05 .side-brand strong {
   font-size:14px;
   font-weight:600;
-  color:#1b3439;
+  color:#1d344c;
   line-height:1.4
 }
 .part05 .side-brand small {
@@ -57,7 +57,7 @@ body.part05 {
   background:#fff;
   border:1px solid var(--line);
   border-radius:8px;
-  color:#24363d;
+  color:#344b69;
   font-size:14px;
   font-weight:500;
   overflow-wrap:anywhere
@@ -72,7 +72,7 @@ body.part05 {
   gap:4px
 }
 .part05 #nav button {
-  color:#40535a;
+  color:#42536a;
   min-height:40px;
   padding:8px 12px;
   border:1px solid transparent;
@@ -89,14 +89,14 @@ body.part05 {
   flex:0 0 18px
 }
 .part05 #nav button:hover {
-  background:#edf1f1;
-  color:#162f32
+  background:#edf3fb;
+  color:#14263a
 }
 .part05 #nav button.active {
-  background:#e2eeed;
-  border-color:#d6e5e3;
-  color:#144f54;
-  box-shadow:inset 3px 0 #17666c;
+  background:#e8effa;
+  border-color:#d5e0ee;
+  color:#214e91;
+  box-shadow:inset 3px 0 #2468c9;
   font-weight:600
 }
 .part05 .side-bottom {
@@ -147,9 +147,9 @@ body.part05 {
   display:none
 }
 .part05 .w5-active-role {
-  color:#30464b;
-  background:#f2f5f4;
-  border:1px solid #dfe6e4;
+  color:#344b69;
+  background:#f3f5f9;
+  border:1px solid #dbe2eb;
   border-radius:8px;
   padding:8px 12px;
   font-weight:600;
@@ -189,7 +189,7 @@ body.part05 {
   padding:16px 32px 0;
   max-width:1480px;
   margin:0 auto;
-  color:#52636b;
+  color:#667384;
   font-size:13px
 }
 .part05 .w5-breadcrumbs svg {
@@ -199,7 +199,7 @@ body.part05 {
 }
 .part05 .w5-crumb-link {
   background:none;
-  color:#17666c;
+  color:#2468c9;
   padding:4px;
   text-align:left;
   font-size:13px;
@@ -207,7 +207,7 @@ body.part05 {
   overflow-wrap:anywhere
 }
 .part05 .w5-crumb-current {
-  color:#27383f;
+  color:#25384d;
   font-weight:500;
   overflow-wrap:anywhere
 }
@@ -254,27 +254,27 @@ body.part05 {
   color:var(--ink)
 }
 .part05 button.primary {
-  background:#17666c;
+  background:#2468c9;
   color:#fff;
-  border:1px solid #17666c
+  border:1px solid #2468c9
 }
 .part05 button.primary:hover {
-  background:#11555b
+  background:#1856ae
 }
 .part05 button.secondary {
   background:#fff;
-  color:#294249;
-  border:1px solid #cbd4d5
+  color:#344b69;
+  border:1px solid #cdd7e3
 }
 .part05 button.secondary:hover {
-  background:#eef3f2
+  background:#edf3fb
 }
 .part05 button:disabled {
   opacity:.55;
   cursor:not-allowed
 }
 .part05 input,.part05 select,.part05 textarea {
-  border:1px solid #bec9cc;
+  border:1px solid #b9c7d7;
   background:#fff;
   color:var(--ink);
   padding:9px 12px;
@@ -285,7 +285,7 @@ body.part05 {
   min-height:0;
   width:18px;
   height:18px;
-  accent-color:#17666c
+  accent-color:#2468c9
 }
 .part05 input[type=file] {
   padding:8px;
@@ -297,7 +297,7 @@ body.part05 {
   line-height:1.5
 }
 .part05 button:focus-visible,.part05 a:focus-visible,.part05 input:focus-visible,.part05 select:focus-visible,.part05 textarea:focus-visible {
-  outline:3px solid #09636b;
+  outline:3px solid #2468c9;
   outline-offset:3px
 }
 .part05 [hidden] {
@@ -312,18 +312,18 @@ body.part05 {
   border-collapse:collapse
 }
 .part05 th {
-  background:#f3f5f5;
-  color:#3f5057;
+  background:#f3f5f9;
+  color:#41536a;
   font-weight:600;
   font-size:13px
 }
 .part05 td,.part05 th {
   padding:12px;
-  border-color:#e4e8e9;
+  border-color:#e4e9f1;
   white-space:normal
 }
 .part05 .linkbutton {
-  color:#17666c;
+  color:#2468c9;
   background:transparent;
   text-align:left;
   font-weight:600;
@@ -351,19 +351,19 @@ body.part05 {
 }
 .part05 .org-tab,.part05 .ctr-tab,.part05 .access-tab {
   background:#fff;
-  color:#40535a;
+  color:#42536a;
   border:1px solid transparent;
   border-radius:8px;
   font-weight:500;
   padding:8px 12px
 }
 .part05 .org-tab:hover,.part05 .ctr-tab:hover,.part05 .access-tab:hover {
-  background:#f0f3f3
+  background:#edf3fb
 }
 .part05 .org-tab[aria-selected=true],.part05 .ctr-tab[aria-selected=true],.part05 .access-tab[aria-selected=true] {
-  background:#e2eeed;
-  color:#144f54;
-  border-color:#d6e5e3;
+  background:#e8effa;
+  color:#214e91;
+  border-color:#d5e0ee;
   font-weight:600
 }
 .part05 .org-fields,.part05 .ctr-fields,.part05 .access-fields {
@@ -371,18 +371,18 @@ body.part05 {
   line-height:1.55
 }
 .part05 .org-fields dt,.part05 .ctr-fields dt,.part05 .access-fields dt {
-  color:#4a5e66;
+  color:#59697b;
   font-weight:500
 }
 .part05 .org-form-grid,.part05 .ctr-grid,.part05 .access-form-grid {
   gap:16px
 }
 .part05 .access-secret {
-  border-color:#b9c9c6;
-  background:#edf3f2
+  border-color:#cbd7e8;
+  background:#edf3fb
 }
 .part05 .notice {
-  background:#233e44;
+  background:#14263a;
   color:#fff;
   border-radius:8px;
   max-width:min(440px,90vw);
@@ -397,7 +397,7 @@ body.part05 {
   box-shadow:0 16px 64px #162b3224
 }
 .part05 dialog::backdrop {
-  background:#22343a60
+  background:#14263a60
 }
 .part05 .w5-dashboard,.part05 .w5-search-page,.part05 .w5-org-summary {
   display:grid;
@@ -419,7 +419,7 @@ body.part05 {
   line-height:1.25
 }
 .part05 .w5-muted {
-  color:#52636b;
+  color:#667384;
   font-size:13px;
   line-height:1.5
 }
@@ -460,27 +460,27 @@ body.part05 {
   text-align:left;
   padding:16px;
   background:#fff;
-  border:1px solid #d3ddde;
+  border:1px solid #dce3ed;
   border-radius:8px;
   min-height:140px;
   min-width:0;
-  color:#23373e;
+  color:#25384d;
   align-content:space-between
 }
 .part05 .w5-registry:hover {
-  border-color:#17666c;
-  background:#f8fbfa
+  border-color:#2468c9;
+  background:#f5f8fc
 }
 .part05 .w5-registry-top {
   display:flex;
   align-items:center;
   gap:8px;
-  color:#17666c
+  color:#2468c9
 }
 .part05 .w5-overline {
   font-size:13px;
   font-weight:500;
-  color:#52636b
+  color:#667384
 }
 .part05 .w5-registry>strong {
   font-size:16px;
@@ -495,7 +495,7 @@ body.part05 {
 }
 .part05 .w5-registry-bottom>svg {
   margin-left:auto;
-  color:#17666c
+  color:#2468c9
 }
 .part05 .w5-count,.part05 .w5-figure {
   font-weight:600;
@@ -503,7 +503,7 @@ body.part05 {
   line-height:1.2;
   font-variant-numeric:tabular-nums;
   letter-spacing:-.025em;
-  color:#213b40;
+  color:#25384d;
   overflow-wrap:anywhere
 }
 .part05 .w5-kpi-grid {
@@ -522,25 +522,25 @@ body.part05 {
   min-height:100%;
   width:100%;
   padding:16px;
-  background:#f8fafa;
-  border:1px solid #e0e6e5;
+  background:#f8fafc;
+  border:1px solid #dfe5ec;
   border-radius:8px;
-  color:#24373d
+  color:#25384d
 }
 .part05 .w5-kpi-link:hover {
-  border-color:#17666c
+  border-color:#2468c9
 }
 .part05 .w5-kpi-link .w5-figure {
   font-size:26px
 }
 .part05 .w5-kpi-note {
   font-size:13px;
-  color:#52636b;
+  color:#667384;
   white-space:normal;
   overflow-wrap:anywhere
 }
 .part05 .w5-linkhint {
-  color:#17666c;
+  color:#2468c9;
   font-size:13px;
   font-weight:500;
   margin-top:4px
@@ -556,7 +556,7 @@ body.part05 {
 }
 .part05 .w5-chart-caption {
   font-size:13px;
-  color:#52636b
+  color:#667384
 }
 .part05 .w5-chart-rows {
   display:grid;
@@ -574,11 +574,11 @@ body.part05 {
   min-height:40px
 }
 .part05 .w5-chart-row:hover {
-  background:#f4f7f6;
-  border-color:#e2e8e7
+  background:#f4f7fb;
+  border-color:#e3e9f1
 }
 .part05 .w5-bucket-label {
-  color:#33464d;
+  color:#405065;
   font-weight:500;
   overflow-wrap:anywhere
 }
@@ -586,7 +586,7 @@ body.part05 {
   text-align:right;
   font-size:14px;
   font-weight:600;
-  color:#223a3f;
+  color:#25384d;
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere
 }
@@ -597,38 +597,38 @@ body.part05 {
   display:block
 }
 .part05 .w5-bar-track {
-  fill:#eef1f1
+  fill:#eef2f8
 }
 .part05 .w5-bar-grid {
-  stroke:#dbe2e2;
+  stroke:#dbe3ee;
   stroke-width:1
 }
 .part05 .w5-bar-fill {
-  fill:#92a8ac
+  fill:#8da9ce
 }
 .part05 .w5-bar-accent {
-  fill:#17666c
+  fill:#2468c9
 }
 .part05 .w5-notes {
   padding:16px 20px;
   display:grid;
   gap:8px;
-  background:#f8faf9;
-  border:1px solid #dce5e3;
-  border-left:3px solid #17666c;
+  background:#f8fafc;
+  border:1px solid #dce5f0;
+  border-left:3px solid #2468c9;
   border-radius:8px;
-  color:#485e64
+  color:#59697b
 }
 .part05 .w5-notes h3 {
   font-size:14px;
   font-weight:600;
-  color:#31484e
+  color:#41536a
 }
 .part05 .w5-message {
   padding:12px 16px;
-  border:1px solid #dce5e3;
-  background:#f3f7f6;
-  color:#41565c;
+  border:1px solid #dce5f0;
+  background:#f4f7fb;
+  color:#42536a;
   border-radius:8px;
   line-height:1.55;
   white-space:pre-wrap;
@@ -654,7 +654,7 @@ body.part05 {
   gap:16px
 }
 .part05 .w5-result-count {
-  color:#52636b;
+  color:#667384;
   font-weight:500
 }
 .part05 .w5-result {
@@ -663,7 +663,7 @@ body.part05 {
   gap:12px;
   text-align:left;
   background:#fff;
-  color:#30444a;
+  color:#344b69;
   border:1px solid transparent;
   border-bottom:1px solid var(--line);
   border-radius:4px;
@@ -673,12 +673,12 @@ body.part05 {
   overflow-wrap:anywhere
 }
 .part05 .w5-result:hover {
-  background:#f3f7f6;
-  border-color:#d9e3e1
+  background:#f4f7fb;
+  border-color:#dce3ed
 }
 .part05 .w5-result>svg {
   flex-shrink:0;
-  color:#17666c
+  color:#2468c9
 }
 .part05 .w5-result-text {
   display:grid;
@@ -688,11 +688,11 @@ body.part05 {
 }
 .part05 .w5-result-text strong {
   font-weight:600;
-  color:#244249;
+  color:#344b69;
   overflow-wrap:anywhere
 }
 .part05 .w5-result-text small {
-  color:#52636b;
+  color:#667384;
   font-size:13px;
   overflow-wrap:anywhere
 }
@@ -713,20 +713,20 @@ body.part05 {
   font-size:13px
 }
 .part05 .w5-fact dt {
-  color:#52636b
+  color:#667384
 }
 .part05 .w5-fact dd {
   margin:0;
-  color:#26383e
+  color:#25384d
 }
 .part05 .w5-missing {
   border-bottom:1px solid var(--line);
   padding:8px 0;
-  color:#30454b
+  color:#344b69
 }
 .part05 .w5-textbutton {
   background:none;
-  color:#17666c
+  color:#2468c9
 }
 @media(max-width:1180px) {
   .part05 header {
@@ -785,8 +785,8 @@ body.part05 {
   .part05 header .mobile {
     display:block;
     background:transparent;
-    color:#24454b;
-    border:1px solid #dce4e3
+    color:#344b69;
+    border:1px solid #dce3ed
   }
   .part05 header .w5-header-search,.part05 header .header-right {
     grid-column:1/-1
@@ -855,12 +855,12 @@ body.part05 {
   display:grid;
   grid-template-columns:1.05fr .95fr;
   min-height:100vh;
-  background:#f4f6f6
+  background:#f3f5f9
 }
 .part05 .login-brand {
-  background:#edf1f0;
-  color:#172e32;
-  border-right:1px solid #dce5e3;
+  background:#eef2f8;
+  color:#14263a;
+  border-right:1px solid #dce5f0;
   padding:clamp(32px,7vw,100px);
   gap:24px
 }
@@ -869,8 +869,8 @@ body.part05 {
   width:64px;
   height:64px;
   border-radius:12px;
-  background:#d7e8e5;
-  color:#165b60;
+  background:#dbe9fa;
+  color:#214e91;
   font-size:44px;
   font-weight:600;
   box-shadow:none
@@ -879,26 +879,26 @@ body.part05 {
   font-size:15px;
   letter-spacing:0;
   text-transform:none;
-  color:#40575b;
+  color:#42536a;
   font-weight:500
 }
 .part05 .login-brand h1 {
   font-size:clamp(36px,4.4vw,58px);
   line-height:1.12;
   letter-spacing:-.03em;
-  color:#173338;
+  color:#14263a;
   font-weight:600
 }
 .part05 .brand-note {
   font-size:16px;
   line-height:1.65;
-  color:#52666b;
+  color:#59697b;
   max-width:480px
 }
 .part05 .login-brand .local-pill {
-  background:#f8faf9;
-  border:1px solid #d0ddda;
-  color:#3c5a5d;
+  background:#f8fafc;
+  border:1px solid #cdd7e3;
+  color:#42536a;
   border-radius:8px;
   font-size:13px;
   font-weight:500;
@@ -906,14 +906,14 @@ body.part05 {
 }
 .part05 .login-panel {
   padding:32px;
-  background:#f8faf9;
+  background:#f8fafc;
   display:grid;
   place-items:center
 }
 .part05 .login-panel form {
   width:min(100%,416px);
   background:#fff;
-  border:1px solid #d6dfdd;
+  border:1px solid #dce3ed;
   border-radius:12px;
   padding:32px;
   box-shadow:0 4px 20px #162b3208
@@ -922,7 +922,7 @@ body.part05 {
   font-size:24px;
   font-weight:600;
   letter-spacing:-.02em;
-  color:#203a3f
+  color:#25384d
 }
 .part05 .login-panel .muted {
   margin:8px 0 24px;
@@ -936,7 +936,7 @@ body.part05 {
 }
 .part05 .login-panel small {
   display:block;
-  color:#52636b;
+  color:#667384;
   margin-top:12px;
   line-height:1.55
 }
@@ -950,7 +950,7 @@ body.part05 {
   .part05 .login-brand {
     padding:28px 24px;
     border-right:0;
-    border-bottom:1px solid #dce5e3;
+    border-bottom:1px solid #dce5f0;
     gap:16px;
     align-items:flex-start
   }
@@ -977,15 +977,15 @@ body.part05 {
 .part05 .w5-metric-details summary {
   cursor:pointer;
   padding:12px 16px;
-  color:#30464b;
+  color:#344b69;
   font-weight:600;
   list-style-position:inside
 }
 .part05 .w5-metric-details summary:hover {
-  background:#f2f6f5
+  background:#f3f6fb
 }
 .part05 .w5-metric-details summary:focus-visible {
-  outline:3px solid #09636b;
+  outline:3px solid #2468c9;
   outline-offset:-3px
 }
 .part05 .w5-kpi-list {
@@ -1001,7 +1001,7 @@ body.part05 {
   padding:12px 16px;
   background:#fff;
   border:0;
-  border-bottom:1px solid #e6ebeb;
+  border-bottom:1px solid #e6ebf2;
   border-radius:0;
   text-align:left;
   min-height:56px
@@ -1010,7 +1010,7 @@ body.part05 {
   border-bottom:0
 }
 .part05 .w5-kpi-list .w5-kpi-link:hover {
-  background:#f3f7f6
+  background:#f4f7fb
 }
 .part05 .w5-kpi-list .w5-kpi-link .w5-figure {
   font-size:20px

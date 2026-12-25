@@ -37,7 +37,7 @@ DIRECTIONS = frozenset({
     # Часть 13 и справочный пакет.
     'exchange13-sources', 'exchange13-runs', 'monitor13-overview', 'monitor13-runs',
     'monitor13-findings', 'assistants13-passports', 'assistants13-jobs',
-    'assistants13-settings', 'bulletin13-articles', 'bulletin13-issues',
+    'bulletin13-articles', 'bulletin13-issues',
     'reference13-summary', 'reference13-documents', 'reference13-organizations',
     'reference13-sources',
 })

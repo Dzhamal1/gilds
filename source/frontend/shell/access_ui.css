@@ -23,12 +23,12 @@
 }
 .access-tab {
   background:#edf1f4;
-  color:#244151;
+  color:#344b69;
   border:1px solid #d5dfe6;
   font-weight:600
 }
 .access-tab[aria-selected=true] {
-  background:#244f63;
+  background:#2468c9;
   color:#fff
 }
 .access-tab-content,.access-list {
@@ -114,15 +114,15 @@
   font-family:monospace;
   font-size:18px;
   padding:14px;
-  border:1px solid #b8d7ce;
-  background:#edf5f0;
-  color:#163b34;
+  border:1px solid #cbd7e8;
+  background:#edf3fb;
+  color:#25384d;
   border-radius:8px;
   overflow-wrap:anywhere;
   user-select:all
 }
 .access-view button:focus-visible,.access-view input:focus-visible,.access-view textarea:focus-visible,.access-view select:focus-visible {
-  outline:3px solid #096b80;
+  outline:3px solid #2468c9;
   outline-offset:3px
 }
 .access-view button:disabled {

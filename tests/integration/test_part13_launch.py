@@ -59,6 +59,10 @@ class Part13LaunchTests(unittest.TestCase):
       code,data=obj('/api/workspace5/dashboard',token);self.assertEqual(code,200,(x['label'],data))
       sections[x['label']]={a['section'] for a in data['registries']}
      pres=tokens['Президент'];apu=tokens['АПУ А'];member=tokens['Член А'];tech=tokens['УИТ'];finance=tokens['Главный бухгалтер']
+     # The catalogue already offers settings to the President via API capabilities.
+     for label,role_sections in sections.items():
+      self.assertNotIn('assistants13-settings',role_sections,label)
+     self.assertTrue({'assistants13-passports','assistants13-jobs'}<=sections['Президент'])
      self.assertIn('reference13-summary',sections['Президент']);self.assertIn('reference13-organizations',sections['АПУ А'])
      self.assertNotIn('reference13-organizations',sections['Член А']);self.assertNotIn('reference13-organizations',sections['УИТ'])
      code,data=obj('/api/reference13/summary',pres);self.assertEqual(code,200);self.assertEqual(len(data['metrics']),4);self.assertEqual(data['organizations_total'],40)
@@ -71,6 +75,13 @@ class Part13LaunchTests(unittest.TestCase):
      code,docs=obj('/api/reference13/documents?limit=100',pres);self.assertEqual(code,200);self.assertEqual(docs['total'],84)
      doc=next(x for x in docs['items'] if x.get('local_file'));self.assertEqual(call('/api/reference13/documents/'+doc['id']+'/file',pres)[0],200);self.assertEqual(call('/api/reference13/documents/'+doc['id']+'/file',tech)[0],404)
      code,passes=obj('/api/assistants13/passports',pres);self.assertEqual(code,200);self.assertEqual(len(passes['items']),26)
+     self.assertTrue(all(x['can_toggle'] for x in passes['items']))
+     code,member_passes=obj('/api/assistants13/passports',member);self.assertEqual(code,200)
+     self.assertTrue(all(not x['can_toggle'] for x in member_passes['items']))
+     settings={'version':passes['global']['version'],'passport_id':'all','enabled':False,'reason':'Учебная проверка прав'}
+     self.assertEqual(call('/api/assistants13/settings',member,settings)[0],403)
+     self.assertEqual(call('/api/assistants13/settings',pres,settings)[0],200)
+
      code,runs=obj('/api/monitor13/jobs',pres);self.assertEqual(code,200,runs);self.assertEqual({x['direction'] for x in runs['items']},{'bulletin','contracts','control','governance','management'})
      code,history=obj('/api/monitor13/history?period=7',pres);self.assertEqual(code,200);self.assertEqual(len(history['series']),7);self.assertTrue(any(x['successful'] is None for x in history['series']))
      code,src=obj('/api/exchange13/sources',tech);self.assertEqual(code,200);self.assertTrue(src['items'])

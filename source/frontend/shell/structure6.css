@@ -257,7 +257,7 @@
   align-items:center;
   justify-content:center;
   padding:1px 5px;
-  background:#17666c;
+  background:#2468c9;
   color:#fff;
   border-radius:20px;
   font-size:12px;
@@ -277,19 +277,19 @@
   display:grid;
   gap:4px;
   padding:12px;
-  background:#f7faf9;
-  border:1px solid #dfe7e5;
+  background:#f5f8fc;
+  border:1px solid #dbe3eb;
   border-radius:8px;
   white-space:normal;
   overflow-wrap:anywhere;
   min-width:0;
-  color:#20454a
+  color:#344b69
 }
 .part05 .part6-inbox-row small {
-  color:#52636b
+  color:#667384
 }
 .part05 .part6-inbox-row:hover {
-  border-color:#17666c
+  border-color:#2468c9
 }
 .part05 .structure6-edge.appointment {
   stroke:#2663a8;

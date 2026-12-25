@@ -42,6 +42,8 @@
   "notifications_r.js": "modules/workspace/notifications_r.js",
   "org.css": "modules/organization/org.css",
   "org.js": "modules/organization/org.js",
+  "page-help.css": "shell/page-help.css",
+  "page-help.js": "shell/page-help.js",
   "part13_ui.css": "modules/exchange/part13_ui.css",
   "part13_ui.js": "modules/exchange/part13_ui.js",
   "portal.html": "legacy/portal.html",

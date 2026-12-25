@@ -64,7 +64,7 @@
   gap:12px;
   align-content:start;
   min-width:0;
-  border:1px solid var(--line,#dce1e3);
+  border:1px solid var(--line,#dbe2eb);
   border-radius:8px;
   background:#fff;
   padding:16px
@@ -78,8 +78,8 @@
   overflow-wrap:anywhere
 }
 .part05 .w6-record.w6-unread {
-  border-left:3px solid #17666c;
-  background:#f8fbfa
+  border-left:3px solid #2468c9;
+  background:#f5f8fc
 }
 .part05 .w6-fields {
   display:grid;
@@ -91,7 +91,7 @@
   overflow-wrap:anywhere
 }
 .part05 .w6-fields dt {
-  color:#4b6067;
+  color:#59697b;
   font-weight:500
 }
 .part05 .w6-fields dd {
@@ -101,10 +101,10 @@
 }
 .part05 .w6-message {
   padding:12px 16px;
-  border:1px solid #dce5e3;
+  border:1px solid #dce5f0;
   border-radius:8px;
-  background:#f3f7f6;
-  color:#41565c;
+  background:#f4f7fb;
+  color:#42536a;
   white-space:pre-wrap;
   overflow-wrap:anywhere;
   line-height:1.55;
@@ -129,19 +129,19 @@
 }
 .part05 .w6-tab {
   background:#fff;
-  color:#40535a;
+  color:#42536a;
   border:1px solid transparent;
   border-radius:8px;
   font-weight:500;
   padding:8px 12px
 }
 .part05 .w6-tab:hover {
-  background:#f0f3f3
+  background:#edf3fb
 }
 .part05 .w6-tab[aria-selected=true] {
-  background:#e2eeed;
-  color:#144f54;
-  border-color:#d6e5e3;
+  background:#e8effa;
+  color:#214e91;
+  border-color:#d5e0ee;
   font-weight:600
 }
 .part05 .w6-tab-content {
@@ -159,12 +159,12 @@
 .part05 .w6-body {
   white-space:pre-wrap;
   overflow-wrap:anywhere;
-  background:#f8fafa;
-  border:1px solid #dce4e3;
+  background:#f8fafc;
+  border:1px solid #dce3ed;
   border-radius:8px;
   padding:16px;
   line-height:1.65;
-  color:#23373e
+  color:#25384d
 }
 .part05 .w6-timeline {
   display:grid;
@@ -179,11 +179,11 @@
   display:flex;
   align-items:center;
   gap:8px;
-  border:1px solid #dce4e3;
+  border:1px solid #dce3ed;
   border-radius:8px;
   padding:12px;
-  background:#fafbfb;
-  color:#50636a;
+  background:#fafbfc;
+  color:#59697b;
   font-weight:500;
   font-size:13px;
   overflow-wrap:anywhere;
@@ -194,14 +194,14 @@
   content:counter(route,decimal-leading-zero);
   font-size:12px;
   font-variant-numeric:tabular-nums;
-  color:#63757b
+  color:#667384
 }
 .part05 .w6-stage.current {
-  background:#e2eeed;
-  border-color:#b4cfca;
-  color:#144f54;
+  background:#e8effa;
+  border-color:#bacce5;
+  color:#214e91;
   font-weight:600;
-  box-shadow:inset 3px 0 #17666c
+  box-shadow:inset 3px 0 #2468c9
 }
 .part05 .w6-form {
   display:grid;
@@ -244,7 +244,7 @@
   flex-shrink:0
 }
 .part05 .w6-checks {
-  border:1px solid #dce4e3;
+  border:1px solid #dce3ed;
   border-radius:8px;
   padding:12px;
   margin:0;
@@ -254,7 +254,7 @@
 }
 .part05 .w6-checks legend {
   font-weight:600;
-  color:#30464b;
+  color:#344b69;
   padding:0 4px
 }
 .part05 .w6-check {
@@ -266,9 +266,9 @@
   overflow-wrap:anywhere
 }
 .part05 .w6-template-hints {
-  background:#f6f9f8;
-  color:#4a6066;
-  border:1px solid #dce5e3;
+  background:#f5f8fc;
+  color:#59697b;
+  border:1px solid #dce5f0;
   border-radius:8px;
   padding:12px;
   line-height:1.55;
@@ -277,7 +277,7 @@
   font-size:13px
 }
 .part05 .w6-view button:focus-visible,.part05 .w6-view input:focus-visible,.part05 .w6-view textarea:focus-visible,.part05 .w6-view select:focus-visible {
-  outline:3px solid #09636b;
+  outline:3px solid #2468c9;
   outline-offset:3px
 }
 .part05 .w6-view button:disabled {

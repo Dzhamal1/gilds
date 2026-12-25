@@ -135,7 +135,6 @@
         'monitor13-findings': 'clipboard-check',
         'assistants13-passports': 'file-text',
         'assistants13-jobs': 'clipboard-check',
-        'assistants13-settings': 'file-text',
         'bulletin13-articles': 'file-text',
         'bulletin13-issues': 'file-text',
         'reference13-summary': 'chart-bar',

@@ -31,7 +31,7 @@
   gap:12px
 }
 .org-list-item,.org-record {
-  border:1px solid var(--line,#d5dfe6);
+  border:1px solid var(--line,#dbe2eb);
   border-radius:9px;
   padding:14px;
   min-width:0;
@@ -53,7 +53,7 @@
   font-size:14px
 }
 .org-fields dt {
-  color:#425669;
+  color:var(--muted,#667384);
   font-weight:600
 }
 .org-fields dd {
@@ -64,17 +64,17 @@
   display:flex;
   gap:6px;
   flex-wrap:wrap;
-  border-bottom:1px solid var(--line,#d5dfe6);
+  border-bottom:1px solid var(--line,#dbe2eb);
   padding-bottom:8px
 }
 .org-tab {
-  background:#edf1f4;
-  color:#244151;
-  border:1px solid #d5dfe6;
+  background:var(--surface-muted,#f3f5f9);
+  color:var(--ink,#182330);
+  border:1px solid var(--line,#dbe2eb);
   font-weight:600
 }
 .org-tab[aria-selected=true] {
-  background:#244f63;
+  background:var(--accent,#2468c9);
   color:#fff
 }
 .org-tab-content {
@@ -109,8 +109,8 @@
 .org-empty,.org-message {
   padding:10px 12px;
   border-radius:6px;
-  background:#eef4f7;
-  color:#31495c;
+  background:var(--surface-muted,#f3f5f9);
+  color:var(--muted,#667384);
   margin:0;
   overflow-wrap:anywhere;
   white-space:pre-wrap
@@ -120,12 +120,12 @@
   color:#8a2020
 }
 .org-change {
-  border-top:1px solid #d5dfe6;
+  border-top:1px solid var(--line,#dbe2eb);
   padding-top:8px;
   overflow-wrap:anywhere
 }
 .org-view button:focus-visible,.org-view input:focus-visible,.org-view textarea:focus-visible,.org-view select:focus-visible {
-  outline:3px solid #096b80;
+  outline:3px solid var(--focus,#2468c9);
   outline-offset:3px
 }
 .org-view button:disabled {
@@ -161,8 +161,8 @@
   align-items:end;
   flex-wrap:wrap;
   gap:8px 12px;
-  border:1px solid #d6e2df;
-  background:#f6faf9;
+  border:1px solid var(--line,#dbe2eb);
+  background:var(--surface-muted,#f3f5f9);
   border-radius:8px;
   padding:12px;
   min-width:0
@@ -188,7 +188,7 @@
 }
 .part05 .registry5-help {
   flex-basis:100%;
-  color:#41575e;
+  color:var(--muted,#667384);
   font-size:13px;
   overflow-wrap:anywhere;
   line-height:1.55
@@ -205,7 +205,7 @@
 }
 .part05 .org-list-item,.part05 .org-record,.part05 .ctr-record {
   background:#fff;
-  border-color:#dbe4e2;
+  border-color:var(--line,#dbe2eb);
   border-radius:10px;
   padding:16px
 }
@@ -216,14 +216,14 @@
   min-height:40px
 }
 .part05 .org-view h2:focus-visible,.part05 .ctr-view h2:focus-visible {
-  outline:2px solid #17666c;
+  outline:2px solid var(--focus,#2468c9);
   outline-offset:4px
 }
 .part05 .registry5-filters [disabled] {
   opacity:.66
 }
 .part05 .registry5-filters button:focus-visible {
-  outline:3px solid #17666c;
+  outline:3px solid var(--focus,#2468c9);
   outline-offset:2px
 }
 @media(max-width:700px) {
@@ -279,7 +279,7 @@
   background:var(--white,#fff)
 }
 .registry-table-scroll:focus-visible {
-  outline:2px solid var(--accent,#24727a);
+  outline:2px solid var(--focus,#2468c9);
   outline-offset:3px
 }
 .registry-table {
@@ -342,7 +342,7 @@
   gap:6px
 }
 .registry-table th[aria-sort=ascending] .registry-sort,.registry-table th[aria-sort=descending] .registry-sort {
-  color:var(--accent,#24727a)
+  color:var(--accent,#2468c9)
 }
 .registry-table th[aria-sort=ascending] .registry-sort::after {
   content:'↑';
@@ -364,7 +364,7 @@
   overflow-wrap:anywhere;
   white-space:normal;
   background:transparent;
-  color:var(--accent,#24727a)
+  color:var(--accent,#2468c9)
 }
 .registry-table-status {
   font-weight:600;
@@ -430,9 +430,9 @@
 }
 .registry-view .org-tab[aria-selected=true],.registry-view .ctr-tab[aria-selected=true],.registry-view .access-tab[aria-selected=true],.registry-view .w6-tab[aria-selected=true] {
   background:transparent;
-  color:var(--accent,#24727a);
+  color:var(--accent,#2468c9);
   font-weight:650;
-  border-bottom-color:var(--accent,#24727a)
+  border-bottom-color:var(--accent,#2468c9)
 }
 .registry-view .org-tabs,.registry-view .ctr-tabs,.registry-view .access-tabs,.registry-view .w6-tabs {
   border-bottom:1px solid var(--line,#dce4ec);

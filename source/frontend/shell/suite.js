@@ -130,6 +130,7 @@ function narrowRole7() {
   return !!dash?.part07 && (dash.control9_narrow || dash.finance11_narrow || dash.next12_narrow || ['applicant', 'cc', 'accountant', 'council', 'council_secretary', 'deputy_council', 'director'].includes(dash.role_id))
 }
 function part5Chrome(enabled) {
+  window.GuildPageHelp?.setEnabled(enabled);
   document.body.classList.toggle('part05', typeof Workspace5 !== 'undefined' ? Workspace5.usesLightChrome(enabled, document.body.dataset.mode): !!enabled);
   for (const id of ['workspaceSearch', 'workspaceExit', 'activeRoleHeader', 'workspaceBreadcrumbs']) $(id).hidden = !enabled;
   $('part6NotificationButton').hidden = !(enabled && dash?.part06 && !narrowRole7());
@@ -472,3 +473,9 @@ window.addEventListener('message', e => {
   if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow || !token) return;
   if (e.data?.type === 'guild-module-ready') frame.contentWindow.postMessage({type: 'guild-session', token}, location.origin); else if (e.data?.type === 'guild-navigate' && dash.modules.some(m => m.id === e.data.module)) show('module:' + e.data.module).catch (e => notify(e.message, true))
 });
+
+// Справка работает только в авторизованном современном рабочем пространстве.
+window.GuildPageHelp?.init({getContext: () => {
+  if (!token || !dash?.part05 || !canOpenPart5Section(section)) return null;
+  return {id: section, detail: part5Current?.options.initialId != null};
+}});

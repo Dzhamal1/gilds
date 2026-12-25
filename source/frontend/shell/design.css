@@ -60,6 +60,7 @@ body.part05 {
   --space-6:24px;
   --space-8:32px;
   --control-radius:8px;
+  --control-height:40px;
   --sidebar-width:240px;
   color:var(--ink);
   background:var(--bg);
@@ -344,10 +345,10 @@ body.part05 {
 }
 .part05 header {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(200px,1.3fr) auto;
+  grid-template-columns:minmax(0,1.1fr) minmax(120px,1fr) auto;
   align-items:center;
   gap:24px;
-  min-height:80px;
+  min-height:88px;
   padding:16px 32px;
   background:var(--white);
   border-bottom-color:var(--line)
@@ -360,12 +361,17 @@ body.part05 {
   letter-spacing:-.02em
 }
 .part05 .design-heading {
+  grid-column:1;
+  grid-row:1;
   min-width:0
 }
 .part05 header .eyebrow {
   display:none
 }
 .part05 .w5-header-search {
+  grid-column:2;
+  grid-row:1;
+  width:100%;
   background:#f6f8fb;
   border:1px solid #d5deea;
   border-radius:8px;
@@ -378,7 +384,7 @@ body.part05 {
   border:0;
   background:transparent;
   min-width:0;
-  min-height:40px;
+  min-height:var(--control-height);
   font-size:14px;
   padding:8px 12px
 }
@@ -402,10 +408,12 @@ body.part05 {
 }
 .part05 .header-right {
   display:flex;
+  grid-column:3;
+  grid-row:1;
   align-items:center;
   justify-content:flex-end;
-  gap:12px;
-  flex-wrap:wrap;
+  gap:8px;
+  flex-wrap:nowrap;
   min-width:0
 }
 .part05 #part6NotificationButton {
@@ -448,7 +456,7 @@ body.part05 {
   gap:8px;
   list-style:none;
   padding:8px 10px;
-  min-height:44px;
+  min-height:calc(var(--control-height) + 2px);
   border:1px solid #d4deea;
   border-radius:8px;
   cursor:pointer;
@@ -473,7 +481,10 @@ body.part05 {
   font-size:13px;
   font-weight:600;
   color:var(--ink);
-  overflow-wrap:anywhere
+  max-width:min(16vw,180px);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis
 }
 .part05 .design-profile-actions {
   position:absolute;
@@ -705,9 +716,10 @@ body.part05 {
   line-height:1.5
 }
 /* Header compacts at intermediate widths; the sidebar never hovers over content on desktop. */
-@media (max-width:1080px) {
+@media (max-width:1180px) {
   .part05 header {
     grid-template-columns:minmax(0,1fr) auto;
+    align-content:start;
     gap:12px 16px;
     padding:16px 24px
   }
@@ -808,6 +820,9 @@ body.part05 {
     border:1px solid var(--line);
     border-radius:6px
   }
+  .part05 .design-heading {
+    grid-column:2
+  }
   .part05 header h1 {
     font-size:20px;
     line-height:1.25
@@ -907,7 +922,7 @@ body.part05 {
     display:block
   }
   .part05 .design-profile summary .w5-active-role {
-    max-width:none
+    max-width:min(40vw,180px)
   }
   .part05 .login-brand {
     padding:20px;
@@ -991,5 +1006,152 @@ body.part05 {
 @media (max-width:700px) {
   .part05 .part6-inbox {
     padding:16px
+  }
+}
+
+/* Единая вертикальная сетка рабочих экранов. Поля и кнопки в строке
+   имеют общую нижнюю границу; метки не унаследуют отступ формы входа.
+   Компактные вкладки, кнопки таблиц и многострочные поля сохраняют свои размеры. */
+.part05 .content :is(.org-view,.ctr-view,.access-view,.w6-view,.m7-view,.c7-view,.p8-view,.risk-view,.i8-page,.c9-workspace,.f11-page,.p13-workspace,.ref13-panel) {
+  min-width:0;
+  max-width:100%;
+  gap:var(--space-4);
+}
+.part05 :is(.m7-heading,.c9-heading,.p8-detail-head) {
+  align-items:flex-start;
+  gap:var(--space-3);
+  padding-bottom:var(--space-4);
+}
+.part05 .content :is(.registry-view>h2,.m7-heading h2,.c9-heading h2,.p8-view>h2,.p8-detail-head h2,.f11-page>h2,.c7-view>h2,.i8-page>h2,.ref13-title) {
+  font-size:clamp(20px,2vw,26px);
+  font-weight:650;
+  line-height:1.3;
+  letter-spacing:-.02em;
+  overflow-wrap:anywhere;
+  margin:0;
+}
+.part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.f11-filter,.registry5-filters,.risk-filter,.p8-filter,.ref13-filters) {
+  align-items:end;
+  gap:var(--space-3);
+  min-width:0;
+  max-width:100%;
+}
+.part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.f11-filter,.registry5-filters,.risk-filter,.p8-filter,.ref13-filters) > label {
+  margin:0;
+  gap:var(--space-1);
+  min-width:0;
+  max-width:100%;
+  font-size:13px;
+  font-weight:550;
+  line-height:1.4;
+  color:var(--muted);
+}
+.part05 :is(.c9-filters,.m7-filterbar,.risk-filter,.w6-list-filter) > label {
+  flex:1 1 152px;
+}
+.part05 :is(.c9-filters,.m7-filterbar) > label:first-child {
+  flex:1 1 210px;
+  min-width:0;
+}
+.part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.f11-filter,.registry5-filters,.risk-filter,.p8-filter,.ref13-filters) > :is(input:not([type=checkbox]),select),
+.part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.f11-filter,.registry5-filters,.risk-filter,.p8-filter,.ref13-filters) > label > :is(input:not([type=checkbox]),select),
+.part05 :is(.org-search,.ctr-search,.registry-local-search,.w5-search-form) > :is(input,select) {
+  height:var(--control-height);
+  min-height:var(--control-height);
+  margin:0;
+  padding:8px 12px;
+  font-size:14px;
+  line-height:1.4;
+  min-width:0;
+  max-width:100%;
+}
+.part05 :is(.c9-filters,.m7-filterbar,.risk-filter,.w6-list-filter,.ref13-filters) > input[type=search] {
+  flex:1 1 210px;
+  width:auto;
+  min-width:0;
+}
+.part05 .ref13-filters > select {
+  flex:1 1 172px;
+  width:auto;
+}
+.part05 .ref13-filters > input[type=number] {
+  flex:0 1 105px;
+  width:105px;
+}
+.part05 .ref13-filters > button {
+  flex:0 0 auto;
+}
+.part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.f11-filter,.registry5-filters,.risk-filter,.p8-filter,.ref13-filters,.org-search,.ctr-search,.registry-local-search,.w5-search-form,.w6-toolbar,.c9-actionbar,.m7-actionbar,.org-toolbar,.ctr-toolbar,.access-toolbar,.risk-toolbar,.c7-toolbar,.i8-toolbar,.f11-bar,.p8-actions) > button:not(.linkbutton) {
+  min-height:var(--control-height);
+  padding:8px 14px;
+  line-height:1.4;
+  white-space:normal;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.registry5-filters,.risk-filter,.ref13-filters) > button {
+  flex:0 0 auto;
+}
+/* У документа кнопка создания находится рядом с фильтром, а не над полями. */
+.part05 .w6-toolbar:has(>.w6-list-filter) {
+  align-items:flex-end;
+}
+.part05 :is(.org-toolbar,.ctr-toolbar,.access-toolbar,.c7-toolbar,.i8-toolbar,.f11-bar,.p8-actions,.risk-toolbar,.c9-actionbar,.m7-actionbar) {
+  align-items:center;
+  gap:var(--space-2);
+  min-width:0;
+  max-width:100%;
+}
+.part05 .p8-filter {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));
+}
+.part05 .f11-filter {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));
+}
+/* Табличные заголовки не изменяют ширину при сортировке. */
+.part05 .registry-sort::after {
+  content:'↕';
+  visibility:hidden;
+  flex:0 0 1em;
+  text-align:center;
+}
+.part05 .registry-table th[aria-sort=ascending] .registry-sort::after,
+.part05 .registry-table th[aria-sort=descending] .registry-sort::after {
+  visibility:visible;
+}
+.part05 :is(.registry-table,.ref13-table,.i8-table,.f11-scroll table) {
+  font-size:13px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.part05 :is(.registry-table-scroll,.ref13-scroll,.i8-scroll,.f11-scroll,.tablewrap) {
+  min-width:0;
+  max-width:100%;
+  overflow-x:auto;
+}
+.part05 :is(.w5-period,.w5-period[aria-pressed=true]) {
+  font-weight:600;
+}
+.part05 .header-right>button {
+  flex:0 0 auto;
+  min-height:calc(var(--control-height) + 2px);
+}
+.part05 #part6NotificationButton {
+  min-height:calc(var(--control-height) + 2px);
+}
+@media (max-width:700px) {
+  .part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.risk-filter) > label {
+    flex:1 1 min(100%,132px);
+  }
+  .part05 :is(.c9-filters,.m7-filterbar,.w6-list-filter,.risk-filter,.ref13-filters) > input[type=search] {
+    flex:1 1 100%;
+    width:100%;
+    max-width:none;
+  }
+  .part05 :is(.c9-filters,.m7-filterbar) > label:first-child {
+    flex-basis:100%;
+  }
+  .part05 .header-right>button,.part05 #part6NotificationButton {
+    min-height:36px;
   }
 }

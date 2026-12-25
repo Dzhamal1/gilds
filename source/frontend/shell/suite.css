@@ -1,13 +1,13 @@
 :root {
   color-scheme:light;
-  --nav:#112d42;
-  --nav2:#1a3e56;
-  --ink:#172e3e;
-  --muted:#607486;
-  --bg:#f4f7fa;
-  --line:#dce4ec;
-  --accent:#24727a;
-  --gold:#d8b875;
+  --nav:#14263a;
+  --nav2:#1d344c;
+  --ink:#182330;
+  --muted:#667384;
+  --bg:#f3f5f9;
+  --line:#dbe2eb;
+  --accent:#2468c9;
+  --gold:#a7c7f1;
   --white:#fff;
   font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
 }
@@ -46,7 +46,7 @@ input,select,textarea {
   min-width:0
 }
 input:focus,select:focus,textarea:focus,button:focus-visible {
-  outline:2px solid #278b94;
+  outline:2px solid #2468c9;
   outline-offset:2px
 }
 label {
@@ -88,7 +88,7 @@ small {
   color:white
 }
 .primary:hover {
-  background:#195e65
+  background:#1856ae
 }
 .secondary {
   background:white;
@@ -113,7 +113,7 @@ small {
   min-height:100vh
 }
 .login-brand {
-  background:linear-gradient(145deg,#102c40 15%,#1d4d62 100%);
+  background:linear-gradient(145deg,#14263a 15%,#254a70 100%);
   color:white;
   padding:clamp(32px,8vw,110px);
   display:flex;
@@ -145,7 +145,7 @@ small {
   font-size:13px;
   font-weight:700;
   letter-spacing:.13em;
-  color:#e4c891
+  color:#b8d5fa
 }
 .login-brand h1 {
   font-size:clamp(35px,5vw,62px);
@@ -250,12 +250,12 @@ nav button {
   font-weight:500
 }
 nav button.active {
-  background:#285266;
+  background:#244465;
   color:#fff;
   box-shadow:inset 3px 0 var(--gold)
 }
 nav button:hover {
-  background:#285266
+  background:#244465
 }
 .nav-icon {
   font-size:15px;
@@ -388,7 +388,7 @@ tbody tr:hover {
 }
 .linkbutton {
   background:none;
-  color:#176873;
+  color:#2468c9;
   padding:0;
   font:inherit;
   font-weight:650;
@@ -464,7 +464,7 @@ tbody tr:hover {
   padding:14px 20px;
   max-width:min(440px,90vw);
   border-radius:9px;
-  background:#17394b;
+  background:#14263a;
   color:#fff;
   z-index:10;
   box-shadow:0 4px 18px #0002;
@@ -495,9 +495,9 @@ tbody tr:hover {
   white-space:pre-wrap
 }
 .password-reveal {
-  background:#f0f7f6;
+  background:#f3f6fb;
   padding:14px;
-  border:1px solid #b8d7ce;
+  border:1px solid #cbd7e8;
   border-radius:8px;
   overflow-wrap:anywhere
 }
@@ -544,7 +544,7 @@ pre {
   padding:14px 18px;
   border:1px solid #d5e0e6;
   border-radius:10px;
-  background:#edf4f5;
+  background:#edf3fb;
   line-height:1.5;
   font-size:14px
 }

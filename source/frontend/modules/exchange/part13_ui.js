@@ -1006,7 +1006,7 @@
         listKind = 'jobs';
         return C.idOK(o.initialId) ? openJob(o.initialId): list('jobs', true);
       }
-      if (k === 'assistants13-passports' || k === 'assistants13-settings') return list('passports', true);
+      if (k === 'assistants13-passports') return list('passports', true);
       if (k === 'bulletin13-articles' || k === 'bulletin13-issues') {
         listKind = k === 'bulletin13-articles' ? 'articles': 'issues';
         return C.idOK(o.initialId) ? (listKind === 'articles' ? openArticle(o.initialId): openIssue(o.initialId)): list(listKind, true);

@@ -1,0 +1,54 @@
+/* Небольшая кнопка в шапке; диалог не вмешивается в модульные стили. */
+.part05 #pageHelpButton:not([hidden]) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:40px;
+  min-width:40px;
+  height:40px;
+  padding:0;
+  flex:0 0 40px;
+  color:#344b69;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:8px;
+}
+.part05 #pageHelpButton:hover {
+  background:#edf3fb;
+  color:var(--accent);
+}
+.part05 #pageHelpButton[hidden] {display:none}
+#pageHelpButton:focus-visible,#pageHelpClose:focus-visible {
+  outline:2px solid var(--accent,#245aab);
+  outline-offset:2px;
+}
+#pageHelpDialog {
+  width:min(580px,calc(100vw - 32px));
+  max-width:100%;
+  max-height:calc(100dvh - 32px);
+  padding:24px;
+  overflow:auto;
+  color:var(--ink,#18324c);
+  background:#fff;
+  box-sizing:border-box;
+}
+#pageHelpDialog .page-help-heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:16px;
+}
+#pageHelpDialog h2 {margin:0;font-size:20px;line-height:1.35;overflow-wrap:anywhere}
+#pageHelpClose {flex-shrink:0;min-height:36px}
+#pageHelpBody {font-size:14px;line-height:1.6}
+#pageHelpBody h3 {font-size:15px;margin:18px 0 6px}
+#pageHelpBody p {margin:0 0 12px}
+#pageHelpBody ol {margin:0 0 12px;padding-left:22px}
+#pageHelpBody li+li {margin-top:5px}
+#pageHelpBody p:last-child {color:var(--muted,#53657a);margin:18px 0 0;font-size:13px}
+@media (max-width:700px) {
+  .part05 #pageHelpButton:not([hidden]) {width:36px;min-width:36px;height:36px;flex-basis:36px}
+  #pageHelpDialog {padding:18px}
+  #pageHelpDialog h2 {font-size:18px}
+}

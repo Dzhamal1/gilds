@@ -44,6 +44,27 @@ const known = JSON.parse(vm.runInContext("JSON.stringify([...PART5_BASE_SECTIONS
 assert.equal(new Set(known).size, known.length, 'duplicate route');
 const menu = categories.flatMap(([, ids]) => ids);
 assert.equal(menu.length, new Set(menu).size, 'duplicate menu item');
+assert.ok(menu.includes('assistants13-passports'), 'canonical assistant catalogue');
+assert.ok(menu.includes('assistants13-jobs'), 'assistant drafts remain a separate workflow');
+assert.ok(!menu.includes('assistants13-settings'), 'settings are already on the assistant catalogue; no duplicate page');
+assert.ok(!context.window.GuildSectionCatalog.registryIds.includes('assistants13-settings'), 'no duplicate dashboard registry');
+// A stale internal request from the old President menu may reach canonical
+// navigation, but only through the usual current permission and dirty check.
+vm.runInContext(`
+  var dash = {part13: true, role_id: 'president'};
+  var part5Sections = new Set(['assistants13-passports']);
+  var reachedGuard = false;
+  function notify() {}
+  function guardDirty() { reachedGuard = true; return false; }
+  showPart5('assistants13-settings');
+`, context);
+assert.equal(vm.runInContext('reachedGuard', context), true, 'old President navigation maps to the canonical page');
+vm.runInContext("reachedGuard=false; dash.role_id='member'; showPart5('assistants13-settings')", context);
+assert.equal(vm.runInContext('reachedGuard', context), false, 'old President navigation does not become an extra member route');
+vm.runInContext("dash.role_id='president'; part5Sections.clear(); showPart5('assistants13-settings')", context);
+assert.equal(vm.runInContext('reachedGuard', context), false, 'alias still requires current canonical permission');
+
+
 assert.deepEqual([...menu].sort(), [...known].sort(), 'menu and route inventory differ');
 assert.deepEqual(Object.keys(titles).sort(), [...known].sort(), 'title inventory differs');
 assert.deepEqual([...context.window.GuildSectionCatalog.registryIds].sort(), known.filter(id=>!['dashboard','search'].includes(id)).sort(), 'dashboard catalogue inventory differs');
