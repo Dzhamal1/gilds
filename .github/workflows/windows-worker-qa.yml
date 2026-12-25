@@ -48,8 +48,15 @@ jobs:
           $status | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List
           if (-not ($status.AMServiceEnabled -and $status.AntivirusEnabled -and $status.RealTimeProtectionEnabled)) { throw 'Defender protection is not enabled on this hosted runner' }
           $start = Get-Date
-          Start-MpScan -ScanType CustomScan -ScanPath $zip
-          $completed = @(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1001;StartTime=$start} -ErrorAction SilentlyContinue)
+          $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
+          if (-not (Test-Path -LiteralPath $scanner)) { throw 'Defender command-line scanner unavailable' }
+          & $scanner -Scan -ScanType 3 -File $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Defender scan returned a nonzero exit code' }
+          $completed = @()
+          for ($i=0; $i -lt 24 -and -not $completed; $i++) {
+            $completed = @(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1001;StartTime=$start} -ErrorAction SilentlyContinue)
+            if (-not $completed) { Start-Sleep -Seconds 5 }
+          }
           $completed | Select-Object -First 1 TimeCreated,Id,Message | Format-List
           if (-not $completed) { throw 'No completed scan event observed' }
           $detections = @(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1116;StartTime=$start} -ErrorAction SilentlyContinue)
