@@ -50,8 +50,18 @@ jobs:
           $start = Get-Date
           $scanner = Join-Path $env:ProgramFiles 'Windows Defender/MpCmdRun.exe'
           if (-not (Test-Path -LiteralPath $scanner)) { throw 'Defender command-line scanner unavailable' }
-          & $scanner -Scan -ScanType 3 -File $zip
-          if ($LASTEXITCODE -ne 0) { throw 'Defender scan returned a nonzero exit code' }
+          # Runner temp may be excluded by its preset configuration.
+          # Scan the exact unchanged bytes in the disposable VM's Downloads.
+          $scanDir = Join-Path $env:USERPROFILE 'Downloads/gilds-qa-scan'
+          New-Item -ItemType Directory -Path $scanDir -Force | Out-Null
+          $scanZip = Join-Path $scanDir 'gilds-worker-windows.zip'
+          Copy-Item -LiteralPath $zip -Destination $scanZip
+          if ((Get-FileHash -LiteralPath $scanZip -Algorithm SHA256).Hash -ine '4c351033ebe0c73f5db621e007f379ec557d42006870e276b6e002fded0b7c30') { throw 'Scan copy differs' }
+          $scanResult = & $scanner -Scan -ScanType 3 -File $scanZip 2>&1
+          $code = $LASTEXITCODE
+          $scanResult | Write-Host
+          if ($code -ne 0 -or ($scanResult -join ' ') -match '(?i)skipped|not scanned|excluded') { throw 'Defender did not complete actual scan' }
+          if (-not (Test-Path -LiteralPath $scanZip) -or (Get-FileHash -LiteralPath $scanZip -Algorithm SHA256).Hash -ine '4c351033ebe0c73f5db621e007f379ec557d42006870e276b6e002fded0b7c30') { throw 'Scan copy removed or changed' }
           $completed = @()
           for ($i=0; $i -lt 24 -and -not $completed; $i++) {
             $completed = @(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1001;StartTime=$start} -ErrorAction SilentlyContinue)
