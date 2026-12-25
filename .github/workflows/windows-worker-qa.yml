@@ -37,7 +37,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $zip = Join-Path $env:RUNNER_TEMP 'gilds-worker-windows.zip'
           if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine '4c351033ebe0c73f5db621e007f379ec557d42006870e276b6e002fded0b7c30') { throw 'Archive bytes differ' }
+          # Only strengthen protection on this disposable hosted test VM.
+          # If the provider policy blocks this, fail without scanning or changing files.
           $status = Get-MpComputerStatus
+          if ($status.AMServiceEnabled -and $status.AntivirusEnabled -and -not $status.RealTimeProtectionEnabled) {
+            Set-MpPreference -DisableRealtimeMonitoring $false
+            Start-Sleep -Seconds 5
+            $status = Get-MpComputerStatus
+          }
           $status | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List
           if (-not ($status.AMServiceEnabled -and $status.AntivirusEnabled -and $status.RealTimeProtectionEnabled)) { throw 'Defender protection is not enabled on this hosted runner' }
           $start = Get-Date
