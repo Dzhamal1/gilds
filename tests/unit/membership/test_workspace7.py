@@ -24,6 +24,15 @@ class Workspace7Tests(unittest.TestCase):
   self.assertEqual(self.data('Президент')['registries'][-3]['count'],2)
  def test_member_cabinet_and_no_other_candidate(self):
   d=self.data('Член А');regs={r['section']:r['count'] for r in d['registries']};self.assertEqual(regs['cabinet7'],1);self.assertEqual(regs['membership7'],0);self.assertEqual(regs['selfcontrol7'],1)
+ def test_dashboard_create_capability_matches_authority(self):
+  import membership7_access as policy
+  for label,u in self.users.items():
+   d=self.data(label);a=self.data(label,'/api/workspace5/analytics',{'period':['7']})['snapshot']
+   with app.connect() as c: expected=bool(policy.can_create_case(c,u) and any(x['section']=='membership7' for x in d['registries']))
+   self.assertEqual(d.get('membership_can_create',False),expected,label)
+   self.assertEqual(a.get('membership_can_create',False),expected,label)
+  self.assertTrue(self.data('Кандидат А')['membership_can_create'])
+  self.assertFalse(self.data('Президент')['membership_can_create'])
  def test_old_mode_not_adding_new_sections(self):
   os.environ.pop('GUILD_PART07');d=self.data('Президент');self.assertNotIn('part07',d);self.assertNotIn('membership7',{r['section'] for r in d['registries']})
 

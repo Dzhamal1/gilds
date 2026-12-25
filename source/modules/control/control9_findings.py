@@ -201,6 +201,7 @@ def source_rows(c,r,verify=False):
 def create(c,u,d,p):
     doc.exact(d,{'inspection_id','norm','subject_key','description','source','deadline','measures','reason'});ctx=inspection(c,u,d['inspection_id'],'finding_create',p)
     if u['role']!='cc':fail(403,'Только назначенный проверяющий КК')
+    if ctx.get('state') in {'cancelled','closed'}:fail(409,'Нельзя создать замечание для отменённой или закрытой проверки')
     doc.exact(d['norm'],{'document','clause'});nd=text(d['norm']['document'],'документ',500);nc=text(d['norm']['clause'],'пункт',160);nk=j([normalized(nd),normalized(nc)])
     subject=text(d['subject_key'],'устойчивый ключ предмета',300);sn=normalized(subject);description=text(d['description'],'описание',4000);deadline=doc.date(d['deadline']);reason=text(d['reason'],'основание',2000)
     measures=d['measures']

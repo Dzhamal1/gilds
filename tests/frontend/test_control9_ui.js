@@ -12,4 +12,51 @@ async function stale(){let root=new Node('main'),resolve,active=true;const old=w
 async function schedule(){let root=new Node('main'),posts=[];const d={id:6,year:2027,procedure:'camera',version:3,state:'draft',rows:[{id:4,org_id:5,coverage:'due',category:6,duration_minutes:120,inspector:'cc1'}],load_exceptions:[],shifts:[],votes:[],capabilities:{place_row:true}};await window.Control9ScheduleUI.render(root,{section:'control9-plans',role:'kau',initialId:6,api:async(path,method,body)=>{if(method==='POST'){posts.push(body);return {...d,version:4,capabilities:{}};}return d;}});assert.equal(btn(root,'approve'),undefined);await click(btn(root,'place_row'));let f=form(root,'place_row');fill(f,{row_id:4,inspector:'cc1',start:'2027-01-05T09:00',end:'2027-01-05T11:00',alternatives:'Альтернативы',reason:'Учебный проект'});await f.fire('submit');assert.equal(posts[0].row_id,4);assert.equal(posts[0].start,'2027-01-05T09:00:00+00:00');assert.equal(posts[0].alternatives,'Альтернативы');const no=new Node('main');await window.Control9ScheduleUI.render(no,{section:'control9-profiles',role:'kau',api:async()=>({items:[],total:0,can_create:false})});assert.equal(btn(no,'create'),undefined);}
 async function inspectionEvidence(){let root=new Node('main'),posts=[];const d={id:4,org_id:5,version:6,state:'in_progress',procedure:'camera',checklist:[{id:'q1',norm:'Норма 1',question:'Проверить'}],answers:{},evidence:[{id:7,item_id:'q1',name:'proof.txt'}],group:[],capabilities:{answers:true,notice_approve:true},notice:{state:'delivered_local'}};await window.Control9ScheduleUI.render(root,{section:'control9-inspections',role:'cc',initialId:4,api:async(path,method,body)=>{if(method==='POST'){posts.push(body);return {...d,version:7,capabilities:{}};}return d;}});assert.equal(btn(root,'notice_approve'),undefined);await click(btn(root,'answers'));let f=form(root,'answers');fill(f,{answer_state_q1:'confirmed_fact',answer_reason_q1:'Учебный факт',answer_evidence_q1:'Проверено',reason:'Ответы'});field(f,'evidence_ids_q1').checked=true;await f.fire('submit');assert.deepEqual(posts[0],{action:'answers',version:6,reason:'Ответы',answers:{q1:{state:'confirmed_fact',reason:'Учебный факт',evidence:'Проверено',evidence_ids:[7]}}});let r=new Node('main');await window.Control9ScheduleUI.render(r,{section:'control9-inspections',role:'cc',initialId:4,api:async(path,method,body)=>{if(method==='POST'){posts.push(body);return {...d,capabilities:{}};}return {...d,state:'preparing',notice:null,capabilities:{notice_prepare:true}};}});await click(btn(r,'notice_prepare'));f=form(r,'notice_prepare');fill(f,{reference:'Уведомление',recipient_login:'demo-member',reason:'Основание'});await f.fire('submit');assert.equal(posts[1].recipient_login,'demo-member');assert.equal(posts[1].reference,'Уведомление');}
 async function exactChecklistSource(){let root=new Node('main'),posts=[];const inspection={id:4,org_id:5,version:6,state:'completed',answers:{q1:{state:'confirmed_fact',evidence_ids:[7]},q2:{state:'not_confirmed',evidence_ids:[8]},q3:{state:'confirmed_fact',evidence_ids:[]}},capabilities:{finding_create:true}};await window.Control9FindingsUI.render(root,{section:'control9-findings',role:'cc',orgId:4,api:async(path,method,body)=>{if(method==='POST'){posts.push(body);return finding;}if(path.includes('schedule/inspections/4'))return inspection;return {items:[],total:0};}});await click(btn(root,'create'));let f=form(root,'create');assert.ok(f);fill(f,{norm_document:'Норма',norm_clause:'1',subject_key:'Пункт',description:'Факт',deadline:'2027-01-01',measures:'Мера'});await f.fire('submit');assert.equal(posts[0].source.item_id,'q1');}
-(async()=>{await findings();await acts();await stale();await schedule();await inspectionEvidence();await exactChecklistSource();console.log('Control9 UI DOM tests passed (not actual browser)');})().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function quickInspectionActions(){
+  const inspection={id:4,org_id:5,version:6,state:'completed',procedure:'camera',checklist:[],answers:{q1:{state:'confirmed_fact',evidence_ids:[7]}},group:[],capabilities:{finding_read:true,act_read:true,finding_create:true,act_create:true}};
+  const root=new Node('main'),nav=[],calls=[],posts=[];
+  const opts={role:'cc',navigate:(...args)=>nav.push(args),api:async(path,method,body)=>{
+    calls.push(path);
+    if(method==='POST'){posts.push({path,body});return path.endsWith('findings')?finding:act;}
+    if(path==='/api/control9/schedule/inspections/4') return inspection;
+    if(path==='/api/control9/acts/inspections/4')return {program:{inspection_version:6},findings:[]};
+    return {items:[],total:0};
+  }};
+  await window.Control9ScheduleUI.render(root,{...opts,section:'control9-inspections',initialId:4});
+  await click(btn(root,'open-findings'));await click(btn(root,'create-finding'));await click(btn(root,'open-acts'));await click(btn(root,'create-act'));
+  assert.deepEqual(nav,[['control9-findings',undefined,4],['control9-findings',undefined,4,'new-for-inspection'],['control9-acts',undefined,4],['control9-acts',undefined,4,'new-for-inspection']]);assert.equal(posts.length,0);
+  calls.length=0;await window.Control9FindingsUI.render(root,{...opts,section:'control9-findings',orgId:4,initialFilter:'new-for-inspection'});
+  let f=form(root,'create');assert.ok(f);assert.equal(field(f,'inspection_id').value,'4');assert.deepEqual(calls,['/api/control9/schedule/inspections/4']);assert.equal(posts.length,0);
+  fill(f,{norm_document:'Норма',norm_clause:'1',subject_key:'Пункт',description:'Факт',deadline:'2027-01-01',measures:'Мера',reason:'Учебное основание'});
+  await f.fire('submit');assert.equal(posts[0].body.inspection_id,4);assert.deepEqual(posts[0].body.source,{type:'inspection',id:4,version:6,item_id:'q1'});
+  calls.length=0;await window.Control9ActsUI.render(root,{...opts,section:'control9-acts',orgId:4,initialFilter:'new-for-inspection'});
+  f=form(root,'create');assert.ok(f);assert.equal(field(f,'inspection_id').value,'4');assert.deepEqual(calls,['/api/control9/schedule/inspections/4','/api/control9/acts/inspections/4']);assert.equal(posts.length,1);
+  field(f,'result').value='Несохранённый итог';const cancel=find(f,x=>x.tagName==='button'&&x.textContent==='Отмена');
+  window.confirm=()=>false;await click(cancel);assert.ok(form(root,'create'));window.confirm=()=>true;await click(cancel);assert.equal(form(root,'create'),undefined);assert.equal(posts.length,1);assert.match(calls.at(-1),/inspections\/4|inspection_id=4/);
+  await window.Control9ActsUI.render(root,{...opts,section:'control9-acts',orgId:4,initialFilter:'new-for-inspection'});
+  f=form(root,'create');fill(f,{analysis_risks:'Учебный риск',analysis_dynamics:'Динамика',analysis_contracts:'Договоры',analysis_forecast:'Прогноз',analysis_recommendations:'Меры',result:'Итог',place:'Место',reason:'Основание'});
+  await f.fire('submit');assert.equal(posts[1].path,'/api/control9/acts');assert.equal(posts[1].body.inspection_id,4);assert.equal(posts[1].body.inspection_version,6);assert.deepEqual(posts[1].body.finding_ids,[]);
+  // Несохранённое действие на другом табе нельзя скрыть прямым переходом.
+  await window.Control9ScheduleUI.render(root,{...opts,section:'control9-inspections',initialId:4,api:async()=>({...inspection,state:'in_progress',capabilities:{...inspection.capabilities,answers:true}})});
+  await click(btn(root,'answers'));f=form(root,'answers');field(f,'reason').value='Несохранённое основание';
+  window.confirm=()=>false;const count=nav.length;await click(btn(root,'create-finding'));assert.equal(nav.length,count);assert.ok(form(root,'answers'));window.confirm=()=>true;
+  const closed={...inspection,state:'cancelled'},wrong={...inspection,id:9},revoked={...inspection,capabilities:{finding_read:true,act_read:true}};
+  for(const [role,record] of [['cc',closed],['cc',wrong],['cc',revoked],['president',inspection],['member',inspection]]){
+    const changed={...opts,role,api:async(path,method)=>{assert.notEqual(method,'POST');if(path==='/api/control9/schedule/inspections/4')return record;return {items:[],total:0};}};
+    await window.Control9FindingsUI.render(root,{...changed,section:'control9-findings',orgId:4,initialFilter:'new-for-inspection'});assert.equal(form(root,'create'),undefined);
+    await window.Control9ActsUI.render(root,{...changed,section:'control9-acts',orgId:4,initialFilter:'new-for-inspection'});assert.equal(form(root,'create'),undefined);
+  }
+  await window.Control9ScheduleUI.render(root,{...opts,section:'control9-inspections',initialId:4,api:async()=>revoked});
+  assert.ok(btn(root,'open-findings'));assert.ok(btn(root,'open-acts'));assert.equal(btn(root,'create-finding'),undefined);assert.equal(btn(root,'create-act'),undefined);
+  await window.Control9ScheduleUI.render(root,{...opts,section:'control9-inspections',initialId:4,api:async()=>closed});
+  assert.equal(btn(root,'create-finding'),undefined);assert.equal(btn(root,'create-act'),undefined);
+  const hidden={status:404};await window.Control9FindingsUI.render(root,{...opts,section:'control9-findings',orgId:4,initialFilter:'new-for-inspection',api:async()=>{throw hidden;}});
+  assert.equal(form(root,'create'),undefined);assert.match(root.textContent,/недоступна/);
+  // Ответ прежней роли не может открыть форму в новой сессии.
+  let resolve;const previous=window.Control9FindingsUI.render(root,{...opts,section:'control9-findings',orgId:4,initialFilter:'new-for-inspection',api:()=>new Promise(r=>resolve=r)});
+  await window.Control9FindingsUI.render(root,{...opts,role:'president',section:'control9-findings',api:async()=>({items:[],total:0})});resolve(inspection);await previous;assert.equal(form(root,'create'),undefined);
+
+}
+
+(async()=>{await quickInspectionActions();await findings();await acts();await stale();await schedule();await inspectionEvidence();await exactChecklistSource();console.log('Control9 UI DOM tests passed (not actual browser)');})().catch(e=>{console.error(e);process.exitCode=1;});

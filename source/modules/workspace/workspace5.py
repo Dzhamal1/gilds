@@ -77,7 +77,7 @@ def bucket(label,value,filter=None):
 def count_by(items,fn,states):
     return {s:sum(fn(item)==s for item in items) for s in states}
 
-def dashboard(c,u):
+def dashboard(c,u,full_actions=False):
     is7=os.environ.get('GUILD_PART07')=='1'
     if is7:
         import workspace7
@@ -94,6 +94,8 @@ def dashboard(c,u):
                 import workspace8
                 workspace8.append(c,u,result,today())
             if workspace_next.p9() or workspace_next.p11():workspace_next.append(c,u,result,today())
+            import employee_actions
+            employee_actions.attach(c,u,result,today(),full_actions)
             return result
         finally:c.execute('RELEASE workspace7_snapshot')
     c.execute('SAVEPOINT workspace5_snapshot')
@@ -225,22 +227,52 @@ def append_part6(c,u,out,at,lists=None):
     out['notes'].append('Документы и поручения: учебная регистрация, утверждение и только локальная имитация отправки; не юридическая подпись.')
 
 def search(c,u,q):
+    # Доступность разделов определяется той же политикой, что рабочее меню.
+    # Не вызываем dashboard/refresh уведомлений: поиск не меняет данные.
+    import workspace_search as es
     q=q.strip().casefold()
-    if not q:return {'items':[],'total':0}
-    result=[]
-    for section in SECTIONS:
-        for _,item in projected(c,u,section):
-            d=data_of(item);explicit=[item['title']]+[str(d[k]) for k in SEARCH_FIELDS[section] if k in d and d[k] is not None and type(d[k]) in (str,int,float)]
-            if not any(q in str(v).casefold() for v in explicit):continue
-            subtitle=' · '.join(str(d[k]) for k in SEARCH_FIELDS[section] if k in d and d[k] not in (None,'') and type(d[k]) in (str,int,float))
-            result.append({'section':section,'id':item['id'],'title':item['title'],'subtitle':subtitle or f'Карточка №{item["id"]}'})
-    if os.environ.get('GUILD_PART06')=='1':
-        import documents6
-        code,d=documents6.get(c,u,'/api/documents6',{'q':[q]})
-        if code!=200:raise org.Reject(code,d.get('error','Поиск недоступен'))
-        for item in d.get('items',[]):
-            result.append({'section':'documents6','id':item['id'],'title':item.get('title') or f'Документ №{item["id"]}','subtitle':item.get('number') or ''})
-    return {'items':result,'total':len(result)}
+    if not q:return {'items':[],'total':0,'total_exact':True,'partial':False,'sections':[],'limit':es.RESULT_LIMIT}
+    # Та же эффективная конфигурация и флаги, что в центральном HTTP-слое.
+    import suite,workspace7,workspace_next,next12_integration
+    modes=suite.current_modes()
+    active7=modes[7]
+    narrow7=active7 and u['role'] in workspace7.NARROW
+    narrow_control=workspace_next.control_only(c,u)
+    narrow_finance=workspace_next.finance_only(c,u)
+    narrow_new=next12_integration.narrow(c,u)
+    restricted_next=narrow_control or narrow_finance or narrow_new
+    narrow=narrow7 or restricted_next
+    result=[];covered=[];visible=set();count=0
+    if not narrow:
+        for section in SECTIONS:
+            rows=projected(c,u,section)
+            if not section_available(c,u,section,rows):continue
+            covered.append(section)
+            for _,item in rows:
+                d=data_of(item);explicit=[item['title']]+[str(d[k]) for k in SEARCH_FIELDS[section] if k in d and d[k] is not None and type(d[k]) in (str,int,float)]
+                if not any(q in str(v).casefold() for v in explicit):continue
+                subtitle=' · '.join(str(d[k]) for k in SEARCH_FIELDS[section] if k in d and d[k] not in (None,'') and type(d[k]) in (str,int,float))
+                count+=1
+                if len(result)<es.RESULT_LIMIT:result.append({'section':section,'id':item['id'],'title':item['title'],'subtitle':subtitle or f'Карточка №{item["id"]}'})
+        if os.environ.get('GUILD_PART06')=='1':
+            visible.update(('documents6','tasks6'))
+    if active7:
+        # Используем существующие scoped GET для профильных меню, не SQL бизнес-таблиц.
+        snapshot=workspace7.empty(u,today())
+        if not restricted_next:workspace7.append(c,u,snapshot,today())
+        if os.environ.get('GUILD_PART08')=='1' and not restricted_next:
+            import workspace8
+            workspace8.append(c,u,snapshot,today())
+        if workspace_next.p9() or workspace_next.p11():workspace_next.append(c,u,snapshot,today())
+        visible.update(r['section'] for r in snapshot['registries'])
+    if narrow:
+        visible=es.narrow_visible(c,u,visible,modes,narrow7,narrow_control,narrow_finance,narrow_new)
+    extra,extra_count,scan_partial,sections=es.extended_search(c,u,q,visible)
+    result.extend(extra[:es.RESULT_LIMIT-len(result)]);covered.extend(sections)
+    count+=extra_count
+    # total — число совпадений в проверенных разрешённых проекциях,
+    # не количество возвращённых карточек и не общий объём скрытого реестра.
+    return {'items':result,'total':count,'total_exact':not scan_partial,'partial':scan_partial or count>len(result),'sections':covered,'limit':es.RESULT_LIMIT}
 
 def organization_summary(c,u,id):
     r=org.row(c,u,id);d=org.detail(c,u,r);role=u['role']
@@ -261,7 +293,9 @@ def organization_summary(c,u,id):
     notes=['Только доступные карточки, поля и связанные записи. Неизвестные данные не считаются нарушением.', 'Количество документов означает доступные файлы; правила обязательной комплектности пока не реализованы.']
     if data.get('dues')==[]:notes.append('Нет доступных записей о взносах; отсутствие записи не означает нулевой долг.')
     if data.get('nrs')==[]:notes.append('Нет доступных записей НРС; это не доказывает отсутствие специалистов.')
-    return {'organization':item_ref(d,'organizations'),'contracts':contract_rows,'objects':object_rows,'facts':{'dues':data['dues'] if isinstance(data.get('dues'),list) else None,'nrs':data['nrs'] if isinstance(data.get('nrs'),list) else None,'documents':{'count':docs} if docs is not None else None},'pending_requests':pending,'missing_fields':missing_org(d),'notes':notes}
+    from organization360 import related
+    related_groups=related(c,u,id,{x['id'] for x in contract_rows},{x['id'] for x in object_rows})
+    return {'organization':item_ref(d,'organizations'),'contracts':contract_rows,'objects':object_rows,'related':related_groups,'facts':{'dues':data['dues'] if isinstance(data.get('dues'),list) else None,'nrs':data['nrs'] if isinstance(data.get('nrs'),list) else None,'documents':{'count':docs} if docs is not None else None},'pending_requests':pending,'missing_fields':missing_org(d),'notes':notes}
 
 def get(c,u,path,query):
     if not isinstance(path,str) or not path.startswith(BASE):return None
@@ -274,6 +308,12 @@ def get(c,u,path,query):
         if tail=='dashboard':
             if query:raise ValueError('Некорректный запрос')
             return 200,dashboard(c,u)
+        if tail=='actions':
+            import employee_actions
+            if not employee_actions.enabled():org.fail(404,'Раздел недоступен')
+            if query:raise ValueError('Некорректный запрос')
+            d=dashboard(c,u,full_actions=True)
+            return 200,{'items':d['action_items'],'total':d['action_count'],'as_of':d['as_of']}
         if tail=='search':
             if set(query)-{'q'}:raise ValueError('Некорректный запрос')
             values=query.get('q',[''])

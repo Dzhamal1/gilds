@@ -78,6 +78,10 @@
     return a;
   };
   const cap = (o, k) => Array.isArray(o?.capabilities) ? o.capabilities.includes(k): o?.capabilities?.[k] === true;
+  // Прямые формы не подменяют проверку полномочий. Завершение проверки — условие создания акта;
+  // отменённая проверка не является основанием для новой записи.
+  const canCreateForInspection = (d, role, key) => idOK(d?.id) && !['cancelled', 'closed'].includes(d.state) &&
+    (key === 'finding_create' ? role === 'cc': key === 'act_create' && ['cc', 'kau'].includes(role) && d.state === 'completed') && cap(d, key);
   function section(title, sub) {
     const p = h('section', null, 'c9-section');
     p.append(h('h3', title));
@@ -89,8 +93,8 @@
     for (const [k, l, f] of keys) if (own(data, k)) add(n, h('dt', l), h('dd', (f || display)(data[k])));
     return n;
   }
-  function table(rows, defs, name, open, total) {
-    if (window.RegistryTable) return window.RegistryTable.table(Array.isArray(rows) ? rows: [], defs, {name, open, total, format: display, empty: 'Нет доступных записей.'});
+  function table(rows, defs, name, open, total, memory = {}) {
+    if (window.RegistryTable) return window.RegistryTable.table(Array.isArray(rows) ? rows: [], defs, {name, open, total, format: display, empty: 'Нет доступных записей.', ...memory});
     const w = h('div', null, 'registry-table-scroll'), t = h('table', null, 'registry-table'), th = h('thead'), r = h('tr'), tb = h('tbody');
     t.setAttribute('aria-label', name);
     for (const col of defs) {
@@ -210,13 +214,15 @@
     const root = h('section', null, 'c9-workspace registry-view');
     container.replaceChildren(root);
     const role = typeof o.role === 'object' ? o.role.id: o.role;
+    const tableView = window.RegistryTable?.view?.(o, (o.section || spec.base) + ':' + (idOK(o.orgId) ? Number(o.orgId): 'all'));
+    const defaultList = {offset: 0, state: '', q: '', inspection_id: idOK(o.orgId) ? Number(o.orgId): null};
     let seq = 0,
       interaction = 0,
       watched = null,
       baseline = new Map(),
       busy = false,
       detail = null,
-      listState = {offset: 0, state: '', q: '', inspection_id: idOK(o.orgId) ? Number(o.orgId): null};
+      listState = tableView ? (tableView.list ??= defaultList): defaultList;
     if (spec.states?.includes(o.initialFilter)) listState.state = o.initialFilter;
     const live = () => mounts.get(container) === generation && root.isConnected !== false && container.isConnected !== false && (!o.isActive || o.isActive());
     const active = (n, i = null) => live() && seq === n && (i === null || interaction === i);
@@ -303,6 +309,10 @@
         if (spec.inspectionFilter && listState.inspection_id) q.set('inspection_id', String(listState.inspection_id));
         const d = await o.api(spec.base + '?' + q.toString(), 'GET');
         if (!active(n)) return;
+        if (Number.isSafeInteger(d.total) && listState.offset > 0 && listState.offset >= d.total) {
+          listState.offset = Math.max(0, Math.floor((d.total - 1) / 25) * 25);
+          return list(false);
+        }
         const [head, t] = header(spec.title, spec.subtitle || 'Учебный контур · только разрешённые записи');
         const filters = h('form', null, 'c9-filters');
         if (spec.search) {
@@ -349,7 +359,7 @@
         );
         pager.children[1].disabled = listState.offset === 0;
         pager.children[2].disabled = listState.offset + rows.length >= d.total || !rows.length;
-        root.replaceChildren(head, filters, table(rows, spec.columns, state.options.section || spec.title, row => open(row.id), d.total), pager);
+        root.replaceChildren(head, filters, table(rows, spec.columns, state.options.section || spec.title, row => open(row.id), d.total, {view: tableView, selection: [listState.q, listState.state, listState.inspection_id, listState.offset]}), pager);
         if (spec.listExtra) await spec.listExtra(state, root, head, d, n);
         if (active(n)) t.focus();
       } catch (e) {
@@ -420,6 +430,7 @@
         return action(d, a, editorMount, chosen);
       }
       for (const [a, label] of Object.entries(spec.actions || {})) if (cap(d, a) && (!spec.roleAction || spec.roleAction(role, a)) && (!spec.actionVisible || spec.actionVisible(d, a))) actionbar.append(btn(label, () => go(a), 'secondary', a));
+      spec.quickActions?.(state, d, actionbar);
       if (!actionbar.children.length) actionbar.append(h('span', 'Нет доступных действий на этом этапе', 'c9-help'));
       names.forEach((name, i) => {
         const b = btn(name, () => show(name), 'c9-tab');
@@ -453,11 +464,12 @@
         }
       }
     }
-    function finish(ed, body, url, preferred) {
+    function finish(ed, body, url, preferred, cancel = null) {
       const save = h('button', 'Сохранить действие', 'primary');
       save.type = 'submit';
       ed.f.append(save, btn('Отмена', () => {
         if (guard({clear: true})) {
+          if (cancel) return cancel();
           ed.f.parentNode?.replaceChildren();
           clear();
         }
@@ -514,7 +526,7 @@
         const build = await spec.createForm(state, context, ed);
         if (!active(n, i)) return;
         const reason = ed.field('reason', 'Основание', 'textarea', '', true);
-        finish(ed, async() => ({...await build(), reason: reason.value.trim()}), spec.base, null);
+        finish(ed, async() => ({...await build(), reason: reason.value.trim()}), spec.base, null, o.initialFilter === 'new-for-inspection' && spec.inspectionCreateCapability ? () => list(false): null);
       } catch (e) {
         if (active(n, i)) failure(e);
       }
@@ -545,7 +557,27 @@
     }
     state.finish = finish;
     state.failure = failure;
-    return {state, run: () => idOK(o.initialId) ? open(Number(o.initialId)): list(true)};
+    async function run() {
+      if (idOK(o.initialId)) return open(Number(o.initialId));
+      if (o.initialFilter !== 'new-for-inspection' || !spec.inspectionCreateCapability) return list(true);
+      const n = ++seq;
+      const id = Number(o.orgId);
+      listState.inspection_id = idOK(id) ? id: null;
+      listState.offset = 0;
+      root.replaceChildren(msg('Проверка полномочий…'));
+      try {
+        if (!idOK(id)) throw Object.assign(Error('Проверка недоступна.'), {status: 404});
+        const d = await o.api('/api/control9/schedule/inspections/' + id, 'GET');
+        if (!active(n)) return;
+        if (Number(d?.id) !== id || !canCreateForInspection(d, role, spec.inspectionCreateCapability))
+          throw Object.assign(Error('Создание для этой проверки недоступно.'), {status: 403});
+        // Используем только проверенный контекст этой проверки, без выбора других записей.
+        return create([d]);
+      } catch (e) {
+        if (active(n)) failure(e);
+      }
+    }
+    return {state, run};
   }
   window.Control9UI = Object.freeze({
     h,
@@ -558,6 +590,7 @@
     msg,
     btn,
     cap,
+    canCreateForInspection,
     section,
     info,
     table,
@@ -787,6 +820,17 @@
       ['История', p => hist(p, d)]
     ];
   }
+  function inspectionQuickActions(s, d, bar) {
+    if (s.role === 'member') {
+      bar.append(btn('Мои акты этой проверки', () => s.nav('control9-acts', undefined, d.id), 'secondary', 'open-acts'));
+      return;
+    }
+    if (s.role === 'uit') return;
+    if (cap(d, 'finding_read') || cap(d, 'finding_create')) bar.append(btn('Связанные замечания', () => s.nav('control9-findings', undefined, d.id), 'secondary', 'open-findings'));
+    if (C.canCreateForInspection(d, s.role, 'finding_create')) bar.append(btn('Создать замечание', () => s.nav('control9-findings', undefined, d.id, 'new-for-inspection'), 'secondary', 'create-finding'));
+    if (cap(d, 'act_read') || cap(d, 'act_create')) bar.append(btn('Связанные акты', () => s.nav('control9-acts', undefined, d.id), 'secondary', 'open-acts'));
+    if (C.canCreateForInspection(d, s.role, 'act_create')) bar.append(btn('Создать акт', () => s.nav('control9-acts', undefined, d.id, 'new-for-inspection'), 'secondary', 'create-act'));
+  }
   function inspectionTabs(s, d) {
     const t = [['Обзор', p => {
       const n = section('Сведения о проверке', 'Учебная процедура и сроки. Доставка/оформление не юридически значимы.');
@@ -800,10 +844,6 @@
         ['end', 'Окончание', formatTime],
         ['completed_at', 'Факт завершения', formatTime]
       ]));
-      if (s.role !== 'member' && s.role !== 'uit') {
-        if (cap(d, 'finding_create')) n.append(btn('Связанные замечания / создать', () => s.nav('control9-findings', undefined, d.id), 'secondary', 'open-findings'));
-        if (cap(d, 'act_create')) n.append(btn('Связанные акты / создать', () => s.nav('control9-acts', undefined, d.id), 'secondary', 'open-acts')); else if (cap(d, 'act_read')) n.append(btn('Связанные акты', () => s.nav('control9-acts', undefined, d.id)));
-      } else if (s.role === 'member') n.append(btn('Мои акты этой проверки', () => s.nav('control9-acts', undefined, d.id)));
       p.append(n);
     }], ['Уведомление', p => {
       const n = section('Учебное уведомление', 'Получение, доставка и ознакомление — отдельные действия.');
@@ -1229,6 +1269,7 @@
         {label: 'Конец UTC', value: x => x.end, format: formatTime}
       ],
       tabs: inspectionTabs,
+      quickActions: inspectionQuickActions,
       createForm: inspectionCreate,
       actions: Object.fromEntries([
         'assign',

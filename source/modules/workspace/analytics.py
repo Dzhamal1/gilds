@@ -227,6 +227,8 @@ def dashboard(c,u,period,direction):
         import workspace8
         workspace8.append(c,u,result,at)
     if workspace_next.p9() or workspace_next.p11():workspace_next.append(c,u,result,at)
+    import employee_actions
+    employee_actions.attach(c,u,result,at)
     directions=[{'section':'all','title':'Все направления'}]+[
         {'section':r['section'],'title':r['title']} for r in result['registries']]
     allowed={r['section'] for r in directions}
@@ -246,7 +248,7 @@ def dashboard(c,u,period,direction):
     return {'as_of':at.isoformat(),'role':u['role'],'period':period,'direction':direction,
             'from':start.isoformat() if start else None,'to':at.isoformat() if start else None,
             'directions':directions,'current':current,'history':history,
-            'snapshot':{k:result[k] for k in ('as_of','role','registries','part06','unread','action_items','action_count','notes','part07','membership_action_count','membership_action_items','part08','risk_action_count','risk_action_items','reference13') if k in result},
+            'snapshot':{k:result[k] for k in ('as_of','role','registries','part06','unread','action_items','action_count','employee_actions','notes','part07','membership_action_count','membership_action_items','membership_can_create','part08','risk_action_count','risk_action_items','reference13') if k in result},
             'notes':['Текущий срез — доступные сейчас сведения; история — только подтверждённые переходы. '
                      'Пустые даты до начала наблюдений не означают ноль.']}
 

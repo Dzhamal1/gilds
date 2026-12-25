@@ -80,6 +80,29 @@ class ScheduleTests(unittest.TestCase):
    self.assertTrue(s.can_inspection(c,self.u['inspector'],i['id'],'finding_create'));self.assertFalse(s.can_inspection(c,self.u['other'],i['id'],'finding_read'));self.assertFalse(s.can_inspection(c,self.u['pres'],i['id'],'finding_close'));self.assertTrue(s.can_inspection(c,self.u['lead'],i['id'],'finding_act_snapshot'));self.assertFalse(s.can_inspection(c,self.u['lead'],i['id'],'finding_read'))
    c.execute("UPDATE control9_mandates SET revoked_at=? WHERE login='inspector'",(org.now(),));self.assertFalse(s.can_inspection(c,self.u['inspector'],i['id'],'finding_read'))
 
+ def test_inspection_quick_actions_use_scoped_capabilities(self):
+  with app.connect() as c:
+   def seed(org_id,state,assigned):
+    i=c.execute("INSERT INTO control9_inspections(organization,membership_episode,procedure,state,version,start,end,origin,creator,created,updated) VALUES(?,1,'camera',?,1,?,?, 'fixture','{}',?,?)",(org_id,state,self.start,self.end,org.now(),org.now())).lastrowid
+    if assigned:c.execute("INSERT INTO control9_group(inspection_id,login,role,function) VALUES(?,'inspector','cc','inspector')",(i,))
+    return i
+   done=seed(self.a,'completed',True);running=seed(self.a,'in_progress',True);cancelled=seed(self.a,'cancelled',True);foreign=seed(self.b,'completed',False)
+  def caps(who,id):return self.call(who,f'/inspections/{id}')['capabilities']
+  a=caps('inspector',done);self.assertTrue(all(a[k] for k in ('finding_read','act_read','finding_create','act_create')))
+  a=caps('inspector',running);self.assertTrue(a['finding_create']);self.assertFalse(a['act_create'])
+  a=caps('inspector',cancelled);self.assertTrue(a['finding_read']);self.assertFalse(a['finding_create']);self.assertFalse(a['act_create'])
+  a=caps('pres',done);self.assertTrue(a['finding_read']);self.assertTrue(a['act_read']);self.assertFalse(a['finding_create']);self.assertFalse(a['act_create'])
+  self.call('inspector',f'/inspections/{foreign}',status=404)
+  import control9_findings as f
+  f.init()
+  def submit(id):
+   with app.connect() as c:
+    return f.post(c,self.u['inspector'],f.BASE,{'inspection_id':id,'norm':{'document':'Норма','clause':'1'},'subject_key':'Пункт','description':'Учебный факт','source':{'type':'inspection','id':id,'version':1,'item_id':'q1'},'deadline':'2028-01-01','measures':['Исправить'],'reason':'Учебно'})
+  status,data=submit(cancelled);self.assertEqual(status,409,data);self.assertIn('отменённой',data['error'])
+  self.assertEqual(submit(foreign)[0],403)
+  with app.connect() as c:c.execute("UPDATE control9_mandates SET revoked_at=? WHERE login='inspector'",(org.now(),))
+  self.call('inspector',f'/inspections/{done}',status=404)
+
  def test_independent_load_exception_and_hard_conflict(self):
   self.profile()
   self.call('kau','/profiles',{'org_id':self.b,'category':6,'methodology':'S2-v1','source':'Учебно подтверждённая категория','source_version':'1','last_inspection':'2020-01-01','duration_minutes':240,'reason':'Учебно'},201)

@@ -18,6 +18,62 @@ await window.Finance11UI.render(mount,{section:'finance11-imports',role:'finance
 assert.match(mount.textContent,/Ошибка/);assert.equal(find(mount,x=>x.tagName==='script'),undefined);assert.ok(button(mount,'Отправить на проверку'));
 await button(mount,'Отправить на проверку').fire();input(mount,'reason').value='Проверено';assert.equal(dirty.isDirty(),true);window.confirm=()=>false;assert.equal(dirty({clear:false}),false);window.confirm=()=>true;
 input(mount,'reason_4').value='Исключена: недопустимая строка';await find(mount,x=>x.tagName==='form').fire('submit');await tick();const submitted=calls.find(x=>x.method==='POST');assert.equal(submitted.path,'/api/finance11/imports/2/action');assert.deepEqual(submitted.body,{version:1,action:'submit',reason:'Проверено',selected:[3],duplicate_reasons:{},excluded_reasons:{4:'Исключена: недопустимая строка'}});
+// E2.4: both creation forms are reachable directly from the scoped imports list.
+const imports=new Node('main');let importCalls=[],importDirty;
+const importApi=(can_create=true,capability=true)=>async(path,method='GET',body)=>{
+  importCalls.push({path,method,body});
+  if(path.includes('/accounts'))return list([{id:1,fund:'VV',alias:'Учебный ВВ',capabilities:{reconcile:capability}},{id:2,fund:'ODO',alias:'Только чтение',capabilities:{reconcile:false}}]);
+  if(method==='POST')return {id:5};
+  if(path.endsWith('/imports/5'))return {id:5,account_id:1,state:'preview',version:1,capabilities:{submit:true},rows:[{id:6,line:1,state:'new',normalized:{purpose:'Учебная строка',amount:'1.00'}}]};
+  if(path.includes('/imports'))return {items:[],total:0,can_create};
+  throw Error(path);
+};
+const importOptions={section:'finance11-imports',role:'finance_operator',api:importApi(),registerDirty:f=>importDirty=f};
+await window.Finance11UI.render(imports,importOptions);
+assert.ok(button(imports,'CSV / JSON'),'direct file shortcut');
+assert.ok(button(imports,'Ручная строка'),'direct manual shortcut');
+const staleImportButton=button(imports,'CSV / JSON');
+await button(imports,'Ручная строка').fire();
+assert.ok(input(imports,'booking_date'));assert.equal(input(imports,'file'),undefined);assert.equal(input(imports,'coverage').value,'partial');
+assert.deepEqual(input(imports,'account_id').children.map(x=>x.value),['','1']);
+assert.equal(importCalls.filter(x=>x.method==='POST').length,0,'opening a form must not write');
+// A stale list button cannot interrupt the form or skip its dirty guard.
+input(imports,'source_ref').value='Учебный источник';window.confirm=()=>false;
+await staleImportButton.fire();assert.ok(input(imports,'booking_date'));assert.equal(importDirty.isDirty(),true);
+await button(imports,'CSV / JSON').fire();assert.ok(input(imports,'booking_date'),'dirty manual form stays open');
+window.confirm=()=>true;
+await button(imports,'CSV / JSON').fire();assert.ok(input(imports,'file'));assert.equal(input(imports,'booking_date'),undefined);assert.equal(input(imports,'format').value,'csv');
+assert.equal(importCalls.filter(x=>x.method==='POST').length,0,'switching format must not write');
+await button(imports,'Отмена').fire();assert.ok(button(imports,'Ручная строка'));
+await button(imports,'Ручная строка').fire();
+for(const [k,v] of Object.entries({account_id:'1',source_ref:'Учебный ввод',source_version:'1',observed_at:'2026-01-03',period_start:'2026-01-01',period_end:'2026-01-31',coverage:'partial',booking_date:'2026-01-02',direction:'credit',amount:'1.00',bank_source:'Учебный банк',purpose:'Учебная строка',evidence_id:'3'}))input(imports,k).value=v;
+await find(imports,x=>x.tagName==='form').fire('submit');
+const manualPost=importCalls.find(x=>x.method==='POST');
+assert.equal(manualPost.path,'/api/finance11/imports');
+assert.equal(manualPost.body.format,'manual');assert.equal(manualPost.body.source_kind,'manual_document');
+assert.equal(JSON.parse(Buffer.from(manualPost.body.content_b64,'base64')).rows[0].account_alias,'Учебный ВВ');
+assert.ok(button(imports,'Отправить на проверку'));assert.equal(importCalls.filter(x=>x.method==='POST').length,1,'preview only; independent approval untouched');
+await button(imports,'Назад к реестру').fire();
+const fileShortcut=button(imports,'CSV / JSON');
+await fileShortcut.fire();
+for(const [k,v] of Object.entries({account_id:'1',source_kind:'statement',source_ref:'Учебный файл',source_version:'1',observed_at:'2026-01-03',period_start:'2026-01-01',period_end:'2026-01-31',coverage:'partial',format:'json'}))input(imports,k).value=v;
+const jsonSource=new TextEncoder().encode('{"schema_version":1,"rows":[]}');
+input(imports,'file').files=[{name:'training.json',size:jsonSource.length,arrayBuffer:async()=>jsonSource.buffer}];
+await find(imports,x=>x.tagName==='form').fire('submit');
+const filePost=importCalls.filter(x=>x.method==='POST').at(-1);
+assert.equal(filePost.path,'/api/finance11/imports');
+assert.equal(filePost.body.format,'json');assert.equal(filePost.body.delimiter,undefined);
+assert.equal(Buffer.from(filePost.body.content_b64,'base64').toString('utf8'),'{"schema_version":1,"rows":[]}');
+assert.ok(button(imports,'Отправить на проверку'));
+await window.Finance11UI.render(imports,{...importOptions,role:'uit',api:importApi()});
+await fileShortcut.fire();assert.equal(input(imports,'format'),undefined,'old shortcut cannot reopen a form under another role');
+// Server can_create is authoritative; technical role and revoked scope show neither shortcut.
+for(const [role,canCreate,capability] of [['finance_operator',false,true],['finance_operator',undefined,true],['finance_operator',true,false],['uit',true,true]]){
+  const restricted=new Node('main');
+  await window.Finance11UI.render(restricted,{...importOptions,role,api:importApi(canCreate===undefined?null:canCreate,capability)});
+  assert.equal(button(restricted,'CSV / JSON'),undefined,role+' restricted export');
+  assert.equal(button(restricted,'Ручная строка'),undefined,role+' restricted manual');
+}
 const member=new Node('main');let unexpected=0;await window.Finance11UI.render(member,{section:'finance11-member',role:'member',orgId:9,api:async(path)=>{assert.equal(path,'/api/finance11/member-obligations/9');unexpected++;return {items:[{id:1,kind:'entry_fee',amount_cents:100,paid_cents:0,remaining_cents:100,payer_ref:'PRIVATE'}],acts:[]};}});
 assert.equal(unexpected,1);assert.doesNotMatch(member.textContent,/PRIVATE/);assert.match(member.textContent,/1,00/);
 const picker=new Node('main');let pickCalls=[];await window.Finance11UI.render(picker,{section:'finance11-member',role:'member',api:async(path)=>{pickCalls.push(path);if(path==='/api/cabinet7')return {organizations:[{id:9,title:'Моя организация',scopes:['profile']},{id:10,title:'Документы только',scopes:['documents']}]};if(path==='/api/finance11/member-obligations/9')return {items:[],acts:[]};throw Error(path);}});

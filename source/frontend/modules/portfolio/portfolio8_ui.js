@@ -247,7 +247,7 @@
       open: opts.open,
       total: opts.total,
       empty: opts.empty || 'Нет доступных записей.',
-      format
+      format, view: opts.view, selection: opts.selection
     })
   }
   function proofInfo(x) {
@@ -304,6 +304,7 @@
     }
     const store = options.viewState || {}, key = 'p8:' + type + ':' + (idOK(orgId) ? orgId: 'all');
     const state = store[key] || (store[key] = {q: '', workflow: 'all', regime: 'all', sort: 'id', order: 'asc', offset: 0});
+    const tableView = window.RegistryTable?.view(options, key);
     if (initialFilter !== undefined) {
       state.q = '';
       state.offset = 0;
@@ -374,6 +375,10 @@
       try {
         const d = await api(path(type) + '?' + query.toString(), 'GET');
         if (seq !== rev || !live()) return;
+        if (Number.isSafeInteger(d?.total) && state.offset > 0 && state.offset >= d.total) {
+          state.offset = Math.max(0, Math.floor((d.total - 1) / 25) * 25);
+          return list();
+        }
         const title = heading(TITLES[type]),
           f = h('form', null, 'p8-filter'),
           q = field('q', 'search', state.q),
@@ -444,7 +449,7 @@
           h('section', null, 'p8-surface'),
           f,
           summary,
-          table(rows, defs, {name: TITLES[type], open: x => open(x.id), empty: 'Нет доступных записей по заданной выборке.'}),
+          table(rows, defs, {name: TITLES[type], open: x => open(x.id), empty: 'Нет доступных записей по заданной выборке.', view: tableView, selection: [state.q, state.workflow, state.regime, state.sort, state.order, offset]}),
           add(h('div', null, 'p8-pagination'), previous, next)
         );
         if (type === 'parties') surface.append(h('p', 'Стороны сортируются сервером по наименованию. Новую сторону регистрируют из подтверждённой карточки договора или объекта с доступным действием.', 'muted'));

@@ -175,8 +175,8 @@
   const walk = n => [n, ...Array.from(n.children || []).flatMap(walk)];
   const controls = f => walk(f).filter(n => ['input', 'select', 'textarea'].includes(String(n.tagName).toLowerCase()));
   const fieldVal = x => x.type === 'file' ? Array.from(x.files || []).map(f => [f.name, f.size, f.lastModified].join(':')).join('|'): String(x.value ?? '');
-  function table(rows, defs, name, open, total) {
-    if (window.RegistryTable) return window.RegistryTable.table(rows, defs, {name, open, total, format: display, empty: 'Нет доступных записей.'});
+  function table(rows, defs, name, open, total, memory = {}) {
+    if (window.RegistryTable) return window.RegistryTable.table(rows, defs, {name, open, total, format: display, empty: 'Нет доступных записей.', ...memory});
     const wrap = h('div', null, 'registry-table-scroll');
     if (!rows.length) {
       wrap.append(msg('Нет доступных записей.'));
@@ -298,10 +298,14 @@
       cursor = 0,
       cursors = [];
     const saved = viewState ? (viewState.membership7 ??= {}): {};
+    const tableView = window.RegistryTable?.view(options, 'membership7');
     if (initialFilter === undefined) {
       stateFilter = own(states, saved.state) ? saved.state: '';
       kindFilter = own(kinds, saved.kind) ? saved.kind: '';
       actionFilter = saved.filter === 'action' ? 'action': 'all';
+      search = typeof saved.q === 'string' ? saved.q: '';
+      cursor = Number.isSafeInteger(saved.cursor) && saved.cursor >= 0 ? saved.cursor: 0;
+      cursors = Array.isArray(saved.cursors) ? saved.cursors.filter(n => Number.isSafeInteger(n) && n >= 0): [];
     } else if (own(states, initialFilter)) stateFilter = initialFilter; else if (initialFilter === 'action') actionFilter = 'action';
     const live = () => mounts.get(container) === generation && container.isConnected !== false && root.isConnected !== false && (!isActive || isActive());
     const active = n => live() && seq === n;
@@ -342,7 +346,7 @@
       if (!live()) return;
       clear();
       current = null;
-      root.replaceChildren(msg(denied(e) ? 'Дело недоступно в активной роли.': errorText(e), true), button('К списку', () => list(true)));
+      root.replaceChildren(msg(denied(e) ? 'Дело недоступно в активной роли.': errorText(e), true), button('К списку', () => list(false)));
       if (!denied(e) && again) root.append(button('Повторить', again));
       tell(errorText(e), true);
     }
@@ -350,8 +354,12 @@
       saved.state = stateFilter;
       saved.kind = kindFilter;
       saved.filter = actionFilter;
+      saved.q = search;
+      saved.cursor = cursor;
+      saved.cursors = [...cursors];
     }
-    async function list(reset = false) {
+    const canCreate = d => d?.can_create === true && ['applicant', 'member', 'apu'].includes(role);
+    async function list(reset = false, openCreate = false) {
       if (!guard({clear: true})) return;
       if (reset) {
         cursor = 0;
@@ -370,7 +378,13 @@
         if (search) q.set('q', search);
         const d = await api(BASE + '?' + q.toString(), 'GET');
         if (!active(n)) return;
+        if (openCreate && canCreate(d)) return createForm();
+        if (cursor > 0 && !d.items?.length) {
+          cursor = cursors.pop() ?? 0;
+          return list(false);
+        }
         renderList(d);
+        if (openCreate) tell('Создание заявления недоступно в текущей роли.', true);
       } catch (e) {
         if (active(n)) failure(e, () => list(false));
       }
@@ -378,7 +392,7 @@
     function renderList(d) {
       const header = h('div', null, 'm7-heading'), title = head(applicants.has(role) ? 'Мои дела членства': 'Членство · дела');
       header.append(add(h('div'), title, h('p', 'Учебные заявления, решения и реестровые действия', 'm7-muted')));
-      if (d.can_create === true && ['applicant', 'member', 'apu'].includes(role)) header.append(button('Новое заявление', () => createForm(), 'primary'));
+      if (canCreate(d)) header.append(button('Новое заявление', () => createForm(), 'primary'));
       const filters = h('form', null, 'm7-filterbar'),
         [lq, qi] = field('q', 'Поиск', 'search', search),
         [ls, si] = choice('state', 'Состояние', [['', 'Все состояния'], ...Object.entries(states).filter(([k]) => !applicants.has(role) || k !== 'council_decided')], stateFilter),
@@ -438,7 +452,7 @@
       summary.setAttribute('aria-live', 'polite');
       pager.append(summary, back, next);
       const preset = presets();
-      root.replaceChildren(header, filters, preset, table(rows, defs, 'Дела членства', row => open(row.id), d.total), pager);
+      root.replaceChildren(header, filters, preset, table(rows, defs, 'Дела членства', row => open(row.id), d.total, {view: tableView, selection: [search, stateFilter, kindFilter, actionFilter, cursor]}), pager);
       title.focus();
     }
     function presets() {
@@ -503,8 +517,10 @@
       const f = h('form', null, 'm7-form');
       f.setAttribute('data-form', 'create');
       const group = h('div', null, 'm7-form-grid'), data = prefill?.data || {};
-      const [kl, k] = choice('kind', 'Вид заявления', kindOptions.map(x => [x, kinds[x]]), prefill?.kind || kindOptions[0], true);
-      const [ol, o] = choice('org_id', 'Связанная организация', [['', 'Выберите'], ...organizations.map(x => [String(x.id), x.title || 'Организация №' + x.id])], idOK(orgId) ? String(orgId): '');
+      const contextOrg = idOK(orgId) && organizations.some(x => Number(x.id) === Number(orgId));
+      const defaultKind = contextOrg && kindOptions.includes('level_change') ? 'level_change': kindOptions[0];
+      const [kl, k] = choice('kind', 'Вид заявления', kindOptions.map(x => [x, kinds[x]]), prefill?.kind || defaultKind, true);
+      const [ol, o] = choice('org_id', 'Связанная организация', [['', 'Выберите'], ...organizations.map(x => [String(x.id), x.title || 'Организация №' + x.id])], contextOrg ? String(orgId): '');
       const [tl, t] = field('title', 'Наименование', 'text', data.title, true),
         [il, i] = field('inn', 'ИНН', 'text', data.inn, true),
         [gl, g] = field('ogrn', 'ОГРН', 'text', data.ogrn, true),
@@ -1210,7 +1226,7 @@
         );
       });
     }
-    if (idOK(initialId)) await open(Number(initialId)); else await list(true);
+    if (idOK(initialId)) await open(Number(initialId)); else await list(true, initialFilter === 'create');
   }
   window.Membership7UI = Object.freeze({render});
 })();

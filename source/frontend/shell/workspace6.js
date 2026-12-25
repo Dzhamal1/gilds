@@ -271,8 +271,9 @@
     content.id = 'w6-tab-panel';
     content.setAttribute('role', 'tabpanel');
     const buttons = [];
-    let epoch = 0;
+    let epoch = 0, selectedTab = 0;
     function activate(i, focus = false) {
+      selectedTab = i;
       buttons.forEach((b, j) => {
         b.setAttribute('aria-selected', String(j === i));
         b.tabIndex = j === i ? 0: -1;
@@ -302,6 +303,7 @@
     add(container, bar, content);
     const i = sections.findIndex(([title]) => title === initial);
     activate(i < 0 ? 0: i);
+    return () => sections[selectedTab][0];
   }
   async function render(container, {
     section,
@@ -317,7 +319,8 @@
     onNavigate,
     onNotificationsChanged,
     viewState,
-    login
+    login,
+    part13
   }) {
     if (!['documents6', 'tasks6', 'notifications6', 'action6'].includes(section)) throw Error('Раздел недоступен');
     const roleId = typeof role === 'object' ? role.id: role, root = h('section', null, 'w6-view registry-view');
@@ -343,6 +346,11 @@
       taskStates = ['issued', 'accepted', 'in_progress', 'reported', 'returned', 'closed'];
     const states = section === 'documents6' ? docStates: taskStates;
     const stored = viewState ? (viewState[section] ??= {}): {};
+    const listTableView = window.RegistryTable.view({viewState, role, login, initialFilter}, section);
+    const actionCategories = {overdue: 'Просрочено', today: 'Сегодня', soon: 'Ближайшие 7 дней', later: 'Позднее', unknown: 'Без срока'};
+    const deadlineCategory = v => typeof v === 'string' && own(actionCategories, v) ? v: 'all';
+    // Состояние очереди относится к текущему сеансу и сбрасывается явным фильтром маршрута.
+    let actionCategory = deadlineCategory(initialFilter !== undefined ? initialFilter: listTableView?.deadlineCategory);
     let search = initialFilter !== undefined ? '': stored.search || '',
       serviceFilter = initialFilter !== undefined ? '': stored.serviceFilter || '',
       status = initialFilter !== undefined ? (states.includes(initialFilter) ? initialFilter: ''): stored.status || '',
@@ -402,8 +410,8 @@
     function loading(s = 'Загрузка…') {
       show(msg(s));
     }
-    const go = (target, id) => leave(() => {
-      if (typeof navigate === 'function' && live()) return navigate(target, validId(id) ? id: undefined, undefined, undefined);
+    const go = (target, id, initialFilter) => leave(() => {
+      if (typeof navigate === 'function' && live()) return navigate(target, validId(id) ? id: undefined, undefined, initialFilter);
     });
     const path = (kind, id) => '/api/' + kind + (validId(id) ? '/' + encodeURIComponent(id): '');
     const listPath = (kind, params = {}) => path(kind) + '?' + Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all').map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -477,7 +485,7 @@
         const records = T.table(
           items,
           [{label: kind === 'documents6' ? 'Тема': 'Поручение', value: labelText}, ...T.columns(items, keys, labels, source, display)],
-          {name: names[kind], open: r => open(kind, r.id), total: d.total, format: display}
+          {name: names[kind], open: r => open(kind, r.id), total: d.total, format: display, view: kind === section ? listTableView: undefined, selection: [search, status, direction, serviceFilter, filter]}
         );
         records.className += ' w6-list';
         show(title, tools, msg('Доступные записи: ' + (typeof d.total === 'number' ? d.total: items.length)), records);
@@ -635,7 +643,6 @@
           const t = await api(listPath('tasks6', {doc: d.id}), 'GET');
           if (!active() || !live()) return;
           p.replaceChildren();
-          if (t.can_create === true && roleId !== 'member') p.append(btn('Выдать поручение', () => createTask(d.id), 'primary'));
           if (!(t.items || []).length) p.append(msg('Нет доступных связанных поручений'));
           if (t.items?.length) {
             const T = window.RegistryTable, items = t.items;
@@ -654,7 +661,7 @@
         }
       }]);
       if (Array.isArray(d.history) && !['member', 'uit'].includes(roleId)) sections.push(['История', p => history(p, d.history)]);
-      tabs(body, sections, initial);
+      const activeTab = tabs(body, sections, initial);
       meta.className = 'w6-fields registry-meta';
       const returned = d.state === 'returned' && roleId !== 'member' && roleId !== 'uit' && Array.isArray(d.history) ? [...d.history].reverse().find(x => x.action === 'return'): null;
       show(
@@ -667,6 +674,19 @@
       );
       current('documents6', d.id, d.title);
       title.focus();
+      // Доступ на чтение документа не равен полномочию выдачи поручения.
+      // Используем тот же серверный список кандидатов, что и форма, и отсеиваем
+      // запоздалый ответ при переходе к другой карточке или завершении сеанса.
+      if (roleId !== 'member' && validId(d.id)) {
+        const cardRev = revision;
+        const currentCard = () => live() && revision === cardRev && bar.isConnected;
+        api('/api/tasks6/candidates?doc=' + encodeURIComponent(d.id), 'GET').then(result => {
+          if (!currentCard() || result.can_create !== true) return;
+          bar.append(btn('Выдать поручение', () => {
+            if (currentCard()) return leave(() => createTask(d.id, activeTab()));
+          }, 'primary'));
+        }).catch(() => { /* Недоступное действие не показывается. */ });
+      }
     }
     function history(p, rows) {
       if (!rows.length) p.append(msg('Нет доступных событий'));
@@ -1092,7 +1112,7 @@
         if (denied(e) && live()) await open(kind, id, 'Приложения');
       }
     }
-    async function createTask(preselected) {
+    async function createTask(preselected, returnTab = 'Поручения') {
       if (roleId === 'member') return;
       loading('Загрузка доступных документов…');
       const rv = revision;
@@ -1102,14 +1122,17 @@
         const z = newForm('Выдать поручение', 'Поручение связано с документом. Выберите действующего исполнителя и контролёра; это не выдаёт новые права доступа.');
         const doc = choice('doc_id', [['', 'Выберите документ'], ...(docs.items || []).map(x => [x.id, x.title || 'Документ №' + x.id])], preselected || '');
         doc.required = true;
+        const fixedDoc = validId(preselected);
+        if (fixedDoc) doc.disabled = true;
+        const selectedDoc = () => fixedDoc ? preselected : Number(doc.value);
         const [dl, deadline] = field('deadline', 'Срок', 'date', true),
           [xl, description] = field('description', 'Содержание поручения', 'textarea', true),
           people = h('div', null, 'w6-grid');
         add(z.grid, label('Документ *', doc), dl, xl, people);
-        const save = finish(z, 'Выдать поручение', () => preselected ? open('documents6', preselected, 'Поручения'): list('tasks6'));
+        const save = finish(z, 'Выдать поручение', () => fixedDoc ? open('documents6', preselected, returnTab): list('tasks6'));
         let options = [], executor = null, controller = null, coValue = () => [], candidateRev = 0;
         async function loadPeople() {
-          const id = Number(doc.value), rv = revision, seq = ++candidateRev;
+          const id = selectedDoc(), rv = revision, seq = ++candidateRev;
           save.disabled = true;
           people.replaceChildren(msg('Выберите документ для назначения участников.'));
           if (!validId(id)) return;
@@ -1150,7 +1173,7 @@
               '/api/tasks6',
               'POST',
               {
-                doc_id: Number(doc.value),
+                doc_id: selectedDoc(),
                 executor: exec,
                 coexecutors: co,
                 controller: ctrl,
@@ -1306,7 +1329,48 @@
         if (rv === revision && live()) failure(e, notifications);
       }
     }
+    async function employeeInbox() {
+      loading();
+      const rv = revision;
+      try {
+        const data = await api('/api/workspace5/actions', 'GET');
+        if (rv !== revision || !live()) return;
+        const title = heading('Мои действия'), cards = h('div', null, 'w6-list');
+        const categories = actionCategories;
+        const items = data.items || [], picker = h('select');
+        picker.setAttribute('aria-label', 'Срок действия');
+        const option = (k,v) => {const node = h('option',v);node.value=k;return node;};
+        picker.append(option('all','Все сроки'));
+        for (const [k,v] of Object.entries(categories)) picker.append(option(k,v));
+        picker.value = actionCategory;
+        const count = h('span', null, 'muted'), bar = h('div', null, 'w6-toolbar');
+        add(bar, picker, count, btn('Обновить', employeeInbox));
+        const T = window.RegistryTable;
+        function draw() {
+          actionCategory = deadlineCategory(picker.value);
+          if (listTableView) listTableView.deadlineCategory = actionCategory;
+          const selected = actionCategory === 'all' ? items: items.filter(r => r.category === actionCategory);
+          count.textContent = 'Действий: ' + selected.length;
+          cards.replaceChildren(T.table(selected, [
+            {label: 'Карточка', value: x => x.title || 'Карточка №' + x.id},
+            {label: 'Раздел', value: x => x.section_title},
+            {label: 'Что сделать', value: x => x.reason},
+            {label: 'Срок', value: x => x.deadline || 'Не установлен'},
+            {label: 'Приоритет', value: x => categories[x.category] || 'Без срока'}
+          ], {name: 'Мои действия', open: x => go(x.section, x.id, x.initial_filter || undefined),
+            format: display, empty: 'Нет доступных действий с выбранным сроком',
+            view: listTableView, selection: [actionCategory]}));
+        }
+        picker.addEventListener('change', draw);
+        draw();
+        show(title, h('p', 'Только действия текущей роли. Неизвестный срок не считается просрочкой.', 'muted'), bar, cards);
+        current('action6', null);title.focus();
+      } catch (e) {
+        if (rv === revision && live()) failure(e, employeeInbox);
+      }
+    }
     async function inbox() {
+      if (part13) return employeeInbox();
       loading();
       const rv = revision;
       const calls = [api(listPath('documents6', {filter: 'action'}), 'GET')];

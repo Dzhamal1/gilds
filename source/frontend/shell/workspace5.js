@@ -339,7 +339,8 @@
       const d = await api('/api/workspace5/dashboard', 'GET');
       if (!state.alive()) return;
       const page = h('div', null, 'w5-dashboard'), header = h('div', null, 'w5-dashboard-head'), asOfLabel = h('strong', dateText(d.as_of));
-      header.append(add(h('div'), h('h2', 'Рабочий срез', 'w5-display'), h('p', roleNames[d.role ?? role] || String(d.role ?? role ?? ''), 'w5-muted')), add(h('div', null, 'w5-date'), h('span', 'Данные на (UTC)', 'w5-muted'), asOfLabel));
+      const quickMembership = h('div');
+      header.append(add(h('div'), h('h2', 'Рабочий срез', 'w5-display'), h('p', roleNames[d.role ?? role] || String(d.role ?? role ?? ''), 'w5-muted'), quickMembership), add(h('div', null, 'w5-date'), h('span', 'Данные на (UTC)', 'w5-muted'), asOfLabel));
       const kpis = h('div', null, 'w5-kpi-area'),
         analytics = h('section', null, 'w5-analytics'),
         filters = h('div', null, 'w5-filterbar'),
@@ -446,6 +447,14 @@
         noteMount.replaceChildren();
         notes(noteMount, snap.notes);
         currentResult = result;
+        quickMembership.replaceChildren();
+        if (snap.part07 === true && snap.membership_can_create === true &&
+            ['member', 'applicant', 'apu'].includes(snap.role) &&
+            snap.registries.some(x => x.section === 'membership7') && typeof navigate === 'function') {
+          quickMembership.append(button('Новое заявление', () => {
+            if (state.alive() && currentResult === result) return navigate('membership7', undefined, undefined, 'create');
+          }, 'primary'));
+        }
         plotIndex = 0;
         availableDirections = safeDirections(result.directions, availableDirections);
         if (!availableDirections.some(x => x.section === selectedDirection)) selectedDirection = 'all';
@@ -475,6 +484,7 @@
         plotCleanup();
         plotCleanup = () => {};
         currentResult = null;
+        quickMembership.replaceChildren();
         asOfLabel.textContent = '—';
         cat.replaceChildren();
         noteMount.replaceChildren();
@@ -552,7 +562,7 @@
     field.name = 'query';
     field.type = 'search';
     field.value = query ?? '';
-    field.placeholder = part6 ? 'ИНН, номер договора, адрес, название или номер документа': 'ИНН, номер договора, адрес или название';
+    field.placeholder = part6 ? 'Название или номер доступной записи': 'ИНН, номер договора, адрес или название';
     field.maxLength = 500;
     field.setAttribute('aria-label', 'Поиск по доступным реестрам');
     const go = h('button', 'Найти', 'primary');
@@ -565,7 +575,7 @@
     add(form, field, go, clear);
     const results = h('section', null, 'w5-search-results');
     results.setAttribute('aria-live', 'polite');
-    add(page, title, h('p', 'Поиск возвращает только разрешённые записи и поля активной роли', 'w5-muted'), form, results);
+    add(page, title, h('p', 'Поиск по названию и номеру разрешённых записей активной роли. До 100 результатов, без содержимого файлов и скрытых сведений.', 'w5-muted'), form, results);
     root.replaceChildren(page);
     form.addEventListener('submit', e => {
       e.preventDefault();
@@ -583,8 +593,10 @@
       try {
         const d = await api('/api/workspace5/search?q=' + encodeURIComponent(q), 'GET');
         if (seq !== generation || !state.alive()) return;
-        const items = Array.isArray(d.items) ? d.items.filter(x => sections.has(x.section) && validId(x.id)): [];
-        results.replaceChildren(h('p', 'Доступные результаты: ' + figure(d.total), 'w5-result-count'));
+        const items = Array.isArray(d.items) ? d.items.filter(x => sections.has(x.section) && (validId(x.id) || x.section_only === true)): [];
+        results.replaceChildren(h('p', 'Доступные результаты: ' + (d.total_exact === false ? 'не менее ' : '') + figure(d.total) + (d.partial ? ' (выборка ограничена, показано ' + figure(items.length) + ')': ''), 'w5-result-count'));
+        if (d.partial) results.append(msg(d.total_exact === true ? 'Показаны первые совпадения. Уточните запрос или откройте реестр.' : 'Проверена ограниченная выборка. Для полного просмотра откройте нужный реестр.'));
+        if (Array.isArray(d.sections) && d.sections.length) results.append(h('p', 'Проверены: ' + d.sections.filter(x => sections.has(x)).map(x => sectionNames[x]).join(', '), 'w5-muted'));
         if (!items.length) {
           results.append(msg('Нет доступных совпадений'));
           return;
@@ -607,7 +619,7 @@
           p.className = 'w5-panel w5-search-group';
           for (const r of group) {
             const b = button('', () => {
-              if (state.alive()) route(navigate, r.section, r.id, undefined, undefined);
+              if (state.alive()) route(navigate, r.section, r.section_only ? undefined : r.id, undefined, r.section_only ? r.filter : undefined);
             }, 'w5-result');
             const text = add(h('span', null, 'w5-result-text'), h('strong', r.title ?? 'Карточка №' + r.id));
             if (r.subtitle) text.append(h('small', r.subtitle));
@@ -672,7 +684,7 @@
       const d = await api('/api/workspace5/organization/' + encodeURIComponent(id), 'GET');
       if (!state.alive()) return;
       const page = h('div', null, 'w5-org-summary'),
-        title = heading(d.organization?.title ? 'Сводка · ' + d.organization.title: 'Сводка организации');
+        title = heading(d.organization?.title ? 'Организация 360° · ' + d.organization.title: 'Сводка организации');
       const header = add(
         h('div', null, 'w5-summary-head'),
         add(h('div'), title, h('p', 'Только разрешённые связи и подтверждённые или явно обозначенные неизвестные сведения', 'w5-muted')),
@@ -686,6 +698,34 @@
         if (state.alive()) navigate?.(...x);
       };
       grid.append(linked('Договоры', 'contracts', d.contracts, scoped), linked('Объекты', 'objects', d.objects, scoped));
+      if (Array.isArray(d.related)) {
+        const relatedStates = {
+          planned: 'Запланировано', authorized: 'Разрешено', preparing: 'Подготовка', notified: 'Уведомлено',
+          issued: 'Выдано', accepted: 'Принято', in_progress: 'В работе', completed: 'Завершено',
+          cancelled: 'Отменено', verified: 'Проверено', assessed: 'Оценено', closed: 'Закрыто',
+          signal: 'Сигнал', needs_evidence: 'Нужны доказательства', not_confirmed: 'Не подтверждено',
+          approved: 'Утверждено', rejected: 'Отклонено', deferred: 'Отложено', recorded: 'Зафиксировано',
+          confirmed_full: 'Полностью оплачено', partial: 'Частично оплачено',
+          pending_verification: 'Ожидает сверки', unmatched: 'Не сопоставлено'
+        };
+        const money = cents => Number.isSafeInteger(cents) ? new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'}).format(cents / 100): 'Нет сведений';
+        for (const group of d.related) {
+          if (!Array.isArray(group.items)) continue;
+          const linkedGroup = panel(group.title || 'Связанные карточки');
+          for (const r of group.items) {
+            if (!sections.has(r.section) || !validId(r.id)) continue;
+            const target = validId(r.target_id) ? r.target_id: r.id;
+            const b = button('', () => route(scoped, r.section, target, undefined, undefined), 'w5-result');
+            const text = add(h('span', null, 'w5-result-text'), h('strong', r.title || 'Карточка №' + r.id));
+            if (r.state != null) text.append(h('small', own(relatedStates, r.state) ? relatedStates[r.state]: display(r.state)));
+            if (own(r, 'amount_cents')) text.append(h('small', 'Начислено: ' + money(r.amount_cents)));
+            if (own(r, 'remaining_cents')) text.append(h('small', 'Расчётный остаток (не долг): ' + money(r.remaining_cents)));
+            if (r.deadline != null) text.append(h('small', (r.section === 'control9-acts' ? 'Срок возражений: ': 'Срок: ') + dateText(r.deadline)));
+            linkedGroup.append(add(b, icon(r.section), text, icon('chevron')));
+          }
+          grid.append(linkedGroup);
+        }
+      }
       const f = d.facts || {};
       grid.append(facts('Взносы', f.dues), facts('НРС', f.nrs), facts('Документы', f.documents));
       const req = panel('Ожидающие заявки');

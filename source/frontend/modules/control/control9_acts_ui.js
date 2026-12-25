@@ -161,8 +161,8 @@
     try {
       if (s.listState.inspection_id) {
         const x = await s.api('/api/control9/schedule/inspections/' + s.listState.inspection_id, 'GET');
-        if (cap(x, 'act_create')) rows = [x];
-      } else rows = await s.selectInspect('act_create');
+        if (Number(x?.id) === Number(s.listState.inspection_id) && C.canCreateForInspection(x, s.role, 'act_create')) rows = [x];
+      } else rows = (await s.selectInspect('act_create')).filter(x => C.canCreateForInspection(x, s.role, 'act_create'));
     } catch{}
     if (!s.active(n)) return;
     if (rows.length) heading.append(btn('Новый акт', () => s.create(rows), 'primary', 'create')); else heading.append(btn('К проверкам', () => s.nav('control9-inspections')));
@@ -270,6 +270,7 @@
     title: 'Акты КК',
     createTitle: 'Новый проект акта',
     inspectionFilter: true,
+    inspectionCreateCapability: 'act_create',
     columns: cols,
     detailTitle: d => 'Акт №' + d.id,
     tabs,

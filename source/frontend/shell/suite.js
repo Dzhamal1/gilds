@@ -134,8 +134,7 @@ function part5Chrome(enabled) {
   document.body.classList.toggle('part05', typeof Workspace5 !== 'undefined' ? Workspace5.usesLightChrome(enabled, document.body.dataset.mode): !!enabled);
   for (const id of ['workspaceSearch', 'workspaceExit', 'activeRoleHeader', 'workspaceBreadcrumbs']) $(id).hidden = !enabled;
   $('part6NotificationButton').hidden = !(enabled && dash?.part06 && !narrowRole7());
-  if (narrowRole7()) $('workspaceSearch').hidden = true;
-  $('workspaceQuery').placeholder = dash?.part06 ? 'ИНН, договор, объект или документ': 'ИНН, договор, адрес или название';
+  $('workspaceQuery').placeholder = dash?.part06 ? 'Название или номер доступной записи': 'ИНН, договор, адрес или название';
   $('profileMenu').open = !enabled;
   if (enabled) {
     $('activeRoleHeader').textContent = dash?.role || '';
@@ -226,6 +225,7 @@ function applySidebarDensity(collapsed, persist = false) {
   control.title = text;
   const caption = control.querySelector?.('.design-collapse-label');
   if (caption) caption.textContent = text;
+  if (sidebarCollapsed && dash?.part05) clearPart5MenuSearch();
   if (persist) try {
     localStorage.setItem(SIDEBAR_PREFERENCE, sidebarCollapsed ? 'collapsed': 'expanded')
   } catch{}
@@ -323,7 +323,10 @@ $('menuToggle').onclick = () => {
   const open = !$('workspaceSidebar').classList?.contains?.('open');
   closeProfile();
   setDrawer(open);
-  if (dash?.part05 && open) $('nav').querySelector('button')?.focus();
+  if (dash?.part05 && open) {
+    const search = part5NavTools()?.children[0];
+    (search || $('nav').querySelector('button'))?.focus();
+  }
 };
 $('drawerClose').onclick = () => closeSidebar(true);
 $('drawerBackdrop').onclick = () => closeSidebar(true);
@@ -335,7 +338,7 @@ $('workspaceSidebar').addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Tab' && window.matchMedia?.('(max-width: 700px)').matches) {
-    const list = Array.from($('workspaceSidebar').querySelectorAll('button:not([disabled])')).filter(b => b.getClientRects().length);
+    const list = Array.from($('workspaceSidebar').querySelectorAll('button:not([disabled]), input:not([disabled])')).filter(b => b.getClientRects().length);
     const first = list[0], last = list.at( - 1);
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();

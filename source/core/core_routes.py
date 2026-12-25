@@ -31,7 +31,7 @@ SPECS = (
     (4, 'access', '*', r'/api/access/.*', 'access'),
     (2, 'organization', '*', r'/api/organizations(?:/.*)?', 'organization'),
     (3, 'contract', '*', r'/api/(?:contracts|objects)(?:/.*)?', 'contracts'),
-    (5, 'workspace5', 'GET', rf'/api/workspace5/(?:dashboard|search|organization/{NUM})', 'workspace5'),
+    (5, 'workspace5', 'GET', rf'/api/workspace5/(?:dashboard|actions|search|organization/{NUM})', 'workspace5'),
     (6, 'analytics', 'GET', r'/api/workspace5/analytics', 'analytics'),
     (6, 'document6', 'GET', rf'/api/documents6(?:/templates|/{NUM}(?:/candidates|/export|/files/{NUM})?)?', 'documents6'),
     (6, 'document6', 'POST', rf'/api/documents6(?:/{NUM}/(?:action|files))?', 'documents6'),
@@ -67,7 +67,8 @@ FINANCE_MODULES = {
     **dict.fromkeys(('rules','obligations','allocations','markers','charge-corrections',
                     'allocation-suggestions','member-acts','member-obligations','case-obligations'),
                    'finance11_obligations'),
-    **dict.fromkeys(('loans','loan-allocations','security','placements'), 'finance11_loans'),
+    **dict.fromkeys(('loans','loan-allocations','security','placements','loan-terms','placement-terms',
+                     'loan-handoffs','loan-voids'), 'finance11_loans'),
 }
 
 
@@ -83,6 +84,24 @@ def match(path, method, enabled, specialist=None):
         if enabled.get(part) and verb in (method,'*') and pattern.fullmatch(path):
             return Route(kind,module)
     return None
+
+
+def narrow_route_allowed(kind, role, *, narrow7, narrow_control, narrow_finance,
+                         narrow_new, plan_reader=False, dash_access=False):
+    """Общая граница типов маршрутов; предметный модуль проверяет сам объект.
+
+    Используется и для HTTP, и для агрегатов, вызывающих scoped GET напрямую.
+    Флаги описывают действующее назначение, а не только название роли.
+    """
+    if not (narrow7 or narrow_control or narrow_finance or narrow_new):
+        return True
+    return bool(
+        dash_access or kind == 'specialist' or plan_reader
+        or kind == 'case7' and narrow7 and not (narrow_control or narrow_finance or narrow_new)
+        or kind == 'control9' and narrow_control
+        or kind == 'finance11' and not narrow_new
+           and (narrow_finance or narrow7 and not narrow_control and role == 'applicant')
+    )
 
 
 def body_limit(path, enabled):

@@ -314,6 +314,7 @@
     const byRole = (viewState || {}).riskViews ??= {};
     const roleViews = byRole[roleId] ??= {};
     const state = roleViews[section] ??= {q: '', status: '', filter: '', offset: 0};
+    const tableView = T?.view(options, section);
     const filters = ['action', 'active', 'closed'], statuses = section === 'signals8' ? classes: member ? ['published']: states;
     if (initialFilter !== undefined) {
       state.q = '';
@@ -381,6 +382,10 @@
       try {
         const observations = section === 'signals8', path = BASE + (observations ? '/observations': '') + query(), d = await api(path, 'GET');
         if (!still(v)) return;
+        if (Number.isSafeInteger(d.total) && state.offset > 0 && state.offset >= d.total) {
+          state.offset = Math.max(0, Math.floor((d.total - 1) / 50) * 50);
+          return list();
+        }
         const items = Array.isArray(d.items) ? d.items: [],
           title = heading(member ? 'Разрешённые публикации': sectionNames[section]),
           bar = h('div', null, 'risk-toolbar'),
@@ -483,7 +488,8 @@
             open: x => observations ? observation(x): open(x.id),
             total: d.total,
             format: display,
-            empty: 'Нет доступных записей.'
+            empty: 'Нет доступных записей.',
+            view: tableView, selection: [state.q, state.status, state.filter, state.offset]
           }
         );
         const page = h('div', null, 'risk-toolbar risk-pagination'), total = typeof d.total === 'number' ? d.total: items.length;

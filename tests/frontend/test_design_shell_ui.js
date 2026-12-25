@@ -28,6 +28,54 @@ for(const match of fs.readFileSync(assetPath('suite.html'),'utf8').matchAll(/<sc
  node('loginPasswordToggle').click();assert.equal(node('password').type,'text');assert.equal(node('loginPasswordToggle').getAttribute('aria-pressed'),'true');vm.runInContext('endSession()',context);assert.equal(node('password').type,'password');assert.equal(node('loginPasswordToggle').getAttribute('aria-pressed'),'false');
  const form=node('loginForm'),event={preventDefault(){},target:form};node('password').value='secret';node('login').value='example';let pending=form.onsubmit(event);await form.onsubmit(event);assert.equal(calls.length,1);assert.equal(node('loginSubmit').disabled,true);assert.match(node('loginSubmit').textContent,/Вход/);resolveLogin({ok:false,status:403,json:async()=>({error:'Неверные данные'})});await pending;assert.equal(node('loginSubmit').disabled,false);assert.equal(node('loginSubmit').textContent,'Войти');assert.equal(node('loginError').textContent,'Неверные данные');
  vm.runInContext("dash={part05:true,role_id:'member',role:'Член',login:'member-a'};part5Sections=new Set(['organizations','my-access']);buildNav()",context);const nav=node('nav');const ids=nav.children.filter(n=>n.dataset.section).map(n=>n.dataset.section);assert.deepEqual(ids,['dashboard','organizations','search','my-access']);assert.ok(nav.children.some(n=>n.textContent==='Рабочие разделы'));assert.ok(nav.children.some(n=>n.textContent==='Управление'));assert.equal(nav.children.find(n=>n.dataset.section==='organizations').getAttribute('aria-label'),'Организации');
+ // E1.4: accepted route visits, navigation-only storage and an accessible sidebar search.
+ const all=n=>[n,...n.children.flatMap(all)], find=(n,p)=>all(n).find(p);
+ const inputMenu=()=>find(nav,n=>n.getAttribute('aria-label')==='Поиск по разделам меню');
+ const pinCurrent=()=>find(nav,n=>n.dataset.navPin==='true');
+ const quick=(kind)=>all(nav).filter(n=>n.dataset.quickKind===kind).map(n=>n.dataset.quickSection);
+ const visible=(id)=>!nav.children.find(n=>n.dataset.section===id).hidden;
+ vm.runInContext("token='fixture';dash={part05:true,part06:true,part13:true,role_id:'president',login:'fixture'};part5Sections=new Set(['organizations','contracts','objects','my-access','access','documents6','tasks6','assistants13-passports']);renderPart5Page=async()=>{};buildNav()",context);
+ assert.ok(inputMenu(),'search control exists in modern sidebar');
+ inputMenu().value='  ДОГОВОР  ';inputMenu().oninput();
+ assert.equal(visible('contracts'),true);assert.equal(visible('organizations'),false);assert.equal(visible('assistants13-passports'),false);
+ node('sidebarToggle').click();assert.equal(inputMenu().value,'','collapse restores the complete icon menu');assert.equal(visible('organizations'),true);node('sidebarToggle').click();
+ inputMenu().value='чужой раздел';inputMenu().oninput();assert.equal(visible('organizations'),false);
+ assert.ok(all(nav).some(n=>n.textContent==='Разделы не найдены'&&!n.hidden));
+ inputMenu().value='';inputMenu().oninput();
+ const originalStorage=JSON.stringify([...storage]);
+ for(const id of ['organizations','contracts','objects','my-access','access','documents6']){
+   await vm.runInContext(`show('${id}')`,context);pinCurrent().onclick();
+ }
+ assert.deepEqual(quick('pinned'),['organizations','contracts','objects','my-access','access'],'pin cap=5');
+ assert.equal(pinCurrent().getAttribute('aria-pressed'),'false');
+ assert.equal(JSON.stringify([...storage]),originalStorage,'no quick data in localStorage');
+ // The first five are pinned; only documents6 appears in recent because pinned routes are excluded from display.
+ assert.deepEqual(quick('recent'),['documents6']);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(part5NavigationState())',context)),{pinned:['organizations','contracts','objects','my-access','access'],recent:['documents6','access','my-access','objects','contracts']},'only five route identifiers in each list');
+ await vm.runInContext("show('organizations')",context);assert.equal(pinCurrent().getAttribute('aria-pressed'),'true');pinCurrent().onclick();
+ assert.deepEqual(quick('pinned'),['contracts','objects','my-access','access']);
+ assert.ok(quick('recent').includes('organizations'));
+ await vm.runInContext("show('documents6')",context);pinCurrent().onclick();
+ vm.runInContext("dirtyCheck=()=>false",context);
+ await vm.runInContext("show('tasks6')",context);
+ assert.ok(!quick('recent').includes('tasks6'),'cancelled navigation is not recent');
+ vm.runInContext("dirtyCheck=null;renderPart5Page=async()=>{throw Error('fixture failure')}",context);
+ await vm.runInContext("show('tasks6').catch(()=>{})",context);
+ assert.ok(!quick('recent').includes('tasks6'),'failed navigation is not recent');
+ vm.runInContext("renderPart5Page=async()=>{};applyDashboardPermissions({registries:[{section:'organizations'},{section:'my-access'}]})",context);
+ assert.deepEqual(quick('pinned'),['my-access']);assert.deepEqual(quick('recent'),['organizations']);
+ assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(part5NavigationState())',context)),{pinned:['my-access'],recent:['organizations','my-access']},'revoked identifiers removed from memory');
+ inputMenu().value='договор';inputMenu().oninput();
+ assert.ok(!all(nav).some(n=>n.dataset.quickSection==='contracts'),'revoked route not leaked through quick results');
+ const stalePin=pinCurrent(), staleRoute=nav.children.find(n=>n.dataset.section==='organizations');
+ vm.runInContext("endSession();token='new-fixture';dash={part05:true,role_id:'member',login:'fixture-member'};part5Sections=new Set(['organizations','my-access']);buildNav()",context);
+ stalePin.onclick();assert.deepEqual(quick('pinned'),[]);assert.deepEqual(quick('recent'),[]);
+ await staleRoute.onclick();assert.equal(vm.runInContext('section',context),'dashboard','old menu click cannot navigate a new session even when the route is allowed');
+ assert.equal(inputMenu().value,'');assert.equal(visible('organizations'),true);
+ // Old versions keep their original, simple sidebar.
+ vm.runInContext("dash={part05:false,part02:true,part03:true,role_id:'apu'};buildNav()",context);
+ assert.equal(inputMenu(),undefined);assert.equal(pinCurrent(),undefined);
+ vm.runInContext("dash={part05:true,role_id:'member',role:'Член',login:'member-a'};part5Sections=new Set(['organizations','my-access']);buildNav()",context);
  node('menuToggle').click();assert.equal(node('menuToggle').getAttribute('aria-expanded'),'true');node('workspaceSidebar').handlers.keydown({key:'Escape',preventDefault(){}});assert.equal(node('menuToggle').getAttribute('aria-expanded'),'false');assert.equal(node('menuToggle').focused,true);
  node('profileMenu').open=true;vm.runInContext('closeSidebar()',context);assert.equal(node('profileMenu').open,false);
  const page=new Node('div');const chart=new Node('section');chart.className='w5-analytics';const catalogue=new Node('section');catalogue.className='w5-catalogue';page.append(chart,catalogue);context.dashboardPage=page;vm.runInContext("dash.part06=true;mountDashboardExtras(dashboardPage,{part06:true,action_items:[],action_count:0},()=>{});mountDashboardExtras(dashboardPage,{part06:true,action_items:[],action_count:0},()=>{})",context);assert.deepEqual(page.children.map(n=>n.className),['w5-analytics','design-dashboard-inbox','w5-catalogue','design-dashboard-structure']);const denied=new Node('div');context.dashboardPage=denied;vm.runInContext("mountDashboardExtras(dashboardPage,{part06:true,action_items:[]},()=>{})",context);assert.equal(denied.children.length,0);

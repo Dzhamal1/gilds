@@ -261,9 +261,23 @@
         };
       });
     }
-    function table(rows, defs, {name = 'Реестр', open, total, empty = 'Нет доступных записей.', format = display} = {}) {
+    // Временная память списка живёт только в объекте текущего сеанса оболочки.
+    // При смене пользователя/роли старые значения выбрасываются, даже если вызывающий передал тот же объект.
+    function view(opts, key) {
+      if (!opts?.viewState || typeof key !== 'string') return undefined;
+      const owner = JSON.stringify([opts.login ?? '', typeof opts.role === 'object' ? opts.role?.id: opts.role]);
+      let memory = opts.viewState.tableViews;
+      if (!memory || memory.owner !== owner) memory = opts.viewState.tableViews = {owner, lists: Object.create(null)};
+      if (opts.initialFilter !== undefined) delete memory.lists[key];
+      return memory.lists[key] ??= {};
+    }
+    function table(rows, defs, {name = 'Реестр', open, total, empty = 'Нет доступных записей.', format = display, view: memory, selection = []} = {}) {
       const items = Array.isArray(rows) ? rows: [], wrap = h('div', null, 'registry-table-scroll');
+      // Изменение выборки сбрасывает позицию; после изменения данных страница будет ограничена ниже.
+      const signature = JSON.stringify(selection);
+      if (memory && memory.signature !== signature) Object.assign(memory, {signature, page: 0, top: 0, left: 0});
       if (!items.length) {
+        if (memory) Object.assign(memory, {page: 0, top: 0, left: 0});
         wrap.append(h('p', empty, 'registry-table-empty'));
         return wrap;
       }
@@ -274,12 +288,35 @@
       const t = h('table', null, 'registry-table');
       t.setAttribute('aria-label', name);
       const head = h('thead'), tr = h('tr'), body = h('tbody'), headers = [];
-      let selected = -1, ascending = true, page = 0, pageSize = 25;
+      let selected = memory?.sort ? defs.findIndex(d => d.label === memory.sort && d.value && d.sort !== false): -1,
+        ascending = memory?.ascending !== false,
+        pageSize = [25, 50, 100].includes(memory?.pageSize) ? memory.pageSize: 25,
+        page = Number.isSafeInteger(memory?.page) && memory.page >= 0 ? memory.page: 0;
+      const bounded = Math.min(page, Math.max(0, Math.ceil(items.length / pageSize) - 1));
+      if (bounded !== page && memory) Object.assign(memory, {top: 0, left: 0});
+      page = bounded;
+      const position = {top: memory?.top || 0, left: memory?.left || 0};
+      function remember() {
+        if (memory) Object.assign(memory, {
+          sort: selected >= 0 ? defs[selected].label: null, ascending, page, pageSize,
+          top: Math.max(0, Number(wrap.scrollTop) || 0), left: Math.max(0, Number(wrap.scrollLeft) || 0)
+        });
+      }
+      function go(item) {
+        remember();
+        return open(item);
+      }
+      if (memory) wrap.addEventListener('scroll', remember);
+      const resetPosition = () => {
+        wrap.scrollTop = 0;
+        wrap.scrollLeft = 0;
+      };
       const footer = h('div', null, 'registry-pagination'), pageStatus = h('span', null, 'registry-page-status');
       pageStatus.setAttribute('aria-live', 'polite');
       const prev = btn('Назад', () => {
         if (page > 0) {
           page--;
+          resetPosition();
           draw();
         }
       }, 'secondary'),
@@ -296,12 +333,13 @@
         opt.value = String(n);
         size.append(opt);
       }
-      size.value = '25';
+      size.value = String(pageSize);
       size.addEventListener('change', () => {
         const v = Number(size.value);
         if ([25, 50, 100].includes(v)) {
           pageSize = v;
           page = 0;
+          resetPosition();
           draw();
         }
       });
@@ -326,12 +364,12 @@
           if (open) {
             r.tabIndex = -1;
             r.addEventListener('click', e => {
-              if (!e.target?.closest?.('button,a,input,select,textarea,label')) open(item);
+              if (!e.target?.closest?.('button,a,input,select,textarea,label')) go(item);
             });
             r.addEventListener('keydown', e => {
               if ((e.target === r || !e.target) && ['Enter', ' '].includes(e.key)) {
                 e.preventDefault();
-                open(item);
+                go(item);
               }
             });
           }
@@ -343,7 +381,7 @@
               if (rendered) cell.append(rendered);
             } else if (i === 0 && open) {
               const title = def.format ? def.format(v): format(v);
-              cell.append(btn(title, () => open(item), 'linkbutton registry-row-title'));
+              cell.append(btn(title, () => go(item), 'linkbutton registry-row-title'));
             } else if (v !== undefined) {
               cell.textContent = (def.format || format)(v);
             } else {
@@ -353,6 +391,7 @@
           });
           body.append(r);
         }
+        remember();
       }
       defs.forEach((def, i) => {
         const th = h('th');
@@ -361,13 +400,14 @@
         if (def.sort === false || !def.value) {
           th.textContent = def.label;
         } else {
-          th.setAttribute('aria-sort', 'none');
+          th.setAttribute('aria-sort', selected === i ? (ascending ? 'ascending': 'descending'): 'none');
           const b = btn(
             def.label,
             () => {
               ascending = selected === i ? !ascending: true;
               selected = i;
               page = 0;
+              resetPosition();
               headers.forEach((x, j) => {
                 if (defs[j].value && defs[j].sort !== false) x.setAttribute('aria-sort', i === j ? (ascending ? 'ascending': 'descending'): 'none');
               });
@@ -384,9 +424,22 @@
       wrap.append(t);
       if (items.length > 25) wrap.append(footer);
       draw();
+      if (memory) {
+        // После вставки браузер ограничивает смещение фактическими размерами таблицы.
+        wrap.scrollTop = position.top;
+        wrap.scrollLeft = position.left;
+        // Не перезаписываем сохранённую позицию пустым смещением ещё не вставленной таблицы.
+        Object.assign(memory, position);
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(() => {
+          if (!wrap.isConnected) return;
+          wrap.scrollTop = position.top;
+          wrap.scrollLeft = position.left;
+          remember();
+        });
+      }
       return wrap;
     }
-    return Object.freeze({table, columns});
+    return Object.freeze({table, columns, view});
   })();
   window.RegistryTable = RegistryTable;
   // Общая работа с формой и видом реестра. Память задана оболочкой для текущего сеанса и роли.
@@ -641,6 +694,7 @@
     const root = h('section', null, 'org-view registry-view');
     container.replaceChildren(root);
     const guard = Registry5.guard(options, root), live = guard.live, view = part5 ? Registry5.state(options, 'organizations', roleId): null;
+    const tableView = part5 ? RegistryTable.view(options, 'organizations'): undefined;
     let revision = 0, screenVersion = 0, search = view?.v.q || '', lastItems = [];
     const errText = e => e && e.message ? e.message: 'Не удалось выполнить операцию. Повторите попытку.';
     const isDenied = e => [401, 403, 404].includes(Number(e?.status));
@@ -704,7 +758,9 @@
             name: 'Организации',
             open: item => open(item.id),
             total: data.total > lastItems.length ? data.total: selected.length,
-            empty: 'Нет доступных организаций.'
+            empty: 'Нет доступных организаций.',
+            view: tableView,
+            selection: [q, view?.v.filter]
           }
         );
         results.className += ' org-list';
@@ -782,6 +838,15 @@
       if (caps.edit === true) toolbar.append(btn('Редактировать', () => form(d), 'primary'));
       if (caps.request === true && (!part4 || Array.isArray(caps.request_kinds) && caps.request_kinds.length)) toolbar.append(btn('Подать заявку', () => request(d)));
       if (caps.upload === true) toolbar.append(btn('Прикрепить файл', () => fileForm(d)));
+      // Открываем ту же форму с обоснованием по конкретной доступной заявке.
+      if (part5 && part4 && roleId === 'apu' && Array.isArray(d.requests)) {
+        const cardScreen = screenVersion + 1;
+        for (const r of d.requests) if (r.state === 'pending' && r.can_review === true && Number.isSafeInteger(r.id)) {
+          toolbar.append(btn('Подтвердить заявку №' + r.id, () => {
+            if (live() && screenVersion === cardScreen) return guard.leave(() => reviewOrgRequest(d, r, 'confirm'));
+          }));
+        }
+      }
       const meta = visibleRows(d, roleId === 'member' ? ['id', 'version', 'quality', 'archived']: ['id', 'version', 'status', 'quality', 'archived']);
       const contents = h('div', null, 'registry-detail');
       const sections = [['Общие сведения', p => dataRows(p, data, overview)]];

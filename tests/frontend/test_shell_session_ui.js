@@ -108,12 +108,20 @@ const tests = {
   async 'failed role refresh leaves no old role menu and ends the replacement session'() {
     const {node, run, respond} = setup();
     run(oldDash + ";part5Sections=new Set(['organizations','my-access']);buildNav();dialog('Смена роли',el('p','previous role data'))");
+    run("section='organizations';refreshPart5QuickNavigation()");
+    const tools = node('nav').children.find(n=>n.dataset.employeeNavTools==='true');
+    const oldPin = tools.children[1];
+    oldPin.onclick();
+    assert.equal(run("JSON.stringify(part5NavigationState().pinned)"), '["organizations"]');
     const pending = run("changeRole('kau')").catch(() => {});
     respond('/api/access/switch', {token: 'role-token'});
     await tick();
     assert.equal(node('dialogContent').textContent, '', 'role change must remove stale dialog content');
     assert.equal(node('nav').children.length, 0, 'old role menu must disappear while new permissions load');
     assert.equal(node('roleLabel').textContent, '');
+    assert.equal(run("JSON.stringify(part5NavigationState().pinned)"), '[]', 'old role shortcuts must be cleared with the old menu');
+    oldPin.onclick();
+    assert.equal(run("JSON.stringify(part5NavigationState().pinned)"), '[]', 'stale shortcut handler is inert during role refresh');
     respond('/api/suite/dashboard', {error: 'Учебный сбой'}, 500);
     await tick();
     // Cleanup of the now unusable replacement token is best effort, never a request under another token.

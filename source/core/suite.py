@@ -289,8 +289,10 @@ class Handler(admin_config.Handler):
      plan_reader=control9_schedule.function(c,u,'council_reader')
     narrow_new=newer.narrow(c,u)
     narrow=bool(narrow7 or narrow_control or narrow_finance or narrow_new)
-    dash_access=is_dash or is_password or is_workspace5 and p=='/api/workspace5/dashboard' or is_analytics
-    if narrow and not (dash_access or is_new or plan_reader or is_case7 and narrow7 and not narrow_control and not narrow_finance and not narrow_new or is_control9 and narrow_control or is_finance11 and not narrow_new and (narrow_finance or narrow7 and not narrow_control and u['role']=='applicant')):
+    dash_access=is_dash or is_password or is_workspace5 and p in {'/api/workspace5/dashboard','/api/workspace5/actions','/api/workspace5/search'} or is_analytics
+    if not core_routes.narrow_route_allowed(kind,u['role'],narrow7=narrow7,
+            narrow_control=narrow_control,narrow_finance=narrow_finance,narrow_new=narrow_new,
+            plan_reader=plan_reader,dash_access=dash_access):
      return self.part02_error(403)
     target_module=route.load()
     if target_module is None and not (is_dash or is_password):return self.part02_error()

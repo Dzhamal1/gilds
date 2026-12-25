@@ -260,7 +260,10 @@
         return list();
       });
       p.append(f, content);
-      await list();
+      // Глобальный поиск передаёт только непрозрачный ID локального снимка.
+      // Доступность записи проверяется тем же detail GET, что обычный список.
+      const linked=typeof o.initialFilter === 'string' && /^ref:[A-Za-z0-9_-]{1,100}$/.test(o.initialFilter);
+      if (linked) await detail(o.initialFilter.slice(4)); else await list();
     } catch (_) {
       fail();
     }

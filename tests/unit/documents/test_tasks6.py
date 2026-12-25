@@ -51,6 +51,14 @@ class Tasks6Test(unittest.TestCase):
         opts=self.call('next','/api/tasks6/candidates',q={'doc':[str(self.doc)]})
         self.assertFalse(opts['can_create'])
         self.create(who='next',status=403)
+    def test_issue_candidate_matches_specialized_governance_route(self):
+        # Документ исполнения решения принадлежит профильному реестру, не общей форме.
+        q={'doc':[str(self.doc)]}
+        self.assertTrue(self.call('creator','/api/tasks6/candidates',q=q)['can_create'])
+        with patch.dict(os.environ,{'GUILD_PART12':'1'}), patch('governance12_execution.is_anchor',return_value=True):
+            self.assertFalse(self.call('creator','/api/tasks6/candidates',q=q)['can_create'])
+            self.create(status=403)
+        self.assertFalse(self.tasks('creator'))
     def test_direct_routes_fail_closed_in_old_mode(self):
         with patch.dict(os.environ,{'GUILD_PART06':'0'}):
             self.call('creator','/api/tasks6',status=403);self.create(status=403);self.call('creator','/api/notifications6',status=403)

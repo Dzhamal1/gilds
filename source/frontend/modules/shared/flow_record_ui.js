@@ -22,7 +22,10 @@
     mounts.set(container, generation);
     const root = h('section', null, 'flow-record c9-workspace registry-view');
     container.replaceChildren(root);
-    let seq = 0, watched = null, baseline = [], pending = false, detail = null, listPage = 0, cursors = [''], filters = {};
+    const tableView = window.RegistryTable?.view?.(o, 'flow:' + (o.section || spec.base) + ':' + (o.orgId ?? 'all'));
+    const remembered = tableView?.flow;
+    let seq = 0, watched = null, baseline = [], pending = false, detail = null,
+      listPage = remembered?.page || 0, cursors = remembered?.cursors ? [...remembered.cursors]: [''], filters = {...remembered?.filters};
     const role = typeof o.role === 'object' ? o.role.id: o.role,
       live = () => mounts.get(container) === generation && root.isConnected !== false && container.isConnected !== false && (!o.isActive || o.isActive()),
       active = n => live() && n === seq;
@@ -84,6 +87,7 @@
         listPage = 0;
         cursors = [''];
       }
+      if (tableView) tableView.flow = {page: listPage, cursors: [...cursors], filters: {...filters}};
       const n = ++seq;
       root.replaceChildren(msg('Загрузка…'));
       try {
@@ -94,6 +98,10 @@
         for (const [k, v] of Object.entries(filters)) if (v) p.set(k, v);
         const d = await o.api(spec.base + '?' + p, 'GET');
         if (!active(n)) return;
+        if (listPage > 0 && !d.items?.length) {
+          listPage = spec.cursor ? listPage - 1: Math.max(0, Math.min(listPage - 1, Math.floor(((d.total ?? 0) - 1) / 25)));
+          return list();
+        }
         const [head, t] = header(spec.title);
         const allowed = d.can_create === true || d.capabilities?.create === true;
         if (allowed && spec.create && role !== 'uit') head.append(btn(spec.createTitle || 'Создать учебный черновик', () => edit(null, 'create', root, undefined, d), 'primary', 'create'));
@@ -138,7 +146,7 @@
         root.replaceChildren(head, f);
         if (spec.listExtra) await spec.listExtra(state(), root, d, head);
         if (!active(n)) return;
-        root.append(spec.listView ? spec.listView(items, x => open(x.id), d): table(items, spec.columns, spec.title, x => open(x.id), d.total), pager);
+        root.append(spec.listView ? spec.listView(items, x => open(x.id), d): table(items, spec.columns, spec.title, x => open(x.id), d.total, {view: tableView, selection: [listPage, filters]}), pager);
         t.focus();
       } catch (e) {
         if (active(n)) failure(e, () => list());
@@ -292,7 +300,7 @@
       }
     }
     if (spec.filters?.some(x => x[0] === 'state') && o.initialFilter && o.initialFilter !== 'all') filters.state = o.initialFilter;
-    if (spec.initialFilters) Object.assign(filters, spec.initialFilters(o));
+    if (spec.initialFilters && !remembered) Object.assign(filters, spec.initialFilters(o));
     return idOK(o.initialId) ? open(Number(o.initialId)): list();
   }
   const proof = ed => {

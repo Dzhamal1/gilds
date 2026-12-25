@@ -161,8 +161,8 @@
     try {
       if (s.listState.inspection_id) {
         const x = await s.api('/api/control9/schedule/inspections/' + s.listState.inspection_id, 'GET');
-        if (cap(x, 'finding_create')) rows = [x];
-      } else rows = await s.selectInspect('finding_create');
+        if (Number(x?.id) === Number(s.listState.inspection_id) && C.canCreateForInspection(x, s.role, 'finding_create')) rows = [x];
+      } else rows = (await s.selectInspect('finding_create')).filter(x => C.canCreateForInspection(x, s.role, 'finding_create'));
     } catch{}
     if (!s.active(n)) return;
     if (rows.length) heading.append(btn('Новое замечание', () => s.create(rows), 'primary', 'create')); else heading.append(btn('К проверкам', () => s.nav('control9-inspections')));
@@ -228,6 +228,7 @@
     createTitle: 'Новое замечание',
     search: true,
     inspectionFilter: true,
+    inspectionCreateCapability: 'finding_create',
     states: ['draft', 'verified', 'closed'],
     columns: defs,
     detailTitle: d => d.subject_key || 'Замечание №' + d.id,

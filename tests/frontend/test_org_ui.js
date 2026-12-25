@@ -45,5 +45,16 @@ const source={id:1,title:'Учебная организация А',version:1,st
  await button(m,detail.title).fire();await delay();assert.equal(findAll(m,n=>n.tagName==='img').length,0);assert.equal(button(m,'Создать организацию'),undefined);assert.equal(button(m,'Редактировать'),undefined);
  await button(m,'Подать заявку').fire();const select=input(m,'kind');assert.deepEqual(select.children.map(n=>n.value),['correction']);select.value='correction';input(m,'text').value='Исправить сведения';await find(m,n=>n.tagName==='form').fire('submit');
  assert.equal(calls.find(x=>x.path.endsWith('/request')).body.kind,'correction');assert.equal(calls.find(x=>x.path.endsWith('/request')).body.version,4);
+ // E2.1: direct, exact request from the current card, no action until form submission.
+ const qm=new Node('main'), qcalls=[];let active=true;
+ const qr={...source,id:42,version:9,requests:[{id:7,kind:'correction',state:'pending',can_review:true,text:'Разрешённая заявка'},{id:8,kind:'correction',state:'pending',can_review:false},{id:9,kind:'correction',state:'confirmed',can_review:true}],capabilities:{}};
+ await window.OrganizationUI.render(qm,{role:'apu',part4:true,part5:true,initialId:42,isActive:()=>active,api:async(path,method,body)=>{qcalls.push({path,method,body});return qr;}});
+ const quick=button(qm,'Подтвердить заявку №7');assert.ok(quick);assert.equal(button(qm,'Подтвердить заявку №8'),undefined);assert.equal(button(qm,'Подтвердить заявку №9'),undefined);
+ await quick.fire();assert.match(qm.textContent,/Разрешённая заявка/);assert.equal(qcalls.filter(x=>x.method==='POST').length,0);
+ await button(qm,'Отмена').fire();assert.ok(button(qm,'Подтвердить заявку №7'));assert.equal(qcalls.filter(x=>x.method==='POST').length,0);await quick.fire();assert.equal(input(qm,'reason'),undefined);
+ await button(qm,'Подтвердить заявку №7').fire();input(qm,'reason').value='Учебное решение';await find(qm,n=>n.tagName==='form').fire('submit');
+ assert.deepEqual(qcalls.find(x=>x.method==='POST'),{path:'/api/organizations/42/requests/7/review',method:'POST',body:{version:9,action:'confirm',reason:'Учебное решение'}});
+ const stale=button(qm,'Подтвердить заявку №7');active=false;await stale.fire();assert.equal(qcalls.filter(x=>x.method==='POST').length,1);
+ for(const role of ['president','member']){const read=new Node('main');await window.OrganizationUI.render(read,{role,part4:true,part5:true,initialId:42,api:async()=>qr});assert.equal(button(read,'Подтвердить заявку №7'),undefined);}
  console.log('Organization UI contract smoke: passed (DOM test double, not browser)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

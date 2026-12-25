@@ -120,17 +120,19 @@
       role = typeof o.role === 'object' ? o.role.id: o.role,
       tech = role === 'uit',
       section = String(o.section || 'finance11-overview').replace(/^finance11-/, '');
+    const rememberedView = window.RegistryTable?.view?.(o, 'finance11:' + section);
+    const previousList = !idOK(o.initialId) ? rememberedView?.finance: null;
     const page = h('section', null, 'f11-page');
     root.replaceChildren(page);
     let rev = 0,
       dirty = null,
       busy = false,
       accounts = [],
-      filter = o.initialFilter && typeof o.initialFilter === 'object' && !Array.isArray(o.initialFilter) ? {...o.initialFilter}: {},
+      filter = o.initialFilter && typeof o.initialFilter === 'object' && !Array.isArray(o.initialFilter) ? {...o.initialFilter}: {...previousList?.filter},
       type = '',
       rowId = null,
-      priorCursors = [],
-      cursor = 0;
+      priorCursors = previousList?.priorCursors ? [...previousList.priorCursors]: [],
+      cursor = previousList?.cursor || 0;
     const live = () => mounts.get(root) === generation && root.isConnected !== false && isActive(), valid = t => live() && t === rev;
     const show = (...nodes) => {
       if (live()) page.replaceChildren(...nodes);
@@ -424,14 +426,29 @@
       rowId = null;
       clear();
       breadcrumbs(null, '');
+      if (rememberedView) rememberedView.finance = {type, filter: {...filter}, priorCursors: [...priorCursors], cursor};
       let t = ++rev;
       loading(titles[k]);
       try {
         let d = await api(path(k) + query(k), 'GET');
         if (!valid(t)) return;
+        if (cursor && !d.items?.length) {
+          cursor = priorCursors.pop() ?? 0;
+          return openList(k);
+        }
         let fields = (fieldsBy[k] || ['state']).filter(v => !tech || techFields.includes(v)), rows = (d.items || []).filter(r => idOK(r.id));
         let toolbar = bar(btn('Обновить', () => openList(k)));
-        if (allowedCreate(k, d) && (schemas[k] || ['proposals', 'imports', 'loans', 'loan-allocations', 'security', 'placements'].includes(k))) toolbar.append(btn(k === 'imports' ? 'Загрузить источник': 'Создать учебную запись', () => create(k), 'primary'));
+        if (k === 'imports') {
+          // Прямые входы в прежние формы. Разрешение на импорт выдаёт сервер,
+          // а список счетов формы ограничен доступом на сверку.
+          if (d.can_create === true && allowedCreate(k, d) && accounts.some(a => (!filter.fund || a.fund === filter.fund) && cap(a, 'reconcile'))) {
+            const openImport = format => { if (valid(t)) create(k, {format}); };
+            toolbar.append(
+              btn('CSV / JSON', () => openImport('csv'), 'primary'),
+              btn('Ручная строка', () => openImport('manual'), 'secondary')
+            );
+          }
+        } else if (allowedCreate(k, d) && (schemas[k] || ['proposals', 'loans', 'loan-allocations', 'security', 'placements'].includes(k))) toolbar.append(btn('Создать учебную запись', () => create(k), 'primary'));
         let pager = bar();
         if (priorCursors.length) pager.append(btn('Назад', () => {
           cursor = priorCursors.pop();
@@ -443,6 +460,20 @@
           cursor = next;
           openList(k);
         }));
+        const positionKey = JSON.stringify([k, filter, cursor]);
+        if (rememberedView && rememberedView.financeScroll?.key !== positionKey) rememberedView.financeScroll = {key: positionKey, top: 0, left: 0};
+        const position = rememberedView?.financeScroll;
+        const records = rows.length ? table(['Запись', ...fields.map(f => label[f] || f)], rows.map(r => [btn('№' + r.id, () => {
+          captureScroll();
+          return detail(k, r.id);
+        }, 'linkbutton'), ...fields.map(f => val(r[f], f))]), titles[k]): msg('Нет записей в доступной области. Это не подтверждённый нулевой остаток.');
+        function captureScroll() {
+          if (position) {
+            position.top = Math.max(0, Number(records.scrollTop) || 0);
+            position.left = Math.max(0, Number(records.scrollLeft) || 0);
+          }
+        }
+        if (position) records.addEventListener('scroll', captureScroll);
         show(
           head(names[section]),
           tabbar(),
@@ -450,9 +481,13 @@
           toolbar,
           filterbar(k),
           h('p', Number.isInteger(d.total) ? 'Записей в доступной области: ' + d.total: 'Записей в доступной области: ' + rows.length),
-          rows.length ? table(['Запись', ...fields.map(f => label[f] || f)], rows.map(r => [btn('№' + r.id, () => detail(k, r.id), 'linkbutton'), ...fields.map(f => val(r[f], f))]), titles[k]): msg('Нет записей в доступной области. Это не подтверждённый нулевой остаток.'),
+          records,
           pager
         );
+        if (position) {
+          records.scrollTop = position.top;
+          records.scrollLeft = position.left;
+        }
       } catch (e) {
         if (valid(t)) fail(e);
       }
@@ -1098,7 +1133,8 @@
       if (!valid(t)) return;
       accounts = (d.items || []).filter(a => idOK(a.id));
       let allowed = (tabsFor[section] || []).filter(k => !tech || techFields && ['accounts', 'entries', 'proposals', 'evidence', 'imports', 'reconciliations', 'acts', 'fund-acts', ...T4].includes(k));
-      type = allowed.includes(filter.entity) ? filter.entity: allowed[0];
+      type = allowed.includes(filter.entity) ? filter.entity: allowed.includes(previousList?.type) ? previousList.type: allowed[0];
+      if (previousList?.type !== type) {cursor = 0; priorCursors = [];}
       if (section === 'review' && !filter.state) filter.state = {proposals: 'pending', imports: 'submitted', reconciliations: 'submitted', 'fund-acts': 'pending'}[type] || (T4.includes(type) ? 'pending': '');
       if (!type) {
         show(head(names[section]), msg('Раздел недоступен.'));

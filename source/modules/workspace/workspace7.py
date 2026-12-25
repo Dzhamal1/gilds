@@ -20,6 +20,7 @@ def append(c,u,out,at):
   summary=cases.dashboard_summary(c,u)
   total=summary['total']; count=summary['action_count']
   reg('membership7','Дела членства',total)
+  out['membership_can_create']=bool(policy.can_create_case(c,u))
   metric('Дела членства',total,'membership7','all');metric('Членство: требуют действия',count,'membership7','action')
   buckets=[w.bucket(STATE_NAMES.get(k,k),v,k) for k,v in summary['state_counts'].items()]
   if buckets:out['charts'].append({'title':'Членство: этапы дел','section':'membership7','buckets':buckets})

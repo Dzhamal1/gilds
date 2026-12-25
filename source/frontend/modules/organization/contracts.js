@@ -324,6 +324,7 @@
     if (part5 && !R) throw Error('Интерфейс реестров недоступен');
     const guard = part5 ? R.guard(options, root): {live: () => root.isConnected, clear() {}, watch() {}, sync() {}, leave: f => f()};
     const live = guard.live, view = part5 ? R.state(options, section, roleId, orgId): null;
+    const tableView = part5 ? window.RegistryTable.view(options, section + ':' + (orgId ?? 'all')): undefined;
     let revision = 0, search = view?.v.q || '', filter = view?.v.filter || 'all', orgs = [], lastItems = [];
     const appPath = id => base + '/' + encodeURIComponent(id),
       errorText = e => {
@@ -434,7 +435,7 @@
               name: plural,
               open: item => open(item.id),
               total: d.total > lastItems.length ? d.total: filtered.length,
-              format: display
+              format: display, view: tableView, selection: [q, filter]
             }
           ));
         }
@@ -481,6 +482,12 @@
       }
       if (cap.request === true) bar.append(btn('Предложить изменение', () => proposal(d)));
       if (cap.upload === true) bar.append(btn('Прикрепить файл', () => fileForm(d)));
+      if (part5 && isC && cap.link === true && Array.isArray(d.objects) && roleId !== 'uit') {
+        const cardRevision = revision + 1;
+        bar.append(btn('Связать с объектом', () => {
+          if (live() && revision === cardRevision) return guard.leave(() => linkForm(d, initial));
+        }));
+      }
       const content = h('div', null, 'registry-detail'),
         sections = [['Общие сведения', p => {
           showData(p, data, isC ? cGeneral: oGeneral);
@@ -492,7 +499,7 @@
       }]);
       const rel = isC ? d.objects: d.contracts;
       if (Array.isArray(rel) && roleId !== 'uit') sections.push([isC ? 'Объекты': 'Договоры', p => {
-        if (isC && cap.link === true) p.append(btn('Связать с объектом', () => linkForm(d), 'primary'));
+        if (!part5 && isC && cap.link === true) p.append(btn('Связать с объектом', () => linkForm(d), 'primary'));
         if (!rel.length) p.append(msg(isC ? 'Нет доступных связанных объектов. Черновик можно сохранить без объекта; подтверждение требует подтверждённый объект.': 'Нет доступных связанных договоров.'));
         for (const r of rel) {
           let card = h('article', null, 'ctr-record');
@@ -812,9 +819,9 @@
         }
       });
     }
-    async function linkForm(d) {
+    async function linkForm(d, cancelTab = 'Объекты') {
       const z = makeForm('Связать с объектом', 'Можно выбрать только доступную карточку. Повторное добавление не создаёт вторую активную связь.');
-      const save = finishForm(z, 'Добавить связь', () => detail(d, 'Объекты'));
+      const save = finishForm(z, 'Добавить связь', () => detail(d, cancelTab));
       save.disabled = true;
       const v = revision;
       z.grid.append(msg('Загрузка доступных объектов…'));

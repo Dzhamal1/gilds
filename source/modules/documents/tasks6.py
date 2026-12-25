@@ -205,8 +205,14 @@ def emit_task(c,t,event,actors):
     for a in actors:
         if visible(c,a,t):notice(c,a,'task',t['id'],event,f'{event}:{t["version"]}')
 
+def specialized_issue(c,id):
+    # Поручения из решения выдаются исключительно через профильный реестр.
+    if os.environ.get('GUILD_PART12')!='1':return False
+    import governance12_execution as g12
+    return g12.is_anchor(c,id)
+
 def candidates(c,u,id):
-    d=doc_context(c,u,id);issue=issue_allowed(c,d,u)
+    d=doc_context(c,u,id);issue=issue_allowed(c,d,u) and not specialized_issue(c,id)
     # Transfer is a task operation, not a document grant. The assigned, scoped
     # executor can find eligible people even when original document is hidden.
     transfer=None
@@ -235,9 +241,7 @@ def create(c,u,d):
     exact(d,{'doc_id','executor','coexecutors','controller','deadline','description','reason'})
     if u['role'] not in WORKERS:fail(403,'Нет полномочий выдачи поручения')
     id=access.ident(d['doc_id'])
-    if os.environ.get('GUILD_PART12')=='1':
-        import governance12_execution as g12
-        if g12.is_anchor(c,id):fail(403,'Поручение из решения оформляется через реестр исполнения')
+    if specialized_issue(c,id):fail(403,'Поручение из решения оформляется через реестр исполнения')
     doc=doc_context(c,u,id)
     if not doc:fail(404,'Документ не найден')
     if not issue_allowed(c,doc,u):fail(403,'Документ или роль не допускает выдачу поручения')

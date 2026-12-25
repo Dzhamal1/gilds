@@ -234,6 +234,59 @@ body.part05 {
   gap:4px;
   min-width:0
 }
+.part05 .employee-nav-tools,.part05 .employee-nav-quick,.part05 .employee-nav-group {
+  display:grid;
+  min-width:0;
+  gap:4px
+}
+.part05 .employee-nav-tools {
+  padding-bottom:8px;
+  border-bottom:1px solid #3a4f64
+}
+.part05 .employee-nav-search {
+  min-width:0;
+  width:100%;
+  min-height:40px;
+  padding:8px 10px;
+  border:1px solid #526c87;
+  border-radius:6px;
+  background:#172e45;
+  color:#f2f7ff;
+  font-size:14px
+}
+.part05 .employee-nav-search::placeholder {
+  color:#aabed1
+}
+.part05 #nav .employee-nav-pin {
+  width:100%;
+  font-size:13px;
+  color:#b9d8ff
+}
+.part05 #nav .employee-nav-pin:disabled {
+  opacity:.65;
+  cursor:default
+}
+.part05 .employee-nav-star {
+  flex:0 0 20px;
+  font-size:19px;
+  line-height:1;
+  text-align:center
+}
+.part05 .employee-nav-empty {
+  padding:4px 10px;
+  margin:0;
+  color:#aabed1;
+  font-size:13px;
+  overflow-wrap:anywhere
+}
+.part05 .employee-nav-quick .design-nav-heading {
+  margin-top:8px
+}
+@media(min-width:701px) {
+  .part05 .sidebar-collapsed .employee-nav-tools {
+    display:none
+  }
+}
 .part05 .design-nav-heading {
   font-size:12px;
   color:#aabed1;

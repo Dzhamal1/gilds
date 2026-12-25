@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import subprocess
 import unittest
 from pathlib import Path
 from html.parser import HTMLParser
@@ -10,10 +11,19 @@ try:
 except ImportError:
     sync_playwright = None
 
-from frontend_paths import web_file
+from frontend_paths import TEST_FRONTEND, web_file
+from dev_node import clean_node_env, node_for_test
 CHROME = os.getenv('ORG_UI_CHROMIUM') or shutil.which('chromium') or shutil.which('google-chrome')
 if CHROME == '/usr/bin/chromium' and not Path('/usr/lib/chromium/chromium').is_file():
     CHROME = None
+
+class EmployeeNavigationDOM(unittest.TestCase):
+    def test_sidebar_search_shortcuts_and_session_reset(self):
+        result = subprocess.run(
+            [node_for_test(self), str(TEST_FRONTEND / "test_design_shell_ui.js")],
+            capture_output=True, encoding="utf-8", text=True, timeout=30, env=clean_node_env())
+        self.assertEqual(result.returncode, 0, result.stdout + "\n" + result.stderr)
+
 
 class LoginFormContract(unittest.TestCase):
     def test_native_login_fallback_does_not_send_credentials_in_url(self):
@@ -91,21 +101,39 @@ class DesignShellBrowser(unittest.TestCase):
                 expect(page.locator('#loginError')).to_have_text('Неверные данные')
                 self.assertEqual(auth['posts'],1); self.assertTrue(page.locator('#loginSubmit').is_enabled())
                 login(); no_overflow()
+                menu_search = page.get_by_role('searchbox', name='Поиск по разделам меню')
+                expect(menu_search).to_be_visible()
+                menu_search.fill('ОРГАН')
+                expect(page.locator('#nav [data-section=organizations]')).to_be_visible()
+                expect(page.locator('#nav [data-section=dashboard]')).to_be_hidden()
+                # Свернув меню во время поиска, получаем полный набор пиктограмм.
+                page.locator('#sidebarToggle').click()
+                expect(menu_search).to_be_hidden()
+                expect(page.locator('#nav [data-section=dashboard]')).to_be_visible()
+                no_overflow()
+                page.locator('#sidebarToggle').click()
+                expect(menu_search).to_have_value('')
                 self.assertEqual(round(page.locator('#workspaceSidebar').bounding_box()['width']),240)
                 page.locator('#sidebarToggle').click(); self.assertEqual(round(page.locator('#workspaceSidebar').bounding_box()['width']),64)
                 page.reload(); login(); self.assertEqual(round(page.locator('#workspaceSidebar').bounding_box()['width']),64)
                 page.locator('#sidebarToggle').click(); self.assertEqual(round(page.locator('#workspaceSidebar').bounding_box()['width']),240)
+                page.locator('#nav [data-nav-pin=true]').click()
+                expect(page.locator('#nav [data-quick-kind=pinned][data-quick-section=dashboard]')).to_be_visible()
+                self.assertEqual(page.locator('#nav [data-nav-pin=true]').get_attribute('aria-pressed'),'true')
                 page.locator('#profileSummary').click(); self.assertTrue(page.locator('#roleSwitchButton').is_visible())
                 page.locator('#roleSwitchButton').focus(); page.keyboard.press('Escape')
                 self.assertEqual(page.evaluate('document.activeElement.id'),'profileSummary'); self.assertFalse(page.locator('#roleSwitchButton').is_visible())
                 page.locator('#profileSummary').click(); page.locator('#roleSwitchButton').click()
                 page.locator('#dialog select').select_option('kau'); page.locator('#dialog').get_by_role('button',name='Переключить').click()
                 expect(page.locator('#activeRoleHeader')).to_have_text('КАУ')
+                expect(page.locator('#nav [data-quick-kind=pinned]')).to_have_count(0)
                 for width in (640,390):
                     page.set_viewport_size({'width':width,'height':844}); no_overflow()
                     self.assertFalse(page.locator('#nav [data-section=dashboard]').is_visible())
                     page.locator('#menuToggle').click(); page.locator('#nav [data-section=dashboard]').wait_for(state='visible')
                     self.assertTrue(page.locator('#workspaceMain').evaluate('el=>el.inert'))
+                    expect(menu_search).to_be_visible()
+                    expect(menu_search).to_be_focused()
                     page.keyboard.press('Escape'); page.locator('#nav [data-section=dashboard]').wait_for(state='hidden')
                     self.assertEqual(page.evaluate('document.activeElement.id'),'menuToggle')
                 page.locator('#profileSummary').click(); page.locator('#workspaceExit').click(); page.locator('#loginForm').wait_for(state='visible'); no_overflow()

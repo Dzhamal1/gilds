@@ -1,14 +1,14 @@
 'use strict';
 // Дополнительные блоки рабочей панели, не заменяющие аналитику.
 function renderPart6Inbox(root, data, navigate) {
-  const p = panel('Требует моего действия', 'Документы и поручения, по которым у вашей активной роли доступен следующий обязательный шаг.');
+  const p = panel(data.employee_actions ? 'Мои действия': 'Требует моего действия', data.employee_actions ? 'Единая очередь доступных следующих шагов текущей роли.': 'Документы и поручения, по которым у вашей активной роли доступен следующий обязательный шаг.');
   p.classList.add('part6-inbox');
   const top = p.firstElementChild;
   top.append(button('Все действия · ' + String(data.action_count ?? 0), () => navigate('action6', undefined, undefined, 'action')));
   const list = el('div', null, 'part6-inbox-list');
   for (const r of data.action_items || []) {
-    const b = button('', () => navigate(r.section, r.id, undefined, undefined), 'part6-inbox-row');
-    append(b, el('span', r.title ?? 'Карточка №' + r.id), el('small', (r.section === 'documents6' ? 'Документ': 'Поручение') + ' · ' + (r.deadline || 'Срок не задан')));
+    const b = button('', () => navigate(r.section, r.id, undefined, r.initial_filter || undefined), 'part6-inbox-row');
+    append(b, el('span', r.title ?? 'Карточка №' + r.id), el('small', (r.section_title || (r.section === 'documents6' ? 'Документ': 'Поручение')) + ' · ' + (r.reason ? r.reason + ' · ': '') + (r.deadline || 'Срок не задан')));
     list.append(b);
   }
   if (!list.children.length) list.append(el('p', 'Нет доступных обязательных действий', 'empty'));
@@ -29,8 +29,8 @@ function mountDashboardExtras(page, data, navigate, args = {}) {
   if (!chart || chart.parentElement !== page) return;
   clearDashboardExtras(page);
   const box = el('div', null, 'design-dashboard-inbox'), structure = el('div', null, 'design-dashboard-structure');
-  if (!narrowRole7()) renderPart6Inbox(box, data, navigate);
-  if (data.part07 && Array.isArray(data.membership_action_items)) {
+  if (data.employee_actions || !narrowRole7()) renderPart6Inbox(box, data, navigate);
+  if (!data.employee_actions && data.part07 && Array.isArray(data.membership_action_items)) {
     const panel7 = panel('Дела членства: требуют действия', 'Следующий доступный шаг по назначенному делу.');
     panel7.classList.add('part6-inbox');
     const top7 = panel7.firstElementChild;
@@ -43,7 +43,7 @@ function mountDashboardExtras(page, data, navigate, args = {}) {
     panel7.append(list7);
     box.append(panel7);
   }
-  if (data.part08 && Array.isArray(data.risk_action_items)) {
+  if (!data.employee_actions && data.part08 && Array.isArray(data.risk_action_items)) {
     const p8 = panel('Риски: рабочие действия', 'Сигналы и дела, доступные назначенной функции.');
     p8.classList.add('part6-inbox');
     p8.firstElementChild.append(button('Все риски · ' + String(data.risk_action_count ?? 0), () => navigate('risks8', undefined, undefined, 'action')));

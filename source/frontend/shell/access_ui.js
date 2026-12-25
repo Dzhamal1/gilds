@@ -261,7 +261,8 @@
       admin = section === 'access' && roleId === 'uit',
       president = section === 'access' && roleId === 'president';
     let revision = 0, model = {}, me = {};
-    const localSearches = new Map();
+    const accessTableMemory = part5 ? window.RegistryTable.view(options, 'access:' + section): undefined;
+    const localSearches = accessTableMemory ? (accessTableMemory.searches ??= new Map()): new Map();
     let auditFilter = '';
     const R = window.Registry5,
       guard = part5 ? R.guard(options, root): {live: () => root.isConnected, clear() {}, watch() {}, hold() {}, leave: f => f()},
@@ -393,7 +394,9 @@
           name,
           open: item => recordDetail(title(item), item, fields, actions, tab),
           format,
-          empty: q ? 'Нет результатов поиска.': empty
+          empty: q ? 'Нет результатов поиска.': empty,
+          view: accessTableMemory ? ((accessTableMemory.tables ??= Object.create(null))[key] ??= {}): undefined,
+          selection: [q, selected]
         }));
       }
       if (items.length) {
