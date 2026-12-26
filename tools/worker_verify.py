@@ -23,6 +23,7 @@ WORKER_ENTRYPOINTS = frozenset({
 WORKER_REQUIRED = WORKER_ENTRYPOINTS | frozenset({
     'source/config/roles.json', 'source/config/schema.json', 'source/frontend/assets.json',
     'source/core/app.py', 'source/core/portal.py', 'source/core/suite.py', 'source/core/training_picker.py',
+    'source/core/launcher_lock.py',
     'source/modules/launchers/part13_launch.py', 'data/reference13/snapshot_manifest.json',
 })
 DEVELOPER_PATHS = ('tests', 'documents', '.git', 'install.py', 'start.sh', 'source/pilot.py',

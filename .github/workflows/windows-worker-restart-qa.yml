@@ -1,0 +1,48 @@
+name: Windows worker restart QA
+on:
+  push:
+    branches: ['qa/windows-restart-20261226']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restart:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the exact source and Windows lock regression tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PYTHONUTF8 = '1'
+          $env:PYTHONIOENCODING = 'utf-8'
+          $expected = 'cfcfa813e960fec28bb105bae271329baf462f89d577a4de6c8bd87669f8a8f0'
+          if ((Get-FileHash -LiteralPath manifest.json -Algorithm SHA256).Hash -ine $expected) { throw 'Wrong source manifest' }
+          python -B tools/build_local_release.py check
+          if ($LASTEXITCODE -ne 0) { throw 'Source check failed' }
+          python -B tests/run.py cases test_wizard.LauncherLockTests test_training_picker_http.TrainingPickerHTTP.test_restart_in_fresh_process_keeps_all_roles
+          if ($LASTEXITCODE -ne 0) { throw 'Restart regression tests failed' }
+      - name: Worker launch from START_WINDOWS.cmd, three restarts, actual HTTP and preserved database
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PYTHONUTF8 = '1'
+          $env:PYTHONIOENCODING = 'utf-8'
+          $zip = Join-Path $env:RUNNER_TEMP 'gilds-worker-windows.zip'
+          python -B tools/build_worker_package.py --output $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Worker build failed' }
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine '0862bad2ad81f6568a404c191b57e547cf3a5b469bb6d71d1a735b2bc6e7b56d') { throw 'Different archive bytes' }
+          $worker = Join-Path $env:RUNNER_TEMP 'gilds-worker-restart'
+          Expand-Archive -LiteralPath $zip -DestinationPath $worker
+          $env:GUILD_NO_PAUSE = '1'
+          & (Join-Path $worker 'START_WINDOWS.cmd') --prepare-only
+          if ($LASTEXITCODE -ne 0) { throw 'Worker prepare failed' }
+          $log = Join-Path $env:RUNNER_TEMP 'gilds-restart.log'
+          python -B .github/scripts/restart_acceptance.py $worker $log
+          $result = $LASTEXITCODE
+          Get-Content -LiteralPath $log -Tail 30
+          if ($result -ne 0) { throw 'Actual restart failed' }
+          Write-Host 'WINDOWS_WORKER_RESTART_QA_OK'

@@ -121,6 +121,34 @@ class TrainingPickerHTTP(unittest.TestCase):
     finally:http.shutdown();thread.join();http.server_close()
   finally:app.DB=old;portal.SESSIONS.clear()
 
+ def test_restart_in_fresh_process_keeps_all_roles(self):
+  import subprocess,sys,wizard as w,app,portal
+  old=app.DB
+  try:
+   with tempfile.TemporaryDirectory() as t,patch.dict(os.environ,{},clear=False):
+    work=w.prepare(pathlib.Path(t));db,creds=w.init_part13(work)
+    code="""import json, pathlib, sys, wizard as w
+from worker_verify import live_http
+with live_http(w, pathlib.Path(sys.argv[1])) as call:
+ status,raw=call('/api/training-role-picker')
+ assert status==200, (status,raw.decode())
+ choices=json.loads(raw)['choices']
+ assert len(choices)==80, len(choices)
+ for item in choices:
+  role=item['role']
+  status,raw=call('/api/training-role-picker',body={'id':item['id']})
+  assert status==200, (role,status)
+  token=json.loads(raw)['token']
+  status,raw=call('/api/suite/dashboard',token)
+  assert status==200 and json.loads(raw)['role_id']==role, (role,status)
+  assert call('/api/logout',token,{})[0]==200
+"""
+    # Новый интерпретатор: инициализация БД не вызывается, как при повторном запуске.
+    result=subprocess.run([sys.executable,'-B','-c',code,str(db)],cwd=w.ROOT,
+     env={**os.environ,'PYTHONPATH':str(w.ROOT/'tools'),'PYTHONIOENCODING':'utf-8'},capture_output=True,encoding='utf-8',timeout=120)
+    self.assertEqual(result.returncode,0,result.stderr)
+  finally:app.DB=old;portal.SESSIONS.clear()
+
  def test_wizard_work_choice_preserves_legacy_and_rejects_bad_demo(self):
   import wizard as w,sqlite3
   with tempfile.TemporaryDirectory() as t:
