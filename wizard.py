@@ -43,15 +43,9 @@ def prepare(work):
 def diary(work, event, result="OK", detail=""):
  with open(work/"journal.jsonl","a",encoding="utf-8") as f:
   f.write(json.dumps({"time":stamp(),"event":event,"result":result,"detail":detail},ensure_ascii=False)+"\n")
-@contextlib.contextmanager
 def lock(work):
- file=work/"wizard.lock"
- try: fd=os.open(file,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
- except FileExistsError: raise RuntimeError("Мастер уже запущен или остался файл блокировки. Закройте работающий экземпляр. После аварии УИТ должен убедиться в остановке процесса до удаления блокировки.")
- try:
-  with os.fdopen(fd,"w") as f:f.write(str(os.getpid()))
-  yield
- finally:file.unlink(missing_ok=True)
+ from launcher_lock import lock as profile_lock
+ return profile_lock(work)
 def bind(db,part2=False,_initializing=False,part3=False,part4=False,part5=False,part6=False,part7=False,part8=False,part9=False,part11=False,part10=False,part12=False,part13=False):
  import part2_launch
  part2_launch.validate_database(db,part2,initializing=_initializing,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8,part9=part9,part11=part11,part10=part10,part12=part12,part13=part13)
@@ -61,6 +55,7 @@ def bind(db,part2=False,_initializing=False,part3=False,part4=False,part5=False,
  part2_launch.configure_offline(db,part2,part3=part3,part4=part4,part5=part5,part6=part6,part7=part7,part8=part8,part9=part9,part11=part11,part10=part10,part12=part12,part13=part13)
  import app, suite as admin_config, portal
  app.DB=pathlib.Path(db)
+ admin_config.configure_runtime_roles()
  return app,admin_config,portal
 def passphrase():
  while True:

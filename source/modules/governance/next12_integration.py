@@ -25,13 +25,16 @@ def narrow(c,u):
   import governance12_services
   if governance12_services.narrow(c,u) or u['role'] in {'first_deputy','exec_secretary'}:return True
  return False
-def initialize():
+def configure_roles():
+ """Восстанавливает справочник ролей в памяти, не изменяя БД."""
  import portal
  for k,n in (ROLE10|ROLE12).items():
   if k=='dk':continue # existing role is preserved for historical mode
   if k in ROLE10 and p10() or k in ROLE12 and p12():
    portal.ROLES[k]={'id':k,'name':n,'read':[],'write':[],'restricted':True}
   else:portal.ROLES.pop(k,None)
+def initialize():
+ configure_roles()
  if p10():
   for module in modules10():module.init()
  if p12():

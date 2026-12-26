@@ -31,6 +31,12 @@ class BootstrapContract(unittest.TestCase):
         self.assertNotIn('--part6 %*', cmd)
         self.assertNotIn('where py', cmd)
 
+    def test_successful_windows_stop_does_not_wait_for_key(self):
+        cmd = (ROOT / 'START_WINDOWS.cmd').read_text(encoding='ascii')
+        tail = cmd.split('set "rc=%ERRORLEVEL%"', 1)[1]
+        # После нормального выхода не оставляем CMD ожидающим нажатия.
+        self.assertIn('if not "%rc%"=="0" if not "%GUILD_NO_PAUSE%"=="1" pause', tail)
+
     def test_runtime_pins_match_official_install_manager_manifest(self):
         file = BOOTSTRAP / 'bootstrap_dependencies.json'
         self.assertTrue(file.is_file(), 'Отсутствуют закреплённые версии и SHA-256')

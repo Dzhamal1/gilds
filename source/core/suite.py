@@ -34,7 +34,21 @@ def part03_enabled():
 def part02_enabled():
  return os.environ.get("GUILD_PART02")=="1" or part03_enabled()
 
+def configure_runtime_roles():
+ """Справочник режима нужен также при повторном запуске существующей базы.
+ Назначения, права и записи остаются в БД; здесь только описания ролей.
+ """
+ if part07_enabled():
+  portal.ROLES['applicant']={'id':'applicant','name':'Кандидат','read':[],'write':[],'restricted':True}
+ else:portal.ROLES.pop('applicant',None)
+ for role,name in [('finance_operator','Бухгалтер-оператор'),('finance_chief','Главный бухгалтер'),('finance_deputy','Заместитель главного бухгалтера')]:
+  if part11_enabled():portal.ROLES[role]={'id':role,'name':name,'read':[],'write':[],'restricted':True}
+  else:portal.ROLES.pop(role,None)
+ import next12_integration
+ next12_integration.configure_roles()
+
 def init():
+ configure_runtime_roles()
  admin_config.init()
  if part02_enabled():
   import organization
@@ -49,10 +63,8 @@ def init():
   import documents6,tasks6
   documents6.init();tasks6.init()
  if part07_enabled():
-  portal.ROLES['applicant']={'id':'applicant','name':'Кандидат','read':[],'write':[],'restricted':True}
   import membership7,membership7_access,selfcontrol7
   membership7.init();membership7_access.init();selfcontrol7.init()
- else:portal.ROLES.pop('applicant',None)
  if part08_enabled():
   import portfolio8,risks8,import8,notifications_r
   portfolio8.init();risks8.init();import8.init();notifications_r.init()
@@ -60,12 +72,8 @@ def init():
   import control9_schedule,control9_findings,control9_acts,control9_member
   control9_schedule.init();control9_findings.init();control9_acts.init();control9_member.init()
  if part11_enabled():
-  for role,name in [('finance_operator','Бухгалтер-оператор'),('finance_chief','Главный бухгалтер'),('finance_deputy','Заместитель главного бухгалтера')]:
-   portal.ROLES[role]={'id':role,'name':name,'read':[],'write':[],'restricted':True}
   import finance11_ledger,finance11_reconcile,finance11_obligations,finance11_loans
   finance11_ledger.init();finance11_reconcile.init();finance11_obligations.init();finance11_loans.init()
- else:
-  for role in ('finance_operator','finance_chief','finance_deputy'):portal.ROLES.pop(role,None)
  import next12_integration
  next12_integration.initialize()
  import next13_integration

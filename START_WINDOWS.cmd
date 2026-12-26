@@ -16,5 +16,5 @@ if not "%rc%"=="0" (
     echo Start stopped. See the message above and README.md.
   )
 )
-if not "%GUILD_NO_PAUSE%"=="1" pause
+if not "%rc%"=="0" if not "%GUILD_NO_PAUSE%"=="1" pause
 exit /b %rc%

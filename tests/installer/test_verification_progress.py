@@ -81,6 +81,8 @@ class VerificationReceiptCLITests(unittest.TestCase):
         shutil.copyfile(source/'wizard.py',root/'wizard.py')
         (root/'source').mkdir()
         shutil.copyfile(source/'source'/'layout.py',root/'source'/'layout.py')
+        (root/'source'/'core').mkdir()
+        shutil.copyfile(source/'source'/'core'/'launcher_lock.py',root/'source'/'core'/'launcher_lock.py')
         manifest=root/'manifest.json'
         manifest.write_text('{"files":{},"profile":"'+profile+'"}',encoding='utf-8')
         return manifest
